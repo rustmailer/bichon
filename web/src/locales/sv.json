@@ -1532,6 +1532,8 @@
     "export": "Export",
     "exporting": "Exporterar…",
     "failed": "Exporten misslyckades",
+    "includeMetadata": "Inkludera Bichon-metadatahuvud",
+    "includeMetadataHint": "Lägger till en X-Bichon-Metadata-rubrik så att en återimport kan återställa mappar och taggar. Låt den vara av för att behålla varje meddelande exakt som det arkiverades.",
     "previewAccounts": "Konton",
     "previewAttachments": "Bilagor",
     "previewEmails": "E-postmeddelanden",

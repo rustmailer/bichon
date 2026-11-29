@@ -117,6 +117,12 @@ pub struct ExportArgs {
     #[arg(long)]
     pub verify: bool,
 
+    /// Write the X-Bichon-Metadata header into each mbox entry. This lets a
+    /// re-import restore folders and tags, but the exported message gains a
+    /// header it did not have.
+    #[arg(long)]
+    pub include_metadata: bool,
+
     /// Keep only the N newest bichon-export-* files in --output-dir
     #[arg(long, value_name = "N", requires = "output_dir")]
     pub keep: Option<usize>,
@@ -134,6 +140,7 @@ pub struct ExportOptions {
     pub wait: bool,
     pub timeout: Duration,
     pub verify: bool,
+    pub include_metadata: bool,
     pub keep: Option<usize>,
     pub poll_interval: Duration,
 }
@@ -186,6 +193,7 @@ impl ExportOptions {
             wait: !args.no_wait,
             timeout: Duration::from_secs(args.timeout_secs),
             verify: args.verify,
+            include_metadata: args.include_metadata,
             keep: args.keep,
             poll_interval: Duration::from_secs(2),
         })
@@ -466,6 +474,7 @@ async fn resolve_source(
                 filter: None,
                 label: None,
                 format: Some(options.format),
+                include_metadata: options.include_metadata,
             },
             search.name.clone(),
         ))
@@ -492,6 +501,7 @@ async fn resolve_source(
                 }),
                 label: Some(format!("cli {label}")),
                 format: Some(options.format),
+                include_metadata: options.include_metadata,
             },
             label,
         ))

@@ -142,6 +142,12 @@ pub struct ExportCreateRequest {
     pub label: Option<String>,
     #[serde(default)]
     pub format: Option<ExportFormat>,
+    /// Write the `X-Bichon-Metadata` header into every mbox entry. Off by
+    /// default: the header lets a re-import restore the folder and tags, but
+    /// it also adds a line the archived message did not have, so it is only
+    /// written when the user explicitly asks for it.
+    #[serde(default)]
+    pub include_metadata: bool,
 }
 
 impl ExportCreateRequest {
@@ -279,6 +285,29 @@ pub fn escape_from_lines(raw: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Reverses [`escape_from_lines`] for a message Bichon itself exported with
+/// mboxrd quoting: every line that still matches `^>*From ` loses exactly one
+/// leading `>`. Callers must only apply this to entries whose metadata says
+/// `mboxrd`, so mboxo files are left byte-for-byte intact.
+pub fn unescape_from_lines(raw: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut line_start = true;
+    for (i, &byte) in raw.iter().enumerate() {
+        if line_start && byte == b'>' {
+            let rest = &raw[i + 1..];
+            let quotes = rest.iter().take_while(|&&c| c == b'>').count();
+            if rest[quotes..].starts_with(b"From ") {
+                // Drop this one '>'; the rest of the line is copied as-is.
+                line_start = false;
+                continue;
+            }
+        }
+        out.push(byte);
+        line_start = byte == b'\n';
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -330,6 +359,41 @@ mod tests {
                 .attachment_category
                 .as_deref(),
             Some("image")
+        );
+    }
+
+    #[test]
+    fn escape_from_lines_quotes_every_mboxrd_prefix() {
+        let raw = b"Subject: plan\r\n\r\nHi,\r\nFrom Monday we switch.\r\n>From the old rota\r\n>>From the older one\r\nFromage\r\ninline From text\r\n";
+        assert_eq!(
+            escape_from_lines(raw),
+            b"Subject: plan\r\n\r\nHi,\r\n>From Monday we switch.\r\n>>From the old rota\r\n>>>From the older one\r\nFromage\r\ninline From text\r\n"
+        );
+        assert_eq!(escape_from_lines(b""), b"");
+    }
+
+    #[test]
+    fn unescape_from_lines_removes_exactly_one_quote() {
+        let raw = b"Hi,\r\n>From Monday we switch.\r\n>>From the old rota\r\n>>>From the older one\r\nFromage\r\n";
+        assert_eq!(
+            unescape_from_lines(raw),
+            b"Hi,\r\nFrom Monday we switch.\r\n>From the old rota\r\n>>From the older one\r\nFromage\r\n"
+        );
+        assert_eq!(unescape_from_lines(b""), b"");
+    }
+
+    #[test]
+    fn unescape_leaves_unrelated_greater_than_lines_alone() {
+        let raw = b">quoted\r\n> From with space\r\n>\r\n>";
+        assert_eq!(unescape_from_lines(raw), raw);
+    }
+
+    #[test]
+    fn mboxrd_round_trips() {
+        let original = b"Subject: plan\n\nHi,\nFrom Monday\n>From before\n>>From earlier\nFromage\n";
+        assert_eq!(
+            unescape_from_lines(&escape_from_lines(original)),
+            original
         );
     }
 }

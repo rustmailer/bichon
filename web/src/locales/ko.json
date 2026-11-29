@@ -1532,6 +1532,8 @@
     "export": "내보내기",
     "exporting": "내보내는 중…",
     "failed": "내보내기 실패",
+    "includeMetadata": "Bichon 메타데이터 헤더 포함",
+    "includeMetadataHint": "X-Bichon-Metadata 헤더를 추가하여 다시 가져올 때 폴더와 태그를 복원할 수 있게 합니다. 선택하지 않으면 각 메시지가 보관된 그대로 유지됩니다.",
     "previewAccounts": "계정 수",
     "previewAttachments": "첨부 파일",
     "previewEmails": "메일 수",

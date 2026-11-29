@@ -1532,6 +1532,8 @@
     "export": "Esporta",
     "exporting": "Esportazione in corso…",
     "failed": "Esportazione non riuscita",
+    "includeMetadata": "Includi l'intestazione dei metadati Bichon",
+    "includeMetadataHint": "Aggiunge un'intestazione X-Bichon-Metadata così una reimportazione può ripristinare cartelle ed etichette. Lascia desattivato per mantenere ogni messaggio esattamente come archiviato.",
     "previewAccounts": "Account",
     "previewAttachments": "Allegati",
     "previewEmails": "E-mail",

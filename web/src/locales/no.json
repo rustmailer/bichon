@@ -1532,6 +1532,8 @@
     "export": "Eksport",
     "exporting": "Eksporterer…",
     "failed": "Eksport mislyktes",
+    "includeMetadata": "Ta med Bichon-metadataheader",
+    "includeMetadataHint": "Legger til en X-Bichon-Metadata-header slik at en ny import kan gjenopprette mapper og tagger. La den stå av for å beholde hver melding nøyaktig som arkivert.",
     "previewAccounts": "Kontoer",
     "previewAttachments": "Vedlegg",
     "previewEmails": "E-poster",

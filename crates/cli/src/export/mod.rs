@@ -126,6 +126,16 @@ pub async fn handle_account_export(
         .interact()
         .unwrap()
     {
+        let include_metadata = Confirm::with_theme(theme)
+            .with_prompt(
+                "Include the X-Bichon-Metadata header in each message? \
+                 It lets a re-import restore folders and tags, but adds a \
+                 header line to the exported message.",
+            )
+            .default(false)
+            .interact()
+            .unwrap();
+
         println!(
             " {} Starting export ({} items per page)...",
             style("✔").green(),
@@ -162,9 +172,14 @@ pub async fn handle_account_export(
                 pb.set_message(format!("Page {}/{}", current_page, total_pages));
 
                 for envelope in batch.items {
-                    let success =
-                        download_and_export_with_json_header(&client, config, envelope.clone(), &mut file)
-                            .await;
+                    let success = download_and_export_with_json_header(
+                        &client,
+                        config,
+                        envelope.clone(),
+                        &mut file,
+                        include_metadata,
+                    )
+                    .await;
 
                     if !success {
                         eprintln!(
@@ -305,8 +320,21 @@ pub async fn handle_export(config: &BichonCliConfig, theme: &ColorfulTheme) {
         return;
     }
 
+    let include_metadata = format == ExportFormat::Mbox
+        && Confirm::with_theme(theme)
+            .with_prompt(
+                "Include the X-Bichon-Metadata header in each message? \
+                 It lets a re-import restore folders and tags, but adds a \
+                 header line to the exported message.",
+            )
+            .default(false)
+            .interact()
+            .unwrap();
+
     println!(" {} Starting export job...", style("✔").green());
-    let Some(mut job) = create_export_job(&client, config, &search.id, format).await else {
+    let Some(mut job) =
+        create_export_job(&client, config, &search.id, format, include_metadata).await
+    else {
         return;
     };
     println!(" {} Job: {}", style("✔").green(), job.job_id);

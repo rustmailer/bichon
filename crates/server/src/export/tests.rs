@@ -627,6 +627,7 @@ async fn attachments_export_of_empty_search_produces_valid_zip() {
         "tester".into(),
         &saved_source(&saved.id),
         ExportFormat::Attachments,
+        false,
         None,
     )
     .unwrap();

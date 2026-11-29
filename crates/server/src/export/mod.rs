@@ -99,6 +99,8 @@ struct ExportJob {
     saved_search_id: String,
     saved_search_name: String,
     format: ExportFormat,
+    /// Whether mbox entries carry the `X-Bichon-Metadata` header.
+    include_metadata: bool,
     status: String,
     accounts: Vec<ExportAccount>,
     total_emails: u64,
@@ -593,6 +595,7 @@ pub fn create_export(
     username: String,
     source: &ExportSource,
     format: ExportFormat,
+    include_metadata: bool,
     scope: Option<HashSet<u64>>,
 ) -> BichonResult<ExportJobView> {
     sweep_expired();
@@ -628,6 +631,7 @@ pub fn create_export(
         saved_search_id: resolved.saved_search_id.clone(),
         saved_search_name: resolved.saved_search_name.clone(),
         format,
+        include_metadata,
         status: STATUS_RUNNING.to_string(),
         accounts,
         total_emails,
@@ -889,6 +893,7 @@ async fn run_mbox_export(
     filter: EmailSearchFilter,
 ) -> BichonResult<()> {
     let job_id = job.lock().unwrap().job_id.clone();
+    let include_metadata = job.lock().unwrap().include_metadata;
     let artifact_name = format!("{job_id}.mbox");
     let mbox_path = dir.join(&artifact_name);
     let mut mbox = tokio::fs::File::create(&mbox_path).await.map_err(|e| {
@@ -925,7 +930,7 @@ async fn run_mbox_export(
             if is_cancelled(job) {
                 return Ok(());
             }
-            let ok = export_one(&mut mbox, &mut manifest, &envelope).await;
+            let ok = export_one(&mut mbox, &mut manifest, &envelope, include_metadata).await;
             let mut guard = job.lock().unwrap();
             guard.processed += 1;
             if ok.is_ok() {
@@ -1632,12 +1637,13 @@ fn is_cancelled(job: &Arc<Mutex<ExportJob>>) -> bool {
     guard.cancel.load(Ordering::SeqCst) || guard.status == STATUS_CANCELLED
 }
 
-/// Writes one mbox entry (From_ line + metadata header + raw EML) and one
-/// manifest line.
+/// Writes one mbox entry (`From_` line, the optional metadata header, raw
+/// EML) and one manifest line.
 async fn export_one(
     mbox: &mut tokio::fs::File,
     manifest: &mut tokio::fs::File,
     envelope: &Envelope,
+    include_metadata: bool,
 ) -> BichonResult<()> {
     let mut reader = get_reader(envelope.account_id, envelope.id.clone()).await?;
     let mut raw = Vec::new();
@@ -1666,31 +1672,35 @@ async fn export_one(
     let date_str = date_dt.format("%a %b %e %H:%M:%S %Y").to_string();
     let from_line = format!("From {} {}\n", envelope.from.clone(), date_str);
 
-    let metadata = BichonMetadata {
-        account_email: envelope.account_email.clone(),
-        mailbox_name: envelope.mailbox_name.clone(),
-        tags: envelope.tags.clone(),
-    };
-    let encoded = base64_encode!(serde_json::to_string(&metadata).map_err(|e| {
-        raise_error!(
-            format!("Failed to serialize metadata: {e}"),
-            ErrorCode::InternalError
-        )
-    })?);
-    let header = format!("X-Bichon-Metadata: {}\r\n", encoded);
-
     mbox.write_all(from_line.as_bytes()).await.map_err(|e| {
         raise_error!(
             format!("Failed to write mbox entry: {e}"),
             ErrorCode::InternalError
         )
     })?;
-    mbox.write_all(header.as_bytes()).await.map_err(|e| {
-        raise_error!(
-            format!("Failed to write mbox header: {e}"),
-            ErrorCode::InternalError
-        )
-    })?;
+    // Off by default: the header is what lets a re-import restore folders and
+    // tags, but it is still an added line, so it needs explicit consent.
+    if include_metadata {
+        let metadata = BichonMetadata {
+            account_email: envelope.account_email.clone(),
+            mailbox_name: envelope.mailbox_name.clone(),
+            tags: envelope.tags.clone(),
+            mboxrd: true,
+        };
+        let encoded = base64_encode!(serde_json::to_string(&metadata).map_err(|e| {
+            raise_error!(
+                format!("Failed to serialize metadata: {e}"),
+                ErrorCode::InternalError
+            )
+        })?);
+        let header = format!("X-Bichon-Metadata: {}\r\n", encoded);
+        mbox.write_all(header.as_bytes()).await.map_err(|e| {
+            raise_error!(
+                format!("Failed to write mbox header: {e}"),
+                ErrorCode::InternalError
+            )
+        })?;
+    }
     let raw = escape_from_lines(&raw);
     mbox.write_all(&raw).await.map_err(|e| {
         raise_error!(
@@ -1888,6 +1898,9 @@ pub fn load_persisted_exports() {
             saved_search_id: manifest.saved_search_id,
             saved_search_name: manifest.saved_search_name,
             format,
+            // Restored jobs are already finished; the flag only affects a
+            // running mbox writer.
+            include_metadata: false,
             status: STATUS_FINISHED.to_string(),
             accounts: manifest.accounts,
             total_emails: manifest.total_emails,

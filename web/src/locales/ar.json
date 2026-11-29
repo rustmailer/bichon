@@ -1532,6 +1532,8 @@
     "export": "تصدير",
     "exporting": "جارٍ التصدير…",
     "failed": "فشل التصدير",
+    "includeMetadata": "تضمين رأس بيانات Bichon الوصفية",
+    "includeMetadataHint": "يضيف رأس X-Bichon-Metadata حتى يتمكن الاستيراد مرة أخرى من استعادة المجلدات والوسوم. اتركه معطلاً للإبقاء على كل رسالة كما تم أرشفتها.",
     "previewAccounts": "عدد الحسابات",
     "previewAttachments": "المرفقات",
     "previewEmails": "عدد الرسائل",

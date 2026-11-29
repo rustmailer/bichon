@@ -1532,6 +1532,8 @@
     "export": "导出",
     "exporting": "导出中…",
     "failed": "导出失败",
+    "includeMetadata": "包含 Bichon 元数据头",
+    "includeMetadataHint": "添加 X-Bichon-Metadata 头，重新导入时可恢复文件夹和标签。关闭则保持每封邮件与归档时完全一致。",
     "previewAccounts": "账户数",
     "previewAttachments": "附件",
     "previewEmails": "邮件数",

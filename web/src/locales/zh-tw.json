@@ -1532,6 +1532,8 @@
     "export": "匯出",
     "exporting": "匯出中…",
     "failed": "匯出失敗",
+    "includeMetadata": "包含 Bichon 中繼資料標頭",
+    "includeMetadataHint": "新增 X-Bichon-Metadata 標頭，重新匯入時可還原資料夾與標籤。關閉則保持每封郵件與封存時完全一致。",
     "previewAccounts": "帳戶數",
     "previewAttachments": "附件",
     "previewEmails": "郵件數",

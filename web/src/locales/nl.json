@@ -1532,6 +1532,8 @@
     "export": "Export",
     "exporting": "Bezig met exporteren…",
     "failed": "Export mislukt",
+    "includeMetadata": "Bichon-metadataheader opnemen",
+    "includeMetadataHint": "Voegt een X-Bichon-Metadata-header toe zodat een herimport mappen en tags kan herstellen. Laat uitgeschakeld om elk bericht precies zoals gearchiveerd te bewaren.",
     "previewAccounts": "Accounts",
     "previewAttachments": "Bijlagen",
     "previewEmails": "E-mails",

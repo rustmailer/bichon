@@ -1532,6 +1532,8 @@
     "export": "Exportovat",
     "exporting": "Exportování…",
     "failed": "Export se nezdařil",
+    "includeMetadata": "Zahrnout hlavičku metadat Bichon",
+    "includeMetadataHint": "Přidá hlavičku X-Bichon-Metadata, aby import mohl obnovit složky a štítky. Ponechte vypnuté, chcete-li každou zprávu zachovat přesně tak, jak byla archivována.",
     "previewAccounts": "Účty",
     "previewAttachments": "Přílohy",
     "previewEmails": "E-maily",

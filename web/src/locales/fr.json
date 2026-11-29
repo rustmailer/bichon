@@ -1532,6 +1532,8 @@
     "export": "Exporter",
     "exporting": "Exportation en cours…",
     "failed": "Échec de l'exportation",
+    "includeMetadata": "Inclure l'en-tête de métadonnées Bichon",
+    "includeMetadataHint": "Ajoute un en-tête X-Bichon-Metadata pour qu'une réimportation puisse restaurer les dossiers et les étiquettes. Laissez décoché pour conserver chaque message exactement tel qu'il a été archivé.",
     "previewAccounts": "Comptes",
     "previewAttachments": "Pièces jointes",
     "previewEmails": "E-mails",

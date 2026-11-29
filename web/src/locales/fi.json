@@ -1532,6 +1532,8 @@
     "export": "Vienti",
     "exporting": "Viedään…",
     "failed": "Vienti epäonnistui",
+    "includeMetadata": "Sisällytä Bichonin metatietotsake",
+    "includeMetadataHint": "Lisää X-Bichon-Metadata-otsakkeen, jotta uudelleentuonti voi palauttaa kansiot ja tunnisteet. Jätä pois päältä, jos haluat säilyttää jokaisen viestin täsmälleen arkistoidussa muodossaan.",
     "previewAccounts": "Tilit",
     "previewAttachments": "Liitteet",
     "previewEmails": "Sähköpostit",
