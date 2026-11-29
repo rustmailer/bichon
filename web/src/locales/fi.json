@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "Syötä komento tai hae..."
   },
   "common": {
+    "account": "Tili",
     "actions": "Toiminnot",
     "add": "Lisää",
     "all": "Kaikki",
@@ -1219,6 +1220,7 @@
     "back": "Takaisin",
     "backToHome": "Takaisin alkuun",
     "cancel": "Peruuta",
+    "change_language": "Vaihda kieli",
     "clear": "Tyhjennä",
     "close": "Sulje",
     "confirm": "Vahvista",
@@ -1226,6 +1228,7 @@
     "delete": "Poista",
     "deleting": "Poistetaan...",
     "deselectAll": "Poista valinnat",
+    "documentation": "Dokumentaatio",
     "edit": "Muokkaa",
     "empty": "Tyhjä",
     "error": "Virhe",

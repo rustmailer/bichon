@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "명령 또는 검색을 입력하십시오..."
   },
   "common": {
+    "account": "계정",
     "actions": "작업",
     "add": "추가",
     "all": "전체",
@@ -1219,6 +1220,7 @@
     "back": "뒤로",
     "backToHome": "홈으로 돌아가기",
     "cancel": "취소",
+    "change_language": "언어 변경",
     "clear": "지우기",
     "close": "닫기",
     "confirm": "확인",
@@ -1226,6 +1228,7 @@
     "delete": "삭제",
     "deleting": "삭제 중...",
     "deselectAll": "전체 선택 해제",
+    "documentation": "문서",
     "edit": "편집",
     "empty": "비어 있음",
     "error": "오류",

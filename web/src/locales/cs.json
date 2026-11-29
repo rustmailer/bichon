@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "Zadejte příkaz nebo hledaný výraz..."
   },
   "common": {
+    "account": "Účet",
     "actions": "Akce",
     "add": "Přidat",
     "all": "Vše",
@@ -1219,6 +1220,7 @@
     "back": "Zpět",
     "backToHome": "Zpět na úvod",
     "cancel": "Zrušit",
+    "change_language": "Změnit jazyk",
     "clear": "Vymazat",
     "close": "Zavřít",
     "confirm": "Potvrdit",
@@ -1226,6 +1228,7 @@
     "delete": "Smazat",
     "deleting": "Mazání...",
     "deselectAll": "Zrušit výběr",
+    "documentation": "Dokumentace",
     "edit": "Upravit",
     "empty": "Prázdné",
     "error": "Chyba",

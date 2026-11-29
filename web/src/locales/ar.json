@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "اكتب أمرًا أو ابحث..."
   },
   "common": {
+    "account": "الحساب",
     "actions": "إجراءات",
     "add": "إضافة",
     "all": "الكل",
@@ -1219,6 +1220,7 @@
     "back": "رجوع",
     "backToHome": "العودة للرئيسية",
     "cancel": "إلغاء",
+    "change_language": "تغيير اللغة",
     "clear": "مسح",
     "close": "إغلاق",
     "confirm": "تأكيد",
@@ -1226,6 +1228,7 @@
     "delete": "حذف",
     "deleting": "جاري الحذف...",
     "deselectAll": "إلغاء تحديد الكل",
+    "documentation": "التوثيق",
     "edit": "تعديل",
     "empty": "فارغ",
     "error": "خطأ",

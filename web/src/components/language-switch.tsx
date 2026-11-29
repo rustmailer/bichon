@@ -25,6 +25,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { LanguageFlag } from '@/components/language-flag'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { Globe } from 'lucide-react'
 
 const LANGUAGES = [
@@ -51,7 +56,8 @@ const LANGUAGES = [
 
 
 export function LanguageSwitch() {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const label = t('common.change_language')
 
   const changeLanguage = (lng: string) => {
     i18n.changeLanguage(lng)
@@ -59,12 +65,16 @@ export function LanguageSwitch() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Globe/>
-          <span className="sr-only">Change language</span>
-        </Button>
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={label}>
+              <Globe/>
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end">
         {LANGUAGES.map((lang) => (
           <DropdownMenuItem

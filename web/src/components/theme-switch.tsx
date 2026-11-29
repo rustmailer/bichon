@@ -27,6 +27,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 import { cn } from '@/lib/utils'
 import {
@@ -116,6 +121,7 @@ function ThemeColumn({
 export function ThemeSwitch() {
   const { setTheme, followSystem, setFollowSystem, resolvedTheme } = useTheme()
   const { t } = useTranslation()
+  const label = t('theme.appearance')
 
   const isDark = themeMode(resolvedTheme) === 'dark'
 
@@ -130,15 +136,25 @@ export function ThemeSwitch() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant='ghost' size='icon' className='rounded-full'>
-          {isDark ? (
-            <Moon className='size-5' />
-          ) : (
-            <Sun className='size-5' />
-          )}
-        </Button>
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='rounded-full'
+              aria-label={label}
+            >
+              {isDark ? (
+                <Moon className='size-5' />
+              ) : (
+                <Sun className='size-5' />
+              )}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
 
       <PopoverContent align='end' className='w-[420px] p-3'>
         <p className='mb-3 px-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60'>

@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "输入命令或搜索..."
   },
   "common": {
+    "account": "账户",
     "actions": "操作",
     "add": "添加",
     "all": "全部",
@@ -1219,6 +1220,7 @@
     "back": "返回",
     "backToHome": "返回首页",
     "cancel": "取消",
+    "change_language": "切换语言",
     "clear": "清除",
     "close": "关闭",
     "confirm": "确认",
@@ -1226,6 +1228,7 @@
     "delete": "删除",
     "deleting": "正在删除...",
     "deselectAll": "取消全选",
+    "documentation": "文档",
     "edit": "编辑",
     "empty": "空",
     "error": "错误",

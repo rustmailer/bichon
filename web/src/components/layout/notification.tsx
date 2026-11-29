@@ -30,6 +30,11 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 interface Release {
   tag_name: string
@@ -94,30 +99,36 @@ export function NotificationPopover() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant='ghost'
-          size='icon'
-          className='relative'
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <Loader2 className='h-5 w-5 animate-spin' />
-          ) : (
-            <>
-              <BellIcon className='h-5 w-5' />
-              {showNotificationBadge && (
-                <Badge
-                  variant='default'
-                  className='absolute -right-1 -top-1 h-5 w-5 rounded-full p-0 flex items-center justify-center'
-                >
-                  {activeNotifications.length}
-                </Badge>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='relative'
+              disabled={isLoading}
+              aria-label={t('system.notifications')}
+            >
+              {isLoading ? (
+                <Loader2 className='h-5 w-5 animate-spin' />
+              ) : (
+                <>
+                  <BellIcon className='h-5 w-5' />
+                  {showNotificationBadge && (
+                    <Badge
+                      variant='default'
+                      className='absolute -right-1 -top-1 h-5 w-5 rounded-full p-0 flex items-center justify-center'
+                    >
+                      {activeNotifications.length}
+                    </Badge>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </Button>
-      </PopoverTrigger>
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side='bottom'>{t('system.notifications')}</TooltipContent>
+      </Tooltip>
       <PopoverContent className='w-[32rem] p-0' align='end'>
         <div className='p-4 border-b'>
           <h4 className='font-medium text-sm'>

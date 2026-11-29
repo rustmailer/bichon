@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "Type a command or search..."
   },
   "common": {
+    "account": "Account",
     "actions": "Actions",
     "add": "Add",
     "all": "All",
@@ -1219,6 +1220,7 @@
     "back": "Back",
     "backToHome": "Back to Home",
     "cancel": "Cancel",
+    "change_language": "Change language",
     "clear": "Clear",
     "close": "Close",
     "confirm": "Confirm",
@@ -1226,6 +1228,7 @@
     "delete": "Delete",
     "deleting": "Deleting...",
     "deselectAll": "Deselect All",
+    "documentation": "Documentation",
     "edit": "Edit",
     "empty": "Empty",
     "error": "Error",

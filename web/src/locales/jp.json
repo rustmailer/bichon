@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "コマンドを入力するか検索..."
   },
   "common": {
+    "account": "アカウント",
     "actions": "操作",
     "add": "追加",
     "all": "すべて",
@@ -1219,6 +1220,7 @@
     "back": "戻る",
     "backToHome": "ホームに戻る",
     "cancel": "キャンセル",
+    "change_language": "言語を変更",
     "clear": "クリア",
     "close": "閉じる",
     "confirm": "確認",
@@ -1226,6 +1228,7 @@
     "delete": "削除",
     "deleting": "削除中...",
     "deselectAll": "選択を解除",
+    "documentation": "ドキュメント",
     "edit": "編集",
     "empty": "空",
     "error": "エラー",

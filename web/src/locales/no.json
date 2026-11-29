@@ -1212,6 +1212,7 @@
     "typeCommandOrSearch": "Skriv en kommando eller søk..."
   },
   "common": {
+    "account": "Konto",
     "actions": "Handlinger",
     "add": "Legg til",
     "all": "Alle",
@@ -1219,6 +1220,7 @@
     "back": "Tilbake",
     "backToHome": "Tilbake til hjem",
     "cancel": "Avbryt",
+    "change_language": "Bytt språk",
     "clear": "Tøm",
     "close": "Lukk",
     "confirm": "Bekreft",
@@ -1226,6 +1228,7 @@
     "delete": "Slett",
     "deleting": "Sletter...",
     "deselectAll": "Velg bort alle",
+    "documentation": "Dokumentasjon",
     "edit": "Rediger",
     "empty": "Tom",
     "error": "Feil",
