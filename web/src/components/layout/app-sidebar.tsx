@@ -25,9 +25,8 @@ import {
   SidebarMenuButton,
 } from '@/components/ui/sidebar'
 import { NavGroup } from '@/components/layout/nav-group'
-import Logo from '@/assets/logo.svg'
-import { resolveApiUrl } from '@/api/branding/api'
 import { useBranding } from '@/hooks/use-branding'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { AutoFitText } from '@/components/branding/auto-fit-text'
 import { useSidebarData } from './data/sidebar-data'
 import { editionBrandName, useEdition } from '@/hooks/use-edition'
@@ -36,8 +35,8 @@ import { Link } from '@tanstack/react-router';
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const sidebarData = useSidebarData();
   const { edition, version } = useEdition();
-  const { companyName, logoUrl } = useBranding();
-  const logo = logoUrl ? resolveApiUrl(logoUrl) : Logo;
+  const { companyName } = useBranding();
+  const logo = useBrandLogo();
   const displayName = companyName || editionBrandName(edition);
   return (
     <Sidebar collapsible='icon' variant='sidebar' {...props}>

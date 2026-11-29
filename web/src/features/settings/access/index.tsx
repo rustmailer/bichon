@@ -23,12 +23,13 @@ import { useTranslation } from 'react-i18next'
 import useMinimalAccountList from '@/hooks/use-minimal-account-list'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { PermissionsDialog } from './permissions-dialog'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import LongText from '@/components/long-text'
 
 
 export function AccountAccessList() {
+    const logo = useBrandLogo()
     const { t } = useTranslation()
     const { data: user } = useCurrentUser()
     const { getEmailById } = useMinimalAccountList()
@@ -49,7 +50,7 @@ export function AccountAccessList() {
             <div className="flex h-[450px] items-center justify-center rounded-md border border-dashed mt-4">
                 <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center px-4">
                     <img
-                        src={Logo}
+                        src={logo}
                         className="max-h-[100px] w-auto opacity-20 saturate-0 object-contain"
                         alt="Bichon Logo"
                     />

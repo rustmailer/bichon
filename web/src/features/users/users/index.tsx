@@ -30,7 +30,7 @@ import UserProvider, {
 } from './context'
 import { Plus } from 'lucide-react'
 import { TableSkeleton } from '@/components/table-skeleton'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { list_users, User } from '@/api/users/api'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -38,6 +38,7 @@ import { useRoles } from '@/hooks/use-roles'
 import { UserApiTokensDialog } from './components/api-tokens-dialog'
 
 export default function Users() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const [currentRow, setCurrentRow] = useState<User | null>(null)
   const [open, setOpen] = useDialogState<UserDialogType>(null)
@@ -73,7 +74,7 @@ export default function Users() {
               <div className="flex min-h-[300px] items-center justify-center rounded-md border border-dashed p-4">
                 <div className="mx-auto flex w-full max-w-lg flex-col items-center justify-center text-center">
                   <img
-                    src={Logo}
+                    src={logo}
                     className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                     alt="Bichon Logo"
                   />

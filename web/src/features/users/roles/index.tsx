@@ -28,13 +28,14 @@ import RoleProvider, {
 } from './context'
 import { Plus } from 'lucide-react'
 import { TableSkeleton } from '@/components/table-skeleton'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { list_roles, UserRole } from '@/api/users/api'
 import { useQuery } from '@tanstack/react-query'
 import { PermissionsDialog } from './components/permissions-dialog'
 import { useTranslation } from 'react-i18next'
 
 export default function Roles() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const [currentRow, setCurrentRow] = useState<UserRole | null>(null)
   const [open, setOpen] = useDialogState<RoleDialogType>(null)
@@ -69,7 +70,7 @@ export default function Roles() {
               <div className="flex min-h-[300px] items-center justify-center rounded-md border border-dashed p-4">
                 <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center text-center">
                   <img
-                    src={Logo}
+                    src={logo}
                     className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                     alt="Bichon Logo"
                   />

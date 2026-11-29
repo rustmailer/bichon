@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query'
 import { TokenCardList } from './token-list'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { useState } from 'react'
 import { TokensActionDialog } from './access-token-action'
 import { Plus } from 'lucide-react'
@@ -44,6 +44,7 @@ interface Props {
 }
 
 export function UserApiTokensDialog({ currentRow, open, onOpenChange }: Props) {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const [addOpen, setAddOpen] = useState(false)
   const [filter, setFilter] = useState<'all' | 'metrics' | 'regular'>('all')
@@ -83,7 +84,7 @@ export function UserApiTokensDialog({ currentRow, open, onOpenChange }: Props) {
           <div className="flex h-[450px] shrink-0 items-center justify-center rounded-md border border-dashed mt-4">
             <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center">
               <img
-                src={Logo}
+                src={logo}
                 className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                 alt="Bichon Logo"
               />

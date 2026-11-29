@@ -17,9 +17,8 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { Link, useLocation } from '@tanstack/react-router'
-import Logo from '@/assets/logo.svg'
-import { resolveApiUrl } from '@/api/branding/api'
 import { useBranding } from '@/hooks/use-branding'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { editionBrandName, useEdition } from '@/hooks/use-edition'
 import {
   NavigationMenu,
@@ -62,8 +61,8 @@ export function TopNav() {
   const { navGroups } = useSidebarData()
   const { pathname } = useLocation()
   const { edition, version } = useEdition()
-  const { companyName, logoUrl } = useBranding()
-  const logo = logoUrl ? resolveApiUrl(logoUrl) : Logo
+  const { companyName } = useBranding()
+  const logo = useBrandLogo()
   const displayName = companyName || editionBrandName(edition)
 
   return (

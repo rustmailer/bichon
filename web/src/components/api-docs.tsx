@@ -18,10 +18,11 @@
 
 
 import { Card } from "@/components/ui/card";
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { useTranslation } from 'react-i18next'
 
 export default function APIDocs() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
 
   const rawBase: string = (window as any).__BICHON_BASE__ || '';
@@ -56,7 +57,7 @@ export default function APIDocs() {
                 >
                   <div className="flex items-center gap-4">
                     <img
-                      src={Logo}
+                      src={logo}
                       className="max-h-[66px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                       alt="Bichon Logo"
                     />

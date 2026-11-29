@@ -18,7 +18,7 @@
 
 
 import * as React from 'react'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { cn } from '@/lib/utils'
 
 type BichonMascotProps = React.HTMLAttributes<HTMLDivElement>
@@ -35,6 +35,7 @@ const clamp = (value: number) => Math.max(-1, Math.min(1, value))
  * pointer tracking is skipped under `prefers-reduced-motion: reduce`.
  */
 export function BichonMascot({ className, ...props }: BichonMascotProps) {
+  const logo = useBrandLogo()
   const rootRef = React.useRef<HTMLDivElement>(null)
   const frame = React.useRef(0)
   const [look, setLook] = React.useState({ x: 0, y: 0 })
@@ -77,7 +78,7 @@ export function BichonMascot({ className, ...props }: BichonMascotProps) {
           }}
         >
           <img
-            src={Logo}
+            src={logo}
             alt=''
             draggable={false}
             className='h-full w-full rounded-[14%] object-contain'
