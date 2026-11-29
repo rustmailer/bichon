@@ -42,6 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
+import { ALL_PAGE_SIZE } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
 import { AccountModel } from '@/api/account/api'
@@ -56,6 +57,12 @@ declare module '@tanstack/react-table' {
 interface DataTableProps {
   columns: ColumnDef<AccountModel>[]
   data: AccountModel[]
+}
+
+/** "All" is persisted as the literal string 'all'. */
+function initialPageSize(): number {
+  const saved = localStorage.getItem('bichon_accounts_page_size')
+  return saved === 'all' ? ALL_PAGE_SIZE : Number(saved) || 10
 }
 
 
@@ -90,7 +97,7 @@ export function AccountTable({ columns, data }: DataTableProps) {
     initialState: {
       pagination: {
         pageIndex: 0,
-        pageSize: Number(localStorage.getItem('bichon_accounts_page_size')) || 10
+        pageSize: initialPageSize(),
       }
     },
     enableRowSelection: true,
@@ -167,7 +174,11 @@ export function AccountTable({ columns, data }: DataTableProps) {
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table}  storageKey='bichon_accounts_page_size' />
+      <DataTablePagination
+        table={table}
+        storageKey='bichon_accounts_page_size'
+        allowAll
+      />
     </div>
   )
 }
