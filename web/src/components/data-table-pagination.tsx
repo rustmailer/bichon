@@ -65,8 +65,11 @@ export function DataTablePagination<TData>({
   const pageSize = table.getState().pagination.pageSize
   const isAll = pageSize >= ALL_PAGE_SIZE
 
+  // `overflow-auto` clips at the padding box; without vertical padding the
+  // trigger's focus ring is cut top/bottom and only its left/right edges
+  // survive (issue #436).
   return (
-    <div className='flex items-center justify-between overflow-auto px-2'>
+    <div className='flex items-center justify-between overflow-auto px-2 py-0.5'>
       {showSelected && (
         <div className='hidden flex-1 text-xs text-muted-foreground sm:block'>
           {t('table.pagination.selected', {
@@ -95,7 +98,7 @@ export function DataTablePagination<TData>({
                 table.setPageSize(value === 'all' ? ALL_PAGE_SIZE : Number(value))
               }}
             >
-              <SelectTrigger className='h-8 w-[70px] text-xs'>
+              <SelectTrigger className='h-8 w-[70px] text-xs focus:!ring-0'>
                 <SelectValue placeholder={pageSize} />
               </SelectTrigger>
               <SelectContent side='top'>
