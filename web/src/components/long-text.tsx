@@ -35,13 +35,17 @@ interface Props {
   children: React.ReactNode
   className?: string
   contentClassName?: string
+  /** What the tooltip/popover shows; defaults to the truncated children. */
+  content?: React.ReactNode
 }
 
 export default function LongText({
   children,
   className = '',
   contentClassName = '',
+  content,
 }: Props) {
+  const detail = content ?? children
   const ref = useRef<HTMLDivElement>(null)
   const [isOverflown, setIsOverflown] = useState(false)
 
@@ -72,7 +76,7 @@ export default function LongText({
               </div>
             </TooltipTrigger>
             <TooltipContent>
-              <p className={contentClassName}>{children}</p>
+              <p className={contentClassName}>{detail}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -85,7 +89,7 @@ export default function LongText({
             </div>
           </PopoverTrigger>
           <PopoverContent className={cn('w-fit', contentClassName)}>
-            <p>{children}</p>
+            <p>{detail}</p>
           </PopoverContent>
         </Popover>
       </div>
