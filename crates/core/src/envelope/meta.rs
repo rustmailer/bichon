@@ -7,6 +7,11 @@ pub struct BichonMetadata {
     pub account_email: Option<String>,
     pub mailbox_name: Option<String>,
     pub tags: Option<Vec<String>>,
+    /// Set by mbox writers that quote `^>*From ` body lines (mboxrd). The
+    /// importer un-quotes only entries carrying this marker, so exports
+    /// written before mboxrd quoting are not mangled.
+    #[serde(default)]
+    pub mboxrd: bool,
 }
 
 pub fn parse_bichon_metadata(header_value: &str) -> Option<BichonMetadata> {

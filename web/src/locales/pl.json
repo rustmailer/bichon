@@ -1533,6 +1533,8 @@
     "export": "Eksport",
     "exporting": "Eksportowanie…",
     "failed": "Eksport nie powiódł się",
+    "includeMetadata": "Dołącz nagłówek metadanych Bichon",
+    "includeMetadataHint": "Dodaje nagłówek X-Bichon-Metadata, aby ponowny import mógł przywrócić foldery i tagi. Pozostaw wyłączone, aby zachować każdą wiadomość dokładnie tak, jak została zarchiwizowana.",
     "previewAccounts": "Konta",
     "previewAttachments": "Załączniki",
     "previewEmails": "E-maile",

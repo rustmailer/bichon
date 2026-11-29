@@ -25,6 +25,7 @@ use bichon_core::import::reader::MboxFile;
 use crate::BichonCliConfig;
 use bichon_core::base64_encode_url_safe;
 use bichon_core::envelope::meta::{parse_bichon_metadata, BichonMetadata};
+use bichon_core::export::unescape_from_lines;
 use console::style;
 use dialoguer::{theme::ColorfulTheme, Input};
 use dialoguer::{Confirm, Select};
@@ -206,6 +207,15 @@ pub async fn run_import(
         // Drop message before base64-encoding to free MIME parse memory.
         drop(message);
 
+        // Only Bichon's own mboxrd exports quote `From ` lines; undo that
+        // quoting before the message is stored.
+        let unescaped;
+        let body: &[u8] = if metadata.as_ref().map(|m| m.mboxrd).unwrap_or(false) {
+            unescaped = unescape_from_lines(body);
+            &unescaped
+        } else {
+            body
+        };
         let b64_eml = base64_encode_url_safe!(&body);
         let encoded_len = b64_eml.len();
 

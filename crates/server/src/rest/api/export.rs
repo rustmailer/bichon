@@ -85,6 +85,7 @@ impl ExportApi {
             context.user.username.clone(),
             &payload.0.source(),
             payload.0.format.unwrap_or_default(),
+            payload.0.include_metadata,
             scope,
         )?;
         Ok(Json(job))

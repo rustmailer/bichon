@@ -34,6 +34,7 @@ import { OP_EXPORT_BATCH } from '@/api/approvals/api'
 import { useGatedOp } from '@/features/approvals/use-gated-op'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -82,6 +83,8 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
   const [preview, setPreview] = React.useState<ExportPreviewView | null>(null)
   const [job, setJob] = React.useState<ExportJobView | null>(null)
   const [busy, setBusy] = React.useState(false)
+  // Consent is per export, so it resets with every new request.
+  const [includeMetadata, setIncludeMetadata] = React.useState(false)
   const { gated, announceIfQueued } = useGatedOp(OP_EXPORT_BATCH)
   const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -98,6 +101,7 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
     setPreview(null)
     setJob(null)
     setBusy(false)
+    setIncludeMetadata(false)
     if (!request) return
 
     let cancelled = false
@@ -154,7 +158,10 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
   const startExport = () => {
     if (!request || !preview) return
     setBusy(true)
-    createExport(request)
+    createExport({
+      ...request,
+      include_metadata: includeMetadata,
+    })
       .then((result) => {
         // Dual control is on for batch exports: the server queued the request
         // and answered 202. There is no job to poll and nothing has been
@@ -293,6 +300,23 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
                       name: preview.saved_search_name,
                     })}
               </p>
+            )}
+            {!isAttachments && (
+              <div className='flex items-start gap-2 rounded-md border p-2.5 text-xs'>
+                <Checkbox
+                  checked={includeMetadata}
+                  onCheckedChange={(value) => setIncludeMetadata(value === true)}
+                  className='mt-0.5'
+                />
+                <div>
+                  <div className='font-medium'>
+                    {t('exports.includeMetadata')}
+                  </div>
+                  <div className='mt-0.5 text-muted-foreground'>
+                    {t('exports.includeMetadataHint')}
+                  </div>
+                </div>
+              </div>
             )}
             <DialogFooter>
               <Button variant='outline' onClick={onClose} disabled={busy}>

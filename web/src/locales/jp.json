@@ -1533,6 +1533,8 @@
     "export": "エクスポート",
     "exporting": "エクスポート中…",
     "failed": "エクスポートに失敗しました",
+    "includeMetadata": "Bichon メタデータヘッダーを含める",
+    "includeMetadataHint": "X-Bichon-Metadata ヘッダーを追加し、再インポート時にフォルダーとタグを復元できるようにします。オフのままにすると、各メッセージはアーカイブされたままの状態で保持されます。",
     "previewAccounts": "アカウント数",
     "previewAttachments": "添付ファイル",
     "previewEmails": "メール数",

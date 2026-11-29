@@ -120,6 +120,10 @@ export interface ExportRequest {
   /** Display name for an ad-hoc export in the job list / approval card. */
   label?: string;
   format?: ExportFormatValue;
+  /** Write the `X-Bichon-Metadata` header into every mbox entry. Off by
+   *  default: re-imports use it to restore folders and tags, but it adds a
+   *  header line the archived message did not have. */
+  include_metadata?: boolean;
 }
 
 export const previewExport = async (request: ExportRequest) => {

@@ -1533,6 +1533,8 @@
     "export": "Export",
     "exporting": "Wird exportiert…",
     "failed": "Export fehlgeschlagen",
+    "includeMetadata": "Bichon-Metadaten-Header einfügen",
+    "includeMetadataHint": "Fügt einen X-Bichon-Metadata-Header hinzu, damit ein erneuter Import Ordner und Tags wiederherstellen kann. Ausgeschaltet lassen, damit jede Nachricht exakt wie archiviert bleibt.",
     "previewAccounts": "Konten",
     "previewAttachments": "Anhänge",
     "previewEmails": "E-Mails",

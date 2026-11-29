@@ -1533,6 +1533,8 @@
     "export": "Export",
     "exporting": "Exporting…",
     "failed": "Export failed",
+    "includeMetadata": "Include Bichon metadata header",
+    "includeMetadataHint": "Adds an X-Bichon-Metadata header so a re-import can restore folders and tags. Leave off to keep each message exactly as archived.",
     "previewAccounts": "Accounts",
     "previewAttachments": "Attachments",
     "previewEmails": "Emails",

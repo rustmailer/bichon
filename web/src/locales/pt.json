@@ -1533,6 +1533,8 @@
     "export": "Exportar",
     "exporting": "Exportando…",
     "failed": "Falha na exportação",
+    "includeMetadata": "Incluir cabeçalho de metadados do Bichon",
+    "includeMetadataHint": "Adiciona um cabeçalho X-Bichon-Metadata para que uma reimportação possa restaurar pastas e etiquetas. Deixe desativado para manter cada mensagem exatamente como foi arquivada.",
     "previewAccounts": "Contas",
     "previewAttachments": "Anexos",
     "previewEmails": "E-mails",

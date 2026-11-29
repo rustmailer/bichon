@@ -236,12 +236,14 @@ pub async fn create_export_job(
     config: &BichonCliConfig,
     saved_search_id: &str,
     format: ExportFormat,
+    include_metadata: bool,
 ) -> Option<ExportJobView> {
     let request = ExportCreateRequest {
         saved_search_id: Some(saved_search_id.to_string()),
         filter: None,
         label: None,
         format: Some(format),
+        include_metadata,
     };
     match create_export_request(client, config, &request).await {
         Ok(CreateExportOutcome::Created(job)) => Some(job),

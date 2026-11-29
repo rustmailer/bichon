@@ -12,6 +12,7 @@ pub async fn download_and_export_with_json_header(
     config: &BichonCliConfig,
     envelope: Envelope,
     file: &mut tokio::fs::File,
+    include_metadata: bool,
 ) -> bool {
     let url = format!(
         "{}/api/v1/download-message/{}/{}",
@@ -56,16 +57,25 @@ pub async fn download_and_export_with_json_header(
     let date_str = date_dt.format("%a %b %e %H:%M:%S %Y").to_string();
     let from_line = format!("From {} {}\n", envelope.from.clone(), date_str);
 
-    let custom_header = build_metadata_header(BichonMetadata {
-        account_email: envelope.account_email,
-        mailbox_name: envelope.mailbox_name,
-        tags: envelope.tags,
+    // The metadata header is what lets a re-import restore folders and tags,
+    // but it is still a line the archived message did not have, so it is only
+    // written when the operator explicitly asked for it.
+    let custom_header = include_metadata.then(|| {
+        build_metadata_header(BichonMetadata {
+            account_email: envelope.account_email,
+            mailbox_name: envelope.mailbox_name,
+            tags: envelope.tags,
+            mboxrd: true,
+        })
     });
+    let header_len = custom_header.as_ref().map(String::len).unwrap_or(0);
 
     let mut final_buffer =
-        Vec::with_capacity(from_line.len() + custom_header.len() + email_bytes.len() + 2);
+        Vec::with_capacity(from_line.len() + header_len + email_bytes.len() + 2);
     final_buffer.extend_from_slice(from_line.as_bytes());
-    final_buffer.extend_from_slice(custom_header.as_bytes());
+    if let Some(header) = custom_header {
+        final_buffer.extend_from_slice(header.as_bytes());
+    }
     final_buffer.extend_from_slice(&escape_from_lines(&email_bytes));
     final_buffer.extend_from_slice(b"\n\n");
 

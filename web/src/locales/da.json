@@ -1533,6 +1533,8 @@
     "export": "Eksport",
     "exporting": "Eksporterer…",
     "failed": "Eksport mislykkedes",
+    "includeMetadata": "Medtag Bichon-metadata-header",
+    "includeMetadataHint": "Tilføjer en X-Bichon-Metadata-header, så en genimport kan gendanne mapper og tags. Lad den være slået fra for at beholde hver meddelelse præcis som arkiveret.",
     "previewAccounts": "Konti",
     "previewAttachments": "Vedhæftede filer",
     "previewEmails": "E-mails",

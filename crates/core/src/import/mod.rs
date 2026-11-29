@@ -29,7 +29,9 @@ use crate::{
     base64_decode_url_safe,
     archive::imap::mailbox::{Attribute, AttributeEnum, MailBox},
     envelope::extractor::{extract_envelope_from_eml, ExtractOutcome},
+    envelope::meta::parse_bichon_metadata,
     error::{code::ErrorCode, BichonResult},
+    export::unescape_from_lines,
     raise_error,
     settings::dir::DATA_DIR_MANAGER,
     utils::create_hash,
@@ -676,6 +678,21 @@ fn process_eml_file(
     update_progress(import_id, final_progress);
 }
 
+/// True when this mbox entry was written by a Bichon export that used mboxrd
+/// quoting. Older Bichon exports and third-party mboxo files carry no marker,
+/// so their body text is left exactly as it is.
+fn is_mboxrd_entry(eml: &[u8]) -> bool {
+    let Some(rest) = eml.strip_prefix(b"X-Bichon-Metadata:") else {
+        return false;
+    };
+    let end = rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
+    std::str::from_utf8(&rest[..end])
+        .ok()
+        .and_then(parse_bichon_metadata)
+        .map(|meta| meta.mboxrd)
+        .unwrap_or(false)
+}
+
 /// Process an MBOX file using memory-mapped I/O. Messages are yielded one at a
 /// time by `MboxReader` — the full file is never loaded into RAM.
 fn process_mbox_file(
@@ -725,7 +742,14 @@ fn process_mbox_file(
     let mut failed_details: Vec<FailedItemDetail> = Vec::new();
 
     for (index, entry) in mbox.iter().enumerate() {
-        let eml_bytes = entry.data;
+        let raw = entry.data;
+        let unescaped;
+        let eml_bytes: &[u8] = if is_mboxrd_entry(raw) {
+            unescaped = unescape_from_lines(raw);
+            &unescaped
+        } else {
+            raw
+        };
 
         if eml_bytes.len() > MAX_SINGLE_EML_BYTES {
             let size_mb = eml_bytes.len() as f64 / 1024.0 / 1024.0;
@@ -1021,5 +1045,33 @@ mod tests {
             decode_eml_base64(&URL_SAFE.encode(raw)).unwrap(),
             raw.to_vec()
         );
+    }
+
+    #[test]
+    fn only_marked_bichon_exports_are_unescaped() {
+        use crate::envelope::meta::BichonMetadata;
+
+        let new = BichonMetadata {
+            mboxrd: true,
+            ..Default::default()
+        };
+        let header = format!(
+            "X-Bichon-Metadata: {}\r\nSubject: x\r\n\r\nbody\r\n",
+            crate::base64_encode!(serde_json::to_string(&new).unwrap())
+        );
+        assert!(super::is_mboxrd_entry(header.as_bytes()));
+
+        // Old exports and third-party mboxo files have no marker.
+        let old = BichonMetadata {
+            account_email: Some("a@example.com".to_string()),
+            ..Default::default()
+        };
+        let header = format!(
+            "X-Bichon-Metadata: {}\r\nSubject: x\r\n\r\nbody\r\n",
+            crate::base64_encode!(serde_json::to_string(&old).unwrap())
+        );
+        assert!(!super::is_mboxrd_entry(header.as_bytes()));
+
+        assert!(!super::is_mboxrd_entry(b"Subject: x\r\n\r\n>From body\r\n"));
     }
 }
