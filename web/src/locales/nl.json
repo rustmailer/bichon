@@ -2381,6 +2381,7 @@
       "identity": "Identiteit & Beheer"
     },
     "columns": {
+      "actions": "Acties",
       "created_at": "Gemaakt op",
       "id": "ID",
       "name": "Naam",
@@ -2734,12 +2735,18 @@
       },
       "description": {
         "language": "Selecteer de taal voor de webinterface.",
+        "nav_layout": "Waar de hoofdnavigatie staat. Op smalle schermen wordt altijd de zijbalk gebruikt.",
         "theme": "Kies tussen de lichte of donkere modus voor de interface.",
         "use_system": "Schakel automatisch tussen de lichte en donkere versie van het geselecteerde thema op basis van je apparaatinstellingen."
       },
       "field": {
         "language": "Interfacetaal",
+        "nav_layout": "Navigatie",
         "theme": "Interfacethema"
+      },
+      "nav_layout": {
+        "sidebar": "Zijbalk",
+        "top": "Bovenbalk"
       },
       "placeholder": {
         "select_language": "Selecteer taal"
@@ -2962,6 +2969,7 @@
         "id": "Account-ID: {{id}}"
       },
       "avatarAlt": "Avatar",
+      "avatarResizeHint": "Grote afbeeldingen worden automatisch verkleind.",
       "button": {
         "permissions": "Rechten",
         "update_profile": "Profiel bijwerken",

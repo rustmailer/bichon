@@ -2381,6 +2381,7 @@
       "identity": "Identitet & Administration"
     },
     "columns": {
+      "actions": "Handlinger",
       "created_at": "Oprettet",
       "id": "ID",
       "name": "Navn",
@@ -2734,12 +2735,18 @@
       },
       "description": {
         "language": "Vælg det sprog, der skal bruges i webbrugerfladen.",
+        "nav_layout": "Hvor hovednavigationen vises. Smalle skærme bruger altid sidepanelet.",
         "theme": "Vælg mellem lys eller mørk tilstand for brugerfladen.",
         "use_system": "Skift automatisk mellem den lyse og mørke version af det valgte tema baseret på dine enhedsindstillinger."
       },
       "field": {
         "language": "Grænsefladesprog",
+        "nav_layout": "Navigation",
         "theme": "Grænsefladetema"
+      },
+      "nav_layout": {
+        "sidebar": "Sidepanel",
+        "top": "Toplinje"
       },
       "placeholder": {
         "select_language": "Vælg sprog"
@@ -2962,6 +2969,7 @@
         "id": "Konto-ID: {{id}}"
       },
       "avatarAlt": "Avatar",
+      "avatarResizeHint": "Store billeder skaleres automatisk ned.",
       "button": {
         "permissions": "Tilladelser",
         "update_profile": "Opdater profil",

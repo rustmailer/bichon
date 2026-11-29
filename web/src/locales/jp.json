@@ -2381,6 +2381,7 @@
       "identity": "ID と管理"
     },
     "columns": {
+      "actions": "操作",
       "created_at": "作成日時",
       "id": "ID",
       "name": "名前",
@@ -2734,12 +2735,18 @@
       },
       "description": {
         "language": "Web UIで使用する言語を選択します。",
+        "nav_layout": "メインナビゲーションの表示位置。狭い画面では常にサイドバーを使用します。",
         "theme": "ライトモードまたはダークモードを選択します。",
         "use_system": "デバイスの設定に応じて、選択したテーマのライト版とダーク版を自動的に切り替えます。"
       },
       "field": {
         "language": "表示言語",
+        "nav_layout": "ナビゲーション",
         "theme": "インターフェーステーマ"
+      },
+      "nav_layout": {
+        "sidebar": "サイドバー",
+        "top": "トップバー"
       },
       "placeholder": {
         "select_language": "言語を選択"
@@ -2962,6 +2969,7 @@
         "id": "アカウントID：{{id}}"
       },
       "avatarAlt": "アバター",
+      "avatarResizeHint": "大きな画像は自動的に縮小されます。",
       "button": {
         "permissions": "権限",
         "update_profile": "プロフィールを更新",

@@ -98,7 +98,7 @@
     "allMailFolderSelectedDesc": "Die Auswahl von Ordnern mit dem Attribut 'Alle E-Mails' dupliziert Nachrichten, die bereits aus Ordnern wie Posteingang und Gesendet synchronisiert wurden: Jede Nachricht wird einmal pro Ordner aufgeführt, und Zählungen enthalten beide Einträge. Nachrichtentexte und Anhänge werden weiterhin nur einmal gespeichert.",
     "allMailSkipped": "Standardordner ausgewählt. 'Alle E-Mails' wurde übersprungen, um Duplikate zu vermeiden.",
     "areYouSureYouWantTo": "Möchten Sie dieses Konto wirklich {{action}}?",
-    "auth": "Authentifizierung",
+    "auth": "Anmeldung",
     "authPassword": "Authentifizierungspasswort",
     "authType": "Authentifizierungstyp",
     "autoConfiguring": "Automatische Konfiguration…",
@@ -363,7 +363,7 @@
     "imapQuotaBytes": "IMAP-Kontingent",
     "imapQuotaWindow": "IMAP-Kontingentfenster",
     "incDownload": "Intervall",
-    "incSync": "Synch.-Intervall",
+    "incSync": "Intervall",
     "journalBadge": "Journal",
     "lastRelativeValue": "letzte {{value}} {{unit}}",
     "lastSync": "Letzte Synchronisierung",
@@ -2381,6 +2381,7 @@
       "identity": "Identität & Verwaltung"
     },
     "columns": {
+      "actions": "Aktionen",
       "created_at": "Erstellt am",
       "id": "ID",
       "name": "Name",
@@ -2734,12 +2735,18 @@
       },
       "description": {
         "language": "Wählen Sie die Sprache für die Web-Oberfläche.",
+        "nav_layout": "Wo die Hauptnavigation erscheint. Auf schmalen Bildschirmen wird immer die Seitenleiste verwendet.",
         "theme": "Wählen Sie zwischen hellem oder dunklem Modus.",
         "use_system": "Wechselt anhand Ihrer Geräteeinstellungen automatisch zwischen der hellen und dunklen Variante des gewählten Designs."
       },
       "field": {
         "language": "Sprache der Benutzeroberfläche",
+        "nav_layout": "Navigation",
         "theme": "Design"
+      },
+      "nav_layout": {
+        "sidebar": "Seitenleiste",
+        "top": "Obere Leiste"
       },
       "placeholder": {
         "select_language": "Sprache wählen"
@@ -2962,6 +2969,7 @@
         "id": "Konto-ID: {{id}}"
       },
       "avatarAlt": "Avatar",
+      "avatarResizeHint": "Große Bilder werden automatisch verkleinert.",
       "button": {
         "permissions": "Berechtigungen",
         "update_profile": "Profil aktualisieren",

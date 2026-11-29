@@ -20,6 +20,7 @@ import { formatBytes, useFileUpload, type FileWithPreview } from '@/hooks/use-fi
 import { Button } from '@/components/ui/button';
 import { TriangleAlert, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AVATAR_ACCEPT, AVATAR_PICKER_MAX_BYTES } from '@/lib/avatar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
 
@@ -27,14 +28,17 @@ interface AvatarUploadProps {
     maxSize?: number;
     className?: string;
     onFileChange?: (file: FileWithPreview | null) => void;
+    /** Called when the saved avatar should be removed (not a pending file). */
+    onClear?: () => void;
     defaultAvatar?: string;
     disabled: boolean;
 }
 
 export default function AvatarUpload({
-    maxSize = 128 * 1024,
+    maxSize = AVATAR_PICKER_MAX_BYTES,
     className,
     onFileChange,
+    onClear,
     defaultAvatar,
     disabled
 }: AvatarUploadProps) {
@@ -46,7 +50,7 @@ export default function AvatarUpload({
     ] = useFileUpload({
         maxFiles: 1,
         maxSize,
-        accept: 'image/*',
+        accept: AVATAR_ACCEPT,
         multiple: false,
         onFilesChange: (files) => {
             onFileChange?.(files[0] || null);
@@ -56,11 +60,17 @@ export default function AvatarUpload({
     const currentFile = files[0];
     const previewUrl = currentFile?.preview || defaultAvatar;
 
+    // Something is removable in two cases: a freshly picked file (drop the
+    // selection) or a stored avatar with no pending file (clear it).
+    const canRemove = !!currentFile || (!!defaultAvatar && !!onClear);
+
     const handleRemove = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (currentFile) {
             removeFile(currentFile.id);
+            return;
         }
+        onClear?.();
     };
 
     return (
@@ -91,8 +101,9 @@ export default function AvatarUpload({
                         </div>
                     )}
                 </div>
-                {currentFile && (
+                {canRemove && (
                     <Button
+                        type="button"
                         size="icon"
                         variant="outline"
                         onClick={handleRemove}
@@ -108,6 +119,9 @@ export default function AvatarUpload({
                 <p className="text-sm font-medium">{t('settings.profile.uploadTitle')}</p>
                 <p className="text-xs text-muted-foreground">
                     {t('settings.profile.maxSize', { size: formatBytes(maxSize) })}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                    {t('settings.profile.avatarResizeHint')}
                 </p>
             </div>
 
