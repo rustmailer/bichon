@@ -29,7 +29,7 @@ import AccountProvider, {
   type AccountDialogType,
 } from './context'
 import { Mail, Database, Eye } from 'lucide-react'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { AccountDetailDrawer } from './components/account-detail'
 import { AccountModel, list_accounts } from '@/api/account/api'
 import { TableSkeleton } from '@/components/table-skeleton'
@@ -46,6 +46,7 @@ import { AccountAccessAssignmentDialog } from './components/access-assignment-di
 import { useCurrentUser } from '@/hooks/use-current-user'
 
 export default function Accounts() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const columns = useColumns()
@@ -127,7 +128,7 @@ export default function Accounts() {
               <div className="flex h-[450px] shrink-0 items-center justify-center rounded-md border border-dashed">
                 <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center">
                   <img
-                    src={Logo}
+                    src={logo}
                     className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                     alt="Bichon Logo"
                   />

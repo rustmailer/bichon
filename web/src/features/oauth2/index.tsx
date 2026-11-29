@@ -29,7 +29,7 @@ import OAuth2Provider, {
   type OAuth2DialogType,
 } from './context'
 import { Plus } from 'lucide-react'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { OAuth2Entity } from './data/schema'
 import { useQuery } from '@tanstack/react-query'
 import { get_oauth2_list } from '@/api/oauth2/api'
@@ -41,6 +41,7 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/hooks/use-current-user'
 
 export default function OAuth2() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const [currentRow, setCurrentRow] = useState<OAuth2Entity | null>(null)
   const [open, setOpen] = useDialogState<OAuth2DialogType>(null)
@@ -81,7 +82,7 @@ export default function OAuth2() {
               <div className="flex h-[450px] shrink-0 items-center justify-center rounded-md border border-dashed">
                 <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center">
                   <img
-                    src={Logo}
+                    src={logo}
                     className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                     alt="Bichon Logo"
                   />

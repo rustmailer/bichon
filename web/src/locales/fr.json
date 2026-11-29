@@ -1213,6 +1213,7 @@
     "typeCommandOrSearch": "Tapez une commande ou recherchez..."
   },
   "common": {
+    "account": "Compte",
     "actions": "Actions",
     "add": "Ajouter",
     "all": "Tout",
@@ -1220,6 +1221,7 @@
     "back": "Retour",
     "backToHome": "Retour à l'accueil",
     "cancel": "Annuler",
+    "change_language": "Changer de langue",
     "clear": "Effacer",
     "close": "Fermer",
     "confirm": "Confirmer",
@@ -1227,6 +1229,7 @@
     "delete": "Supprimer",
     "deleting": "Suppression...",
     "deselectAll": "Tout désélectionner",
+    "documentation": "Documentation",
     "edit": "Modifier",
     "empty": "Vide",
     "error": "Erreur",

@@ -39,11 +39,17 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useTranslation } from 'react-i18next'
+import { ALL_PAGE_SIZE } from '@/lib/pagination'
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
   showSelected?: boolean
   showPageSizeSelector?: boolean
+  /**
+   * Offer an "All" option. Only opt in for small, client-side tables: the
+   * table is not virtualised, so this renders every row at once.
+   */
+  allowAll?: boolean
   /** localStorage key under which the chosen page size is remembered. */
   storageKey?: string
 }
@@ -52,9 +58,12 @@ export function DataTablePagination<TData>({
   table,
   showSelected = false,
   showPageSizeSelector = true,
+  allowAll = false,
   storageKey,
 }: DataTablePaginationProps<TData>) {
   const { t } = useTranslation()
+  const pageSize = table.getState().pagination.pageSize
+  const isAll = pageSize >= ALL_PAGE_SIZE
 
   return (
     <div className='flex items-center justify-between overflow-auto px-2'>
@@ -78,25 +87,28 @@ export function DataTablePagination<TData>({
               {t('table.pagination.rows_per_page')}
             </p>
             <Select
-              value={`${table.getState().pagination.pageSize}`}
+              value={isAll ? 'all' : `${pageSize}`}
               onValueChange={(value) => {
                 if (storageKey) {
                   localStorage.setItem(storageKey, value)
                 }
-                table.setPageSize(Number(value))
+                table.setPageSize(value === 'all' ? ALL_PAGE_SIZE : Number(value))
               }}
             >
               <SelectTrigger className='h-8 w-[70px] text-xs'>
-                <SelectValue
-                  placeholder={table.getState().pagination.pageSize}
-                />
+                <SelectValue placeholder={pageSize} />
               </SelectTrigger>
               <SelectContent side='top'>
-                {[10, 20, 30, 40, 50].map((pageSize) => (
-                  <SelectItem key={pageSize} value={`${pageSize}`} className='text-xs'>
-                    {pageSize}
+                {[10, 20, 30, 40, 50].map((size) => (
+                  <SelectItem key={size} value={`${size}`} className='text-xs'>
+                    {size}
                   </SelectItem>
                 ))}
+                {allowAll && (
+                  <SelectItem value='all' className='text-xs'>
+                    {t('common.all')}
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>

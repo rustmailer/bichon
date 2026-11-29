@@ -20,12 +20,17 @@
 import React, { useEffect, useState } from "react";
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
 import { Star } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface GithubLinkButtonProps {
   href?: string;
   repo?: string;
   size?: number;
-  title?: string;
 }
 
 const CACHE_KEY = "github_stars_cache";
@@ -61,8 +66,9 @@ export const GithubLinkButton: React.FC<GithubLinkButtonProps> = ({
   href = "https://github.com/rustmailer/bichon",
   repo = "rustmailer/bichon",
   size = 18,
-  title = "View on GitHub",
 }) => {
+  const { t } = useTranslation();
+  const label = t("common.view_on_github_button");
   const [stars, setStars] = useState<number | null>(() => getCachedStars(repo));
 
   useEffect(() => {
@@ -80,20 +86,25 @@ export const GithubLinkButton: React.FC<GithubLinkButtonProps> = ({
   }, [repo]);
 
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={title}
-      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs font-medium"
-    >
-      <GitHubLogoIcon style={{ width: size, height: size }} />
-      {stars !== null && (
-        <>
-          <Star className="h-3 w-3 fill-current" />
-          <span>{stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars}</span>
-        </>
-      )}
-    </a>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label}
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs font-medium"
+        >
+          <GitHubLogoIcon style={{ width: size, height: size }} />
+          {stars !== null && (
+            <>
+              <Star className="h-3 w-3 fill-current" />
+              <span>{stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars}</span>
+            </>
+          )}
+        </a>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
   );
 };

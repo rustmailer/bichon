@@ -39,8 +39,15 @@ export function OAuth2Action({ row }: DataTableRowActionsProps) {
 
   // Local accounts have no server auth; provider accounts authenticate through
   // their connection (credentials are rotated there, never per account).
-  if (account_type === "NoSync" || account_type === "Graph" || account_type === "Gmail") {
-    return <Button variant={"ghost"} className="text-xs text-muted-foreground">n/a</Button>
+  // Password accounts have no auth action either. These are status labels, so
+  // they must not render as buttons: a hoverable control that does nothing
+  // reads as a broken link (issue #431).
+  if (
+    account_type === "NoSync" ||
+    account_type === "Graph" ||
+    account_type === "Gmail"
+  ) {
+    return <span className="text-xs text-muted-foreground">n/a</span>
   }
 
   const isOAuth2 = mailer.imap?.auth.auth_type === "OAuth2"
@@ -74,5 +81,5 @@ export function OAuth2Action({ row }: DataTableRowActionsProps) {
     )
   }
 
-  return <Button variant={"ghost"} className="text-xs text-muted-foreground">{t('settings.password')}</Button>
+  return <span className="text-xs text-muted-foreground">{t('settings.password')}</span>
 }

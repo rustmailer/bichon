@@ -25,18 +25,21 @@ import { GithubLinkButton } from "./github";
 import { DocsLinkButton } from "./docs";
 import { LanguageSwitch } from "../language-switch";
 import { useIsTopNav } from '@/context/nav-layout-context';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 /** The utility cluster shared by the fixed page header and the top bar. */
 export const HeaderActions = () => {
     return (
-        <div className='ml-auto flex items-center space-x-4'>
-            <NotificationPopover />
-            <GithubLinkButton />
-            <DocsLinkButton />
-            <LanguageSwitch />
-            <ThemeSwitch />
-            <ProfileDropdown />
-        </div>
+        <TooltipProvider delayDuration={300}>
+            <div className='ml-auto flex items-center space-x-4'>
+                <NotificationPopover />
+                <GithubLinkButton />
+                <DocsLinkButton />
+                <LanguageSwitch />
+                <ThemeSwitch />
+                <ProfileDropdown />
+            </div>
+        </TooltipProvider>
     );
 };
 

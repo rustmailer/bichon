@@ -1213,6 +1213,7 @@
     "typeCommandOrSearch": "Typ een commando of zoek..."
   },
   "common": {
+    "account": "Account",
     "actions": "Acties",
     "add": "Toevoegen",
     "all": "Alle",
@@ -1220,6 +1221,7 @@
     "back": "Terug",
     "backToHome": "Terug naar Home",
     "cancel": "Annuleren",
+    "change_language": "Taal wijzigen",
     "clear": "Wissen",
     "close": "Sluiten",
     "confirm": "Bevestigen",
@@ -1227,6 +1229,7 @@
     "delete": "Verwijderen",
     "deleting": "Verwijderen...",
     "deselectAll": "Alles deselecteren",
+    "documentation": "Documentatie",
     "edit": "Bewerken",
     "empty": "Leeg",
     "error": "Fout",

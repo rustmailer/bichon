@@ -31,6 +31,11 @@ import {
 
 import { useCurrentUser } from '@/hooks/use-current-user';
 import useDialogState from '@/hooks/use-dialog-state';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 import { avatarDataUrl } from '@/lib/avatar';
 import { SignOutDialog } from './sign-out-dialog';
@@ -40,6 +45,7 @@ import { useTranslation } from 'react-i18next';
 export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
   const { t } = useTranslation()
+  const label = t('common.account')
 
   const { data: user } = useCurrentUser()
 
@@ -50,17 +56,26 @@ export function ProfileDropdown() {
   return (
     <>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-            <Avatar className="h-8 w-8">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt={t('profile.avatar_alt')} className="h-full w-full object-cover" />
-              ) : (
-                <AvatarFallback className="text-xs">{fallbackName}</AvatarFallback>
-              )}
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="relative h-8 w-8 rounded-full"
+                aria-label={label}
+              >
+                <Avatar className="h-8 w-8">
+                  {avatarSrc ? (
+                    <img src={avatarSrc} alt={t('profile.avatar_alt')} className="h-full w-full object-cover" />
+                  ) : (
+                    <AvatarFallback className="text-xs">{fallbackName}</AvatarFallback>
+                  )}
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{label}</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent className='w-56' align='end' forceMount>
           <DropdownMenuLabel className='font-normal'>
             <div className='flex flex-col gap-1.5'>

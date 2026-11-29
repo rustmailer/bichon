@@ -16,9 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import Logo from '@/assets/logo.svg'
-import { resolveApiUrl } from '@/api/branding/api'
 import { useBranding } from '@/hooks/use-branding'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { editionBrandName, useEdition } from '@/hooks/use-edition'
 import { useTranslation } from 'react-i18next'
 import { AuthBackground } from './auth-background'
@@ -38,7 +37,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const { companyName, tagline, logoUrl } = useBranding()
   const { edition, isPro } = useEdition()
   const { t } = useTranslation()
-  const logo = logoUrl ? resolveApiUrl(logoUrl) : Logo
+  const logo = useBrandLogo()
   const displayName = companyName || editionBrandName(edition)
   const currentYear = new Date().getFullYear()
   const copyrightYears =

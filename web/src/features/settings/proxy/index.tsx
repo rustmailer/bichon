@@ -29,7 +29,7 @@ import ProxyProvider, {
 } from './context'
 import { Plus } from 'lucide-react'
 import { TableSkeleton } from '@/components/table-skeleton'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import useProxyList from '@/hooks/use-proxy'
 import { useTranslation } from 'react-i18next'
 import { Proxy } from '@/api/system/api'
@@ -37,6 +37,7 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 
 
 export default function ProxyManagerPage() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const [currentRow, setCurrentRow] = useState<Proxy | null>(null)
   const [open, setOpen] = useDialogState<ProxyDialogType>(null)
@@ -74,7 +75,7 @@ export default function ProxyManagerPage() {
               <div className="flex min-h-[300px] items-center justify-center rounded-md border border-dashed p-4">
                 <div className="mx-auto flex w-full max-w-md flex-col items-center justify-center text-center">
                   <img
-                    src={Logo}
+                    src={logo}
                     className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
                     alt="Bichon Logo"
                   />

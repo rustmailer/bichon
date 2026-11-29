@@ -18,22 +18,35 @@
 
 
 import { BookOpen } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const DOCS_URL = "https://bichon.rustmailer.com/docs";
 
 export function DocsLinkButton() {
+  const { t } = useTranslation();
+  const label = t("common.documentation");
+
   return (
-    <Button variant="ghost" size="icon" asChild>
-      <a
-        href={DOCS_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Documentation"
-      >
-        <BookOpen />
-        <span className="sr-only">Documentation</span>
-      </a>
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" asChild>
+          <a
+            href={DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={label}
+          >
+            <BookOpen />
+          </a>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
   );
 }

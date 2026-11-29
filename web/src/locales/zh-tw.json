@@ -1213,6 +1213,7 @@
     "typeCommandOrSearch": "輸入指令或搜尋..."
   },
   "common": {
+    "account": "帳戶",
     "actions": "操作",
     "add": "新增",
     "all": "全部",
@@ -1220,6 +1221,7 @@
     "back": "返回",
     "backToHome": "返回首頁",
     "cancel": "取消",
+    "change_language": "切換語言",
     "clear": "清除",
     "close": "關閉",
     "confirm": "確認",
@@ -1227,6 +1229,7 @@
     "delete": "刪除",
     "deleting": "正在刪除...",
     "deselectAll": "取消全選",
+    "documentation": "文件",
     "edit": "編輯",
     "empty": "空",
     "error": "錯誤",

@@ -1213,6 +1213,7 @@
     "typeCommandOrSearch": "Skriv ett kommando eller sök..."
   },
   "common": {
+    "account": "Konto",
     "actions": "Åtgärder",
     "add": "Lägg till",
     "all": "Alla",
@@ -1220,6 +1221,7 @@
     "back": "Tillbaka",
     "backToHome": "Tillbaka till start",
     "cancel": "Avbryt",
+    "change_language": "Byt språk",
     "clear": "Rensa",
     "close": "Stäng",
     "confirm": "Bekräfta",
@@ -1227,6 +1229,7 @@
     "delete": "Ta bort",
     "deleting": "Tar bort...",
     "deselectAll": "Avmarkera alla",
+    "documentation": "Dokumentation",
     "edit": "Redigera",
     "empty": "Tom",
     "error": "Fel",

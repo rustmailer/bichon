@@ -22,7 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { get_user_tokens } from '@/api/users/api'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import Logo from '@/assets/logo.svg'
+import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { TokenCardList } from './token-list'
@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/select'
 
 export function APITokens() {
+  const logo = useBrandLogo()
   const { t } = useTranslation()
   const { data: user, isLoading, error } = useCurrentUser()
   const [addOpen, setAddOpen] = useState(false)
@@ -82,7 +83,7 @@ export function APITokens() {
         <div className="flex h-[450px] items-center justify-center rounded-md border border-dashed mt-4">
           <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center px-4">
             <img
-              src={Logo}
+              src={logo}
               className="max-h-[100px] w-auto opacity-20 saturate-0 transition-all duration-300 hover:opacity-100 hover:saturate-100 object-contain"
               alt="Bichon Logo"
             />

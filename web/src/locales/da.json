@@ -1213,6 +1213,7 @@
     "typeCommandOrSearch": "Skriv en kommando eller søg..."
   },
   "common": {
+    "account": "Konto",
     "actions": "Handlinger",
     "add": "Tilføj",
     "all": "Alle",
@@ -1220,6 +1221,7 @@
     "back": "Tilbage",
     "backToHome": "Tilbage til start",
     "cancel": "Annuller",
+    "change_language": "Skift sprog",
     "clear": "Ryd",
     "close": "Luk",
     "confirm": "Bekræft",
@@ -1227,6 +1229,7 @@
     "delete": "Slet",
     "deleting": "Sletter...",
     "deselectAll": "Fravælg alle",
+    "documentation": "Dokumentation",
     "edit": "Rediger",
     "empty": "Tom",
     "error": "Fejl",
