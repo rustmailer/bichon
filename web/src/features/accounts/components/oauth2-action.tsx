@@ -37,8 +37,11 @@ export function OAuth2Action({ row }: DataTableRowActionsProps) {
   const account_type = mailer.account_type;
   const hasPermission = require_any_permission(['system:root', 'account:manage'], row.original.id)
 
+  // Both NoSync and password accounts have no auth action to offer. These are
+  // status labels, so they must not render as buttons: a hoverable control
+  // that does nothing reads as a broken link (issue #431).
   if (account_type === "NoSync") {
-    return <Button variant={"ghost"} className="text-xs text-muted-foreground">n/a</Button>
+    return <span className="text-xs text-muted-foreground">n/a</span>
   }
 
   const isOAuth2 = mailer.imap?.auth.auth_type === "OAuth2"
@@ -72,5 +75,5 @@ export function OAuth2Action({ row }: DataTableRowActionsProps) {
     )
   }
 
-  return <Button variant={"ghost"} className="text-xs text-muted-foreground">{t('settings.password')}</Button>
+  return <span className="text-xs text-muted-foreground">{t('settings.password')}</span>
 }
