@@ -73,6 +73,14 @@ function AuthenticatedShell() {
         id='content'
         className={cn(
           'max-w-full w-full ml-auto',
+          // The fixed page header starts at the content edge, not at the
+          // viewport edge. Its parent inside the scroll viewport has an auto
+          // width, so `w-[inherit]` collapsed to the content width and the
+          // header actions ended up on the left. Anchor the header with this
+          // offset instead (0 on mobile, where the sidebar is an overlay).
+          '[--bichon-content-left:0px]',
+          'md:peer-data-[state=collapsed]:[--bichon-content-left:calc(var(--sidebar-width-icon)_+_1rem)]',
+          'md:peer-data-[state=expanded]:[--bichon-content-left:var(--sidebar-width)]',
           'peer-data-[state=collapsed]:w-[calc(100%-var(--sidebar-width-icon)-1rem)]',
           'peer-data-[state=expanded]:w-[calc(100%-var(--sidebar-width))]',
           'transition-[width] ease-linear duration-200',
