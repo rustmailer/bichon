@@ -891,6 +891,7 @@ mod tests {
             wait: true,
             timeout: Duration::from_secs(5),
             verify: false,
+            include_metadata: false,
             keep: None,
             poll_interval: Duration::from_millis(5),
         }
@@ -1198,6 +1199,7 @@ mod tests {
             wait: true,
             timeout: Duration::from_secs(5),
             verify: false,
+            include_metadata: false,
             keep: None,
             poll_interval: Duration::from_millis(5),
         };
@@ -1333,6 +1335,7 @@ mod tests {
             no_wait: false,
             timeout_secs: 10,
             verify: false,
+            include_metadata: false,
             keep: None,
         };
 

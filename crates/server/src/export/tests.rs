@@ -77,6 +77,7 @@ fn register_job_fmt(
         saved_search_id: "ss-1".into(),
         saved_search_name: "Test Search".into(),
         format,
+        include_metadata: false,
         status: status.to_string(),
         accounts: vec![],
         total_emails: 0,
