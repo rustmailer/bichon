@@ -27,6 +27,33 @@ describe('extractFolderHint', () => {
     })
   })
 
+  it('decodes the Base64 X-Bichon-Metadata header written by exports', async () => {
+    const metadata = {
+      account_email: 'a@example.com',
+      mailbox_name: 'Проекты/2026',
+      tags: ['important'],
+      mboxrd: true,
+    }
+    const encoded = btoa(
+      String.fromCharCode(...new TextEncoder().encode(JSON.stringify(metadata)))
+    )
+    const eml = [
+      `X-Bichon-Metadata: ${encoded}`,
+      'From: a@example.com',
+      'Subject: hello',
+      '',
+      'body',
+    ].join('\n')
+
+    const hint = await extractFolderHint(new File([eml], 'export.mbox'))
+
+    expect(hint).toEqual({
+      name: 'Проекты/2026',
+      source: 'bichon-metadata',
+      fileName: 'export.mbox',
+    })
+  })
+
   it('unfolds folded header lines without swallowing the body', async () => {
     const folded = [
       'From: a@example.com',

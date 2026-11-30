@@ -178,12 +178,28 @@ function folderFromGmailLabels(raw: string): string | null {
   return business ?? filtered[0];
 }
 
-/** Try to read mailbox_name from X-Bichon-Metadata JSON header. */
+/**
+ * Decode the X-Bichon-Metadata value. Bichon writes standard Base64 of a
+ * UTF-8 JSON object; the raw-JSON fallback keeps any hand-written header
+ * working.
+ */
+function decodeBichonMetadata(value: string): string {
+  const trimmed = value.trim();
+  try {
+    const binary = atob(trimmed);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return trimmed;
+  }
+}
+
+/** Try to read mailbox_name from the X-Bichon-Metadata header. */
 function folderFromBichonMetadata(raw: string): string | null {
   const metaRaw = getHeader(raw, 'X-Bichon-Metadata');
   if (!metaRaw) return null;
   try {
-    const meta = JSON.parse(metaRaw);
+    const meta = JSON.parse(decodeBichonMetadata(metaRaw));
     if (meta?.mailbox_name && typeof meta.mailbox_name === 'string') {
       return meta.mailbox_name;
     }
