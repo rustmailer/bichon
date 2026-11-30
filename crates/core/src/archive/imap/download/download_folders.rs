@@ -19,7 +19,7 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    decode_mailbox_name, raise_error,
+    decode_mailbox_name, encode_mailbox_name, raise_error,
     {
         account::{
             migration::{AccountModel, AccountType, REMOTE_CLEANUP_FOLDER},
@@ -197,7 +197,24 @@ pub async fn detect_mailbox_changes(
         .filter(|name| !name.eq_ignore_ascii_case(REMOTE_CLEANUP_FOLDER))
         .cloned()
         .collect();
-    let deleted_folders: Vec<String> = known_folders.difference(&all_names).cloned().collect();
+    let mut deleted_folders: Vec<String> = known_folders.difference(&all_names).cloned().collect();
+
+    // A folder disappearing from a LIST response is not proof that it was
+    // deleted: async-imap ends a listing stream without an error on a tagged
+    // NO/BAD, on EOF before the tagged completion, and on a session whose read
+    // side died after an earlier parse failure (#439). Pruning from
+    // `download_folders` is persisted, so a truncated listing would silently
+    // stop archiving those folders even after a retry re-lists them (they
+    // would come back as "new" and auto-add is off by default). Ask the
+    // server about each candidate on a fresh connection first.
+    if !deleted_folders.is_empty() {
+        match confirm_missing_folders(account.id, &deleted_folders).await? {
+            Some(confirmed) => deleted_folders = confirmed,
+            // The listing is not trustworthy. Leave both `download_folders`
+            // and `known_folders` untouched so the next round can re-evaluate.
+            None => return Ok(()),
+        }
+    }
 
     let has_changes = !new_folders.is_empty() || !deleted_folders.is_empty();
     let download_folders = account.download_folders.as_deref().unwrap_or_default();
@@ -265,13 +282,122 @@ pub async fn detect_mailbox_changes(
     Ok(())
 }
 
+/// What a direct probe says about one mailbox name.
+enum Probe {
+    /// The server positively proved the mailbox exists.
+    Present,
+    /// The server positively said it does not exist (`NO ... NONEXISTENT`).
+    Missing,
+    /// No trustworthy answer: throttled, truncated, or a "successful" reply
+    /// with no metadata because the session's read side already died (#439).
+    Unknown,
+}
+
+/// Whether an IMAP failure is the server saying the mailbox does not exist.
+///
+/// Only a tagged `NO` carrying the `NONEXISTENT` response code proves absence;
+/// a throttling `NO`, a `BAD`, or a lost connection must not be read as one.
+fn is_nonexistent_error(error: &async_imap::error::Error) -> bool {
+    matches!(
+        error,
+        async_imap::error::Error::No(text)
+            if text.to_ascii_uppercase().contains("NONEXISTENT")
+    )
+}
+
+/// Ask the server whether one mailbox still exists.
+///
+/// STATUS is the primary probe because it also works for `\NoSelect` folders.
+/// Some servers (notably Tencent) answer STATUS under a mailbox alias without
+/// metadata, so fall back to EXAMINE the same way `mailbox_metadata` does for
+/// discovery. A reply with no UIDVALIDITY means we cannot tell "missing" from
+/// "the session is broken", so it is `Unknown`, never `Missing`.
+async fn probe_mailbox(
+    session: &mut Session<Box<dyn SessionStream>>,
+    encoded_name: &str,
+) -> Probe {
+    match session.status(encoded_name, "(UIDVALIDITY)").await {
+        Ok(status) if status.uid_validity.is_some_and(|uid| uid != 0) => Probe::Present,
+        Ok(_) => match session.examine(encoded_name).await {
+            Ok(mailbox) if mailbox.uid_validity.is_some_and(|uid| uid != 0) => Probe::Present,
+            Ok(_) => Probe::Unknown,
+            Err(error) if is_nonexistent_error(&error) => Probe::Missing,
+            Err(_) => Probe::Unknown,
+        },
+        Err(error) if is_nonexistent_error(&error) => Probe::Missing,
+        Err(_) => Probe::Unknown,
+    }
+}
+
+/// Verify the folders a listing claims are gone, on a fresh connection.
+///
+/// Returns `Some(confirmed)` only when every candidate was positively proven
+/// missing. A single `Present` (the listing was truncated) or `Unknown` (the
+/// probe could not be trusted) makes the listing untrustworthy, so the caller
+/// must not persist any change from this round.
+async fn confirm_missing_folders(
+    account_id: u64,
+    candidates: &[String],
+) -> BichonResult<Option<Vec<String>>> {
+    if candidates.is_empty() {
+        return Ok(Some(Vec::new()));
+    }
+    // #437: names that need quoted-string escaping are double-escaped by the
+    // IMAP stack (imap-proto keeps the escape, async-imap adds another), so
+    // STATUS reports NONEXISTENT for a folder that exists. Never treat such a
+    // name as deletion evidence until the upstream parser fix ships.
+    if let Some(name) = candidates
+        .iter()
+        .find(|name| name.contains('"') || name.contains('\\'))
+    {
+        warn!(
+            "Account {}: skipping folder-change detection: '{}' needs quoted-string escaping and cannot be verified (#437)",
+            account_id, name
+        );
+        return Ok(None);
+    }
+
+    let mut session = ImapExecutor::create_connection(account_id).await?;
+    let mut confirmed = Vec::with_capacity(candidates.len());
+    let mut trustworthy = true;
+    for name in candidates {
+        match probe_mailbox(&mut session, &encode_mailbox_name!(name)).await {
+            Probe::Missing => confirmed.push(name.clone()),
+            Probe::Present => {
+                warn!(
+                    "Account {}: '{}' is absent from the LIST but still exists on the server; treating the listing as truncated (#439)",
+                    account_id, name
+                );
+                trustworthy = false;
+                break;
+            }
+            Probe::Unknown => {
+                warn!(
+                    "Account {}: could not verify whether '{}' still exists; skipping folder-change detection this round (#439)",
+                    account_id, name
+                );
+                trustworthy = false;
+                break;
+            }
+        }
+    }
+    session.logout().await.ok();
+    Ok(trustworthy.then_some(confirmed))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::account::entity::{AuthConfig, AuthType, Encryption, ImapConfig};
     use crate::account::payload::AccountCreateRequest;
     use crate::database::{insert_impl, manager::DB_MANAGER};
+    use crate::imap::mock_server::{
+        status_response, MockImapServer, MockImapServerHandle,
+    };
     use crate::settings::{cli::SETTINGS, dir::DATA_DIR_MANAGER};
     use std::sync::Once;
+    use std::time::Duration;
+    use tokio_io_timeout::TimeoutStream;
 
     /// DB-backed tests in this binary share one on-disk root (the global
     /// statics freeze on first deref), so assertions are scoped to the account
@@ -314,6 +440,197 @@ mod tests {
 
     fn names(items: &[&str]) -> BTreeSet<String> {
         items.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Like [`insert_imap_account`], but pointing at a running mock server so
+    /// `confirm_missing_folders` can open its verification connection.
+    fn insert_imap_account_with_server(
+        email: &str,
+        download_folders: Option<Vec<String>>,
+        known_folders: &[&str],
+        auto_add: bool,
+        handle: &MockImapServerHandle,
+    ) -> AccountModel {
+        let mut account = AccountModel::new(
+            1,
+            AccountCreateRequest {
+                email: email.to_string(),
+                enabled: true,
+                account_type: AccountType::IMAP,
+                auto_download_new_mailboxes: Some(auto_add),
+                imap: Some(ImapConfig {
+                    host: handle.host(),
+                    port: handle.port(),
+                    encryption: Encryption::None,
+                    auth: AuthConfig {
+                        auth_type: AuthType::Password,
+                        password: Some("pass".into()),
+                    },
+                    use_proxy: None,
+                }),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        account.download_folders = download_folders;
+        account.known_folders = Some(known_folders.iter().map(|s| s.to_string()).collect());
+        insert_impl(DB_MANAGER.db(), account.clone()).unwrap();
+        account
+    }
+
+    /// An authenticated session over a real socket, like the production one.
+    async fn mock_session(handle: &MockImapServerHandle) -> Session<Box<dyn SessionStream>> {
+        let tcp = tokio::net::TcpStream::connect((handle.host(), handle.port()))
+            .await
+            .unwrap();
+        let mut timeout_stream = TimeoutStream::new(tcp);
+        timeout_stream.set_read_timeout(Some(Duration::from_secs(5)));
+        let stream: Box<dyn SessionStream> = Box::new(Box::pin(timeout_stream));
+        let mut client = async_imap::Client::new(stream);
+        client.read_response().await.unwrap();
+        client
+            .login("user", "pass")
+            .await
+            .map_err(|(e, _)| panic!("Login failed: {e:?}"))
+            .unwrap()
+    }
+
+    /// A folder the server positively reports as gone is pruned, and the
+    /// known-folder set follows.
+    #[tokio::test]
+    async fn verified_deletion_prunes_the_selection() {
+        init_test_env();
+        let handle = MockImapServer::new()
+            .respond("LOGIN", "{TAG} OK LOGIN done\r\n")
+            .respond(
+                "CAPABILITY",
+                "* CAPABILITY IMAP4rev1\r\n{TAG} OK CAPABILITY\r\n",
+            )
+            .respond(
+                "STATUS",
+                "{TAG} NO [NONEXISTENT] Mailbox doesn't exist: Gone\r\n",
+            )
+            .respond("LOGOUT", "* BYE\r\n{TAG} OK\r\n")
+            .start()
+            .await;
+        let account = insert_imap_account_with_server(
+            "verified-deletion@test.example",
+            Some(vec!["INBOX".to_string(), "Gone".to_string()]),
+            &["INBOX", "Gone"],
+            false,
+            &handle,
+        );
+
+        detect_mailbox_changes(&account, names(&["INBOX"]), &["INBOX".to_string()])
+            .await
+            .unwrap();
+
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(stored.download_folders, Some(vec!["INBOX".to_string()]));
+        assert_eq!(stored.known_folders, Some(names(&["INBOX"])));
+    }
+
+    /// Regression test for #439: when a truncated LIST omits a folder the
+    /// server still has, the folder must stay selected and known. A single
+    /// persisted prune would silently stop archiving it, because it would
+    /// later come back as "new" and auto-add is off by default.
+    #[tokio::test]
+    async fn truncated_listing_does_not_drop_a_live_folder() {
+        init_test_env();
+        let handle = MockImapServer::new()
+            .respond("LOGIN", "{TAG} OK LOGIN done\r\n")
+            .respond(
+                "CAPABILITY",
+                "* CAPABILITY IMAP4rev1\r\n{TAG} OK CAPABILITY\r\n",
+            )
+            .respond("STATUS", status_response("Sent", 0, 0, 0, Some(7)))
+            .respond("LOGOUT", "* BYE\r\n{TAG} OK\r\n")
+            .start()
+            .await;
+        let account = insert_imap_account_with_server(
+            "truncated-listing@test.example",
+            Some(vec!["INBOX".to_string(), "Sent".to_string()]),
+            &["INBOX", "Sent"],
+            false,
+            &handle,
+        );
+
+        detect_mailbox_changes(&account, names(&["INBOX"]), &["INBOX".to_string()])
+            .await
+            .unwrap();
+
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(
+            stored.download_folders,
+            Some(vec!["INBOX".to_string(), "Sent".to_string()])
+        );
+        assert_eq!(stored.known_folders, Some(names(&["INBOX", "Sent"])));
+    }
+
+    /// A probe that "succeeds" with no metadata is the poisoned-session shape
+    /// (#439) and must not be read as deletion. The mock has no STATUS or
+    /// EXAMINE script, so it answers tagged OK with no untagged data — exactly
+    /// what a session with a dead read side returns.
+    #[tokio::test]
+    async fn unverifiable_deletion_leaves_state_untouched() {
+        init_test_env();
+        let handle = MockImapServer::new()
+            .respond("LOGIN", "{TAG} OK LOGIN done\r\n")
+            .respond(
+                "CAPABILITY",
+                "* CAPABILITY IMAP4rev1\r\n{TAG} OK CAPABILITY\r\n",
+            )
+            .respond("LOGOUT", "* BYE\r\n{TAG} OK\r\n")
+            .start()
+            .await;
+        let account = insert_imap_account_with_server(
+            "unverifiable-deletion@test.example",
+            Some(vec!["INBOX".to_string(), "Gone".to_string()]),
+            &["INBOX", "Gone"],
+            false,
+            &handle,
+        );
+
+        detect_mailbox_changes(&account, names(&["INBOX"]), &["INBOX".to_string()])
+            .await
+            .unwrap();
+
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(
+            stored.download_folders,
+            Some(vec!["INBOX".to_string(), "Gone".to_string()])
+        );
+        assert_eq!(stored.known_folders, Some(names(&["INBOX", "Gone"])));
+    }
+
+    /// #437 interaction: a name that needs quoted-string escaping is
+    /// double-escaped by the IMAP stack, so STATUS would report NONEXISTENT
+    /// for a folder that exists. Such a name must block pruning instead of
+    /// proving deletion. The account has no IMAP server configured, so a
+    /// connection attempt would fail loudly if the guard did not run first.
+    #[tokio::test]
+    async fn quoted_folder_name_blocks_pruning() {
+        init_test_env();
+        let account = insert_imap_account(
+            "quoted-name@test.example",
+            Some(vec!["INBOX".to_string(), "Folder \"X\"".to_string()]),
+            &["INBOX", "Folder \"X\""],
+            false,
+        );
+
+        detect_mailbox_changes(&account, names(&["INBOX"]), &["INBOX".to_string()])
+            .await
+            .unwrap();
+
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(
+            stored.download_folders,
+            Some(vec!["INBOX".to_string(), "Folder \"X\"".to_string()])
+        );
+        assert_eq!(
+            stored.known_folders,
+            Some(names(&["INBOX", "Folder \"X\""]))
+        );
     }
 
     /// An account that never picked folders (`download_folders = None`) must
@@ -398,5 +715,108 @@ mod tests {
             .known_folders
             .as_ref()
             .is_some_and(|folders| folders.contains("INBOX/New")));
+    }
+
+    /// End-to-end (#439): a LIST that ends with a tagged NO after partial data
+    /// is a silent truncation. Running the real `get_download_folders` entry
+    /// point must return the truncated list but leave the persisted selection
+    /// alone, otherwise the next round sees the missing folder as "new" and
+    /// auto-add (off by default) never restores it.
+    #[tokio::test]
+    async fn get_download_folders_keeps_selection_when_listing_is_truncated() {
+        init_test_env();
+        let handle = MockImapServer::new()
+            .respond("LOGIN", "{TAG} OK LOGIN done\r\n")
+            .respond(
+                "CAPABILITY",
+                "* CAPABILITY IMAP4rev1\r\n{TAG} OK CAPABILITY\r\n",
+            )
+            .respond(
+                "LIST",
+                "* LIST (\\HasNoChildren) \"/\" \"INBOX\"\r\n\
+                 {TAG} NO [SERVERBUG] listing failed halfway\r\n",
+            )
+            // The verification connection asks about the folder the truncated
+            // listing omitted; it still exists.
+            .respond("STATUS \"Sent\"", status_response("Sent", 3, 0, 4, Some(7)))
+            .respond(
+                "STATUS \"INBOX\"",
+                status_response("INBOX", 1, 0, 2, Some(42)),
+            )
+            .respond("LOGOUT", "* BYE\r\n{TAG} OK\r\n")
+            .start()
+            .await;
+        let account = insert_imap_account_with_server(
+            "truncated-sync@test.example",
+            Some(vec!["INBOX".to_string(), "Sent".to_string()]),
+            &["INBOX", "Sent"],
+            false,
+            &handle,
+        );
+
+        let mut session = mock_session(&handle).await;
+        let mailboxes = get_download_folders(&account, &mut session, &CancellationToken::new())
+            .await
+            .unwrap();
+        session.logout().await.ok();
+
+        // This round only sees the truncated list...
+        assert_eq!(mailboxes.len(), 1);
+        assert_eq!(mailboxes[0].name, "INBOX");
+        // ...but nothing is persisted from it.
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(
+            stored.download_folders,
+            Some(vec!["INBOX".to_string(), "Sent".to_string()])
+        );
+        assert_eq!(stored.known_folders, Some(names(&["INBOX", "Sent"])));
+    }
+
+    /// End-to-end companion: a complete LIST that omits a folder the server
+    /// confirms as gone still prunes it, so the guard does not disable the
+    /// intended cleanup.
+    #[tokio::test]
+    async fn get_download_folders_prunes_a_verified_deletion() {
+        init_test_env();
+        let handle = MockImapServer::new()
+            .respond("LOGIN", "{TAG} OK LOGIN done\r\n")
+            .respond(
+                "CAPABILITY",
+                "* CAPABILITY IMAP4rev1\r\n{TAG} OK CAPABILITY\r\n",
+            )
+            .respond(
+                "LIST",
+                "* LIST (\\HasNoChildren) \"/\" \"INBOX\"\r\n{TAG} OK listed\r\n",
+            )
+            .respond(
+                "STATUS \"Sent\"",
+                "{TAG} NO [NONEXISTENT] Mailbox doesn't exist: Sent\r\n",
+            )
+            .respond(
+                "STATUS \"INBOX\"",
+                status_response("INBOX", 1, 0, 2, Some(42)),
+            )
+            .respond("LOGOUT", "* BYE\r\n{TAG} OK\r\n")
+            .start()
+            .await;
+        let account = insert_imap_account_with_server(
+            "verified-sync@test.example",
+            Some(vec!["INBOX".to_string(), "Sent".to_string()]),
+            &["INBOX", "Sent"],
+            false,
+            &handle,
+        );
+
+        let mut session = mock_session(&handle).await;
+        let mailboxes = get_download_folders(&account, &mut session, &CancellationToken::new())
+            .await
+            .unwrap();
+        session.logout().await.ok();
+
+        assert_eq!(mailboxes.len(), 1);
+        assert_eq!(mailboxes[0].name, "INBOX");
+        let stored = AccountModel::get(account.id).unwrap();
+        assert_eq!(stored.download_folders, Some(vec!["INBOX".to_string()]));
+        assert_eq!(stored.known_folders, Some(names(&["INBOX"])));
     }
 }

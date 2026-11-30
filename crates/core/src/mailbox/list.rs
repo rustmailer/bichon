@@ -28,6 +28,7 @@ use crate::utils::create_hash;
 use async_imap::types::Name;
 use async_imap::Session;
 use serde::{Deserialize, Serialize};
+use tracing::warn;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "web-api", derive(poem_openapi::Object))]
@@ -140,9 +141,32 @@ fn spawn_fetch_task(account_id: u64) {
     });
 }
 
+/// Reject an empty LIST response.
+///
+/// A live IMAP account always has at least INBOX (RFC 3501 §5.1). An empty
+/// listing instead means the stream ended early — async-imap treats a tagged
+/// NO/BAD or an EOF before the tagged completion as a normal end, and a
+/// session whose read side died answers "successfully" with no data (#439).
+/// Reporting it as ready with zero folders would hide the failure behind an
+/// empty UI, so it must surface as an error like discovery does.
+fn ensure_listing_not_empty(account_id: u64, names: &[Name]) -> BichonResult<()> {
+    if names.is_empty() {
+        warn!(
+            "Account {}: No mailboxes returned from IMAP server.",
+            account_id
+        );
+        return Err(raise_error!(format!(
+            "No mailboxes returned from IMAP server for account {}. This is unexpected and may indicate an issue with the IMAP server.",
+            account_id
+        ), ErrorCode::ImapUnexpectedResult));
+    }
+    Ok(())
+}
+
 async fn fetch_remote_with_progress(account_id: u64) -> BichonResult<Vec<MailBox>> {
     let mut session = ImapExecutor::create_connection(account_id).await?;
     let names = ImapExecutor::list_all_mailboxes(&mut session).await?;
+    ensure_listing_not_empty(account_id, &names)?;
     let total = names.len();
     mailbox_cache::update_fetch_progress(account_id, 0, total).await;
 
@@ -174,6 +198,7 @@ async fn fetch_remote_with_progress(account_id: u64) -> BichonResult<Vec<MailBox
 pub async fn request_imap_all_mailbox_list(account_id: u64) -> BichonResult<Vec<MailBox>> {
     let mut session = ImapExecutor::create_connection(account_id).await?;
     let names = ImapExecutor::list_all_mailboxes(&mut session).await?;
+    ensure_listing_not_empty(account_id, &names)?;
     let result = convert_names_to_mailboxes(account_id, &mut session, names.iter()).await?;
     session.logout().await.ok();
     Ok(result)
@@ -237,6 +262,13 @@ mod tests {
             .await
             .map_err(|(e, _)| panic!("Login failed: {e:?}"))
             .unwrap()
+    }
+
+    /// A zero-folder listing is a broken stream, not a ready account (#439).
+    #[test]
+    fn empty_remote_listing_is_an_error() {
+        let error = ensure_listing_not_empty(7, &[]).unwrap_err();
+        assert_eq!(error.code(), ErrorCode::ImapUnexpectedResult);
     }
 
     #[tokio::test]
