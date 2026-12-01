@@ -1776,6 +1776,7 @@
     "machineIdDesc": "產生離線授權所需的目前裝置唯一識別碼。",
     "machineIdTitle": "機器碼",
     "notAvailable": "無",
+    "overLimitWarning": "此 License 允許 {{limit}} 個帳戶，但目前部署已有 {{used}} 個。在刪除帳戶或安裝更高階的 License 之前，同步會暫停。",
     "pasteHere": "在此處貼上授權內容...",
     "readFileFailed": "讀取檔案失敗",
     "status": "狀態",

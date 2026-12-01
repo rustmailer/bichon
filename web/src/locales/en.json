@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Unique identifier for this device required to generate an offline license.",
     "machineIdTitle": "Machine ID",
     "notAvailable": "N/A",
+    "overLimitWarning": "This license allows {{limit}} accounts, but this deployment currently has {{used}}. Syncing is paused until accounts are removed or a higher-tier license is installed.",
     "pasteHere": "Paste license content here...",
     "readFileFailed": "Failed to read file",
     "status": "Status",

@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Unikalny identyfikator tego urządzenia wymagany do wygenerowania licencji offline.",
     "machineIdTitle": "Identyfikator maszyny",
     "notAvailable": "N/D",
+    "overLimitWarning": "Ta licencja pozwala na {{limit}} kont, ale to wdrożenie ma obecnie {{used}}. Synchronizacja jest wstrzymana, dopóki konta nie zostaną usunięte lub nie zostanie zainstalowana licencja wyższego poziomu.",
     "pasteHere": "Wklej treść licencji tutaj...",
     "readFileFailed": "Nie udało się odczytać pliku",
     "status": "Status",

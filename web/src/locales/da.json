@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Unik identifikator for denne enhed, der kræves for at generere en offline licens.",
     "machineIdTitle": "Maskin-ID",
     "notAvailable": "Ikke tilgængelig",
+    "overLimitWarning": "Denne licens tillader {{limit}} konti, men denne installation har i øjeblikket {{used}}. Synkroniseringen er sat på pause, indtil konti fjernes, eller der installeres en licens med højere grænse.",
     "pasteHere": "Indsæt licensindhold her...",
     "readFileFailed": "Kunne ikke læse filen",
     "status": "Status",

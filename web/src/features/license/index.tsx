@@ -90,10 +90,13 @@ export default function LicensePage() {
       // compliance — stay hidden until a full reload after an upgrade.
       queryClient.invalidateQueries({ queryKey: ['edition'] })
     },
-    onError: (err: AxiosError<{ error?: string }>) => {
+    onError: (err: AxiosError<{ message?: string; error?: string }>) => {
       toast({
         title: t('license.uploadFailed'),
-        description: err.response?.data?.error ?? t('license.uploadFailedDesc'),
+        description:
+          err.response?.data?.message ??
+          err.response?.data?.error ??
+          t('license.uploadFailedDesc'),
         variant: 'destructive',
       })
     },
@@ -194,13 +197,31 @@ export default function LicensePage() {
                     </InfoRow>
                   )}
                   <InfoRow label={t('license.accounts')}>
-                    {data.account_limit
-                      ? t('license.accountsUsed', {
+                    {data.account_limit ? (
+                      <span
+                        className={
+                          data.accounts_used > data.account_limit
+                            ? 'font-medium text-destructive'
+                            : undefined
+                        }
+                      >
+                        {t('license.accountsUsed', {
                           used: data.accounts_used,
                           limit: data.account_limit,
-                        })
-                      : t('license.notAvailable')}
+                        })}
+                      </span>
+                    ) : (
+                      t('license.notAvailable')
+                    )}
                   </InfoRow>
+                  {data.account_limit && data.accounts_used > data.account_limit && (
+                    <p className='py-3 text-xs leading-relaxed text-destructive'>
+                      {t('license.overLimitWarning', {
+                        used: data.accounts_used,
+                        limit: data.account_limit,
+                      })}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
 

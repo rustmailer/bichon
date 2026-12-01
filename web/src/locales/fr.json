@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Identifiant unique de cet appareil requis pour générer une licence hors ligne.",
     "machineIdTitle": "Identifiant de machine",
     "notAvailable": "Non disponible",
+    "overLimitWarning": "Cette licence autorise {{limit}} comptes, mais ce déploiement en compte actuellement {{used}}. La synchronisation est suspendue jusqu'à la suppression de comptes ou l'installation d'une licence d'un niveau supérieur.",
     "pasteHere": "Collez le contenu de la licence ici...",
     "readFileFailed": "Échec de la lecture du fichier",
     "status": "Statut",

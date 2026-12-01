@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Jedinečný identifikátor tohoto zařízení, potřebný k vygenerování offline licence.",
     "machineIdTitle": "ID stroje",
     "notAvailable": "N/A",
+    "overLimitWarning": "Tato licence povoluje {{limit}} účtů, ale toto nasazení má aktuálně {{used}}. Synchronizace je pozastavena, dokud nebudou účty odstraněny nebo nebude nainstalována licence s vyšším limitem.",
     "pasteHere": "Sem vložte obsah licence...",
     "readFileFailed": "Soubor se nepodařilo přečíst",
     "status": "Stav",

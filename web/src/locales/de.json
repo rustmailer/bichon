@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Eindeutige Kennung für dieses Gerät, die zum Generieren einer Offline-Lizenz erforderlich ist.",
     "machineIdTitle": "Maschinen-ID",
     "notAvailable": "Nicht verfügbar",
+    "overLimitWarning": "Diese Lizenz erlaubt {{limit}} Konten, aber diese Bereitstellung hat derzeit {{used}}. Die Synchronisierung ist pausiert, bis Konten entfernt oder eine Lizenz mit höherem Limit installiert wird.",
     "pasteHere": "Lizenzinhalt hier einfügen...",
     "readFileFailed": "Datei konnte nicht gelesen werden",
     "status": "Status",

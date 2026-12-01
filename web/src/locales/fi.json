@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Tämän laitteen yksilöllinen tunniste, joka vaaditaan offline-lisenssin luomiseen.",
     "machineIdTitle": "Laitetunniste",
     "notAvailable": "Ei saatavilla",
+    "overLimitWarning": "Tämä lisenssi sallii {{limit}} tiliä, mutta tässä käyttöönotossa on tällä hetkellä {{used}}. Synkronointi on keskeytetty, kunnes tilejä poistetaan tai asennetaan korkeamman tason lisenssi.",
     "pasteHere": "Liitä lisenssin sisältö tähän...",
     "readFileFailed": "Tiedoston lukeminen epäonnistui",
     "status": "Tila",

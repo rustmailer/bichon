@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Identificador único de este dispositivo necesario para generar una licencia sin conexión.",
     "machineIdTitle": "ID de la máquina",
     "notAvailable": "No disponible",
+    "overLimitWarning": "Esta licencia permite {{limit}} cuentas, pero esta implementación tiene actualmente {{used}}. La sincronización está en pausa hasta que se eliminen cuentas o se instale una licencia de nivel superior.",
     "pasteHere": "Pegue el contenido de la licencia aquí...",
     "readFileFailed": "Error al leer el archivo",
     "status": "Estado",

@@ -1776,6 +1776,7 @@
     "machineIdDesc": "Unieke identificatie voor dit apparaat die nodig is om een offline licentie te genereren.",
     "machineIdTitle": "Machine-ID",
     "notAvailable": "Niet beschikbaar",
+    "overLimitWarning": "Deze licentie staat {{limit}} accounts toe, maar deze implementatie heeft er momenteel {{used}}. Synchronisatie is gepauzeerd totdat accounts worden verwijderd of een licentie met een hogere limiet wordt geïnstalleerd.",
     "pasteHere": "Plak licentie-inhoud hier...",
     "readFileFailed": "Kan bestand niet lezen",
     "status": "Status",

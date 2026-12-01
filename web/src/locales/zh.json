@@ -1776,6 +1776,7 @@
     "machineIdDesc": "生成离线许可证所需的当前设备唯一标识。",
     "machineIdTitle": "机器码",
     "notAvailable": "无",
+    "overLimitWarning": "该 License 允许 {{limit}} 个账户，但当前部署已有 {{used}} 个。删除账户或安装更高档位的 License 之前，同步将暂停。",
     "pasteHere": "在此处粘贴许可证内容...",
     "readFileFailed": "读取文件失败",
     "status": "状态",

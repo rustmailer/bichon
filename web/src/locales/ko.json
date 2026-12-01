@@ -1776,6 +1776,7 @@
     "machineIdDesc": "오프라인 라이선스를 생성하는 데 필요한 이 기기의 고유 식별자입니다.",
     "machineIdTitle": "머신 ID",
     "notAvailable": "해당 없음",
+    "overLimitWarning": "이 라이선스는 {{limit}}개 계정을 허용하지만 현재 배포에는 {{used}}개가 있습니다. 계정을 삭제하거나 더 높은 등급의 라이선스를 설치할 때까지 동기화가 중지됩니다.",
     "pasteHere": "여기에 라이선스 내용을 붙여넣으세요...",
     "readFileFailed": "파일 읽기 실패",
     "status": "상태",
