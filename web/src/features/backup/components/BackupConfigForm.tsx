@@ -255,6 +255,11 @@ export function BackupConfigForm({ onSaved }: { onSaved?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const bucketMissing = !s3Bucket.trim()
+  const localDirMissing = !localDir.trim()
+  const targetMissing =
+    targetType === 's3' ? bucketMissing : localDirMissing
+
   const buildPayload = (): BackupConfigUpdate | null => {
     if (!current) return null
     const payload: BackupConfigUpdate = {}
@@ -357,6 +362,14 @@ export function BackupConfigForm({ onSaved }: { onSaved?: () => void }) {
 
   useEffect(() => {
     if (loading || !current) return
+    // An incomplete target cannot be persisted: the server rejects the whole
+    // update — even a schedule-only edit — with "bucket/directory required",
+    // and that stale error survives the switch. Hold every autosave until the
+    // field the form is asking for is filled in.
+    if (targetMissing) {
+      setSaveState((s) => (s === 'pending' ? 'idle' : s))
+      return
+    }
     const payload = buildPayload()
     if (!payload) {
       // Keep a just-saved/error indicator visible; only clear a stale
@@ -439,10 +452,6 @@ export function BackupConfigForm({ onSaved }: { onSaved?: () => void }) {
     )
   }
 
-  const bucketMissing = !s3Bucket.trim()
-  const localDirMissing = !localDir.trim()
-  const targetMissing =
-    targetType === 's3' ? bucketMissing : localDirMissing
   // Pure recompute for the header hint: only nag about the missing target
   // field while an edit batch is actually waiting on it, not on a pristine
   // form. A freshly switched target counts as waiting even though

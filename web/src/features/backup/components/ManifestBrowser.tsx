@@ -91,8 +91,9 @@ const formatTime = (ts: string | number) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-const shortKey = (key: string) => {
+const shortKey = (key?: string | null) => {
   // obj/sha256/<hex> → the first 12 hex chars
+  if (!key) return '—'
   const hex = key.split('/').pop() ?? key
   return hex.slice(0, 12)
 }
