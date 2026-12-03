@@ -903,6 +903,7 @@
     "size": "Filstørrelse",
     "source": "Kilde",
     "subject": "Emne",
+    "type": "Type",
     "viewEmbeddedEmail": "Vis innebygd e-post"
   },
   "attachment_preview": {

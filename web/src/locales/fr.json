@@ -903,6 +903,7 @@
     "size": "Taille du fichier",
     "source": "Source",
     "subject": "Objet",
+    "type": "Type",
     "viewEmbeddedEmail": "Voir l'e-mail intégré"
   },
   "attachment_preview": {

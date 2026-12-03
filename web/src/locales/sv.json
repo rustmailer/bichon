@@ -903,6 +903,7 @@
     "size": "Filstorlek",
     "source": "Källa",
     "subject": "Ämne",
+    "type": "Typ",
     "viewEmbeddedEmail": "Visa inbäddat e-postmeddelande"
   },
   "attachment_preview": {

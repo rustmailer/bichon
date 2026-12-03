@@ -903,6 +903,7 @@
     "size": "파일 크기",
     "source": "출처",
     "subject": "제목",
+    "type": "유형",
     "viewEmbeddedEmail": "포함된 메일 보기"
   },
   "attachment_preview": {

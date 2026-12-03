@@ -903,6 +903,7 @@
     "size": "File size",
     "source": "Source",
     "subject": "Subject",
+    "type": "Type",
     "viewEmbeddedEmail": "View embedded email"
   },
   "attachment_preview": {

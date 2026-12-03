@@ -903,6 +903,7 @@
     "size": "Tamaño del archivo",
     "source": "Fuente",
     "subject": "Asunto",
+    "type": "Tipo",
     "viewEmbeddedEmail": "Ver correo electrónico incrustado"
   },
   "attachment_preview": {

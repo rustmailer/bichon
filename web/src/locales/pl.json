@@ -903,6 +903,7 @@
     "size": "Rozmiar pliku",
     "source": "Źródło",
     "subject": "Temat",
+    "type": "Typ",
     "viewEmbeddedEmail": "Wyświetl osadzony e-mail"
   },
   "attachment_preview": {

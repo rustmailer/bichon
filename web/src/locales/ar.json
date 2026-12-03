@@ -903,6 +903,7 @@
     "size": "حجم الملف",
     "source": "المصدر",
     "subject": "الموضوع",
+    "type": "النوع",
     "viewEmbeddedEmail": "عرض البريد الإلكتروني المضمن"
   },
   "attachment_preview": {

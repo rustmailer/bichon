@@ -903,6 +903,7 @@
     "size": "Velikost souboru",
     "source": "Zdroj",
     "subject": "Předmět",
+    "type": "Typ",
     "viewEmbeddedEmail": "Zobrazit vložený e-mail"
   },
   "attachment_preview": {

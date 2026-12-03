@@ -903,6 +903,7 @@
     "size": "文件大小",
     "source": "来源",
     "subject": "主题",
+    "type": "类型",
     "viewEmbeddedEmail": "查看内嵌邮件"
   },
   "attachment_preview": {

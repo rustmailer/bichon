@@ -903,6 +903,7 @@
     "size": "ファイルサイズ",
     "source": "ソース",
     "subject": "件名",
+    "type": "種類",
     "viewEmbeddedEmail": "埋め込みメールを表示"
   },
   "attachment_preview": {

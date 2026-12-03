@@ -903,6 +903,7 @@
     "size": "Bestandsgrootte",
     "source": "Bron",
     "subject": "Onderwerp",
+    "type": "Type",
     "viewEmbeddedEmail": "Ingesloten e-mail bekijken"
   },
   "attachment_preview": {

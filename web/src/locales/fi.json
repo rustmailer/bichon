@@ -903,6 +903,7 @@
     "size": "Tiedostokoko",
     "source": "Lähde",
     "subject": "Aihe",
+    "type": "Tyyppi",
     "viewEmbeddedEmail": "Näytä upotettu sähköposti"
   },
   "attachment_preview": {

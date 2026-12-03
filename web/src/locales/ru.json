@@ -903,6 +903,7 @@
     "size": "Размер файла",
     "source": "Источник",
     "subject": "Тема",
+    "type": "Тип",
     "viewEmbeddedEmail": "Просмотреть вложенное письмо"
   },
   "attachment_preview": {
