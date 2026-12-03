@@ -35,12 +35,28 @@ const SIDEBAR_WIDTH_MOBILE = '16rem'
 const SIDEBAR_WIDTH_ICON = '3rem'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 
+/** Read the remembered open state, preferring the key the caller names. */
+function readStoredOpen(key: string, fallback: boolean): boolean {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+  } catch {
+    // Storage can be unavailable (private mode); fall back to the default.
+  }
+  return fallback
+}
+
 const SidebarProvider = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<'div'> & {
     defaultOpen?: boolean
     open?: boolean
     onOpenChange?: (open: boolean) => void
+    /** Where the desktop open state is remembered. Defaults to the shared
+     *  `sidebar_state` key; pass a per-user key to remember it per profile. */
+    storageKey?: string
   }
 >(
   (
@@ -48,6 +64,7 @@ const SidebarProvider = React.forwardRef<
       defaultOpen = true,
       open: openProp,
       onOpenChange: setOpenProp,
+      storageKey = SIDEBAR_COOKIE_NAME,
       className,
       style,
       children,
@@ -60,7 +77,9 @@ const SidebarProvider = React.forwardRef<
 
     // This is the internal state of the sidebar.
     // We use openProp and setOpenProp for control from outside the component.
-    const [_open, _setOpen] = React.useState(defaultOpen)
+    const [_open, _setOpen] = React.useState(() =>
+      readStoredOpen(storageKey, defaultOpen)
+    )
     const open = openProp ?? _open
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
@@ -71,10 +90,34 @@ const SidebarProvider = React.forwardRef<
           _setOpen(openState)
         }
 
-        localStorage.setItem(SIDEBAR_COOKIE_NAME, openState.toString());
+        localStorage.setItem(storageKey, openState.toString());
       },
-      [setOpenProp, open]
+      [setOpenProp, open, storageKey]
     )
+
+    // The provider mounts before `current-user` resolves, so the key starts
+    // shared and switches to the per-user one once the profile is known.
+    // First visit on a per-user key inherits the legacy shared value, which
+    // makes the switch invisible for existing installs.
+    const lastStorageKey = React.useRef(storageKey)
+    React.useEffect(() => {
+      if (lastStorageKey.current === storageKey) return
+      lastStorageKey.current = storageKey
+      if (openProp !== undefined) return
+      let next = readStoredOpen(storageKey, defaultOpen)
+      try {
+        if (window.localStorage.getItem(storageKey) === null) {
+          const legacy = window.localStorage.getItem(SIDEBAR_COOKIE_NAME)
+          if (legacy === 'true' || legacy === 'false') {
+            window.localStorage.setItem(storageKey, legacy)
+            next = legacy === 'true'
+          }
+        }
+      } catch {
+        // Keep the fallback when storage is unavailable.
+      }
+      _setOpen(next)
+    }, [storageKey, defaultOpen, openProp])
 
     // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {

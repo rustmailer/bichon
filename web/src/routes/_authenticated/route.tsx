@@ -27,6 +27,7 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { TopNav } from '@/components/layout/top-nav'
+import { useCurrentUser } from '@/hooks/use-current-user'
 
 export const Route = createFileRoute('/_authenticated')({
   component: RouteComponent,
@@ -43,7 +44,19 @@ function RouteComponent() {
 }
 
 function AuthenticatedShell() {
-  const defaultOpen = localStorage.getItem('sidebar_state') === 'true';
+  // Remember the collapsed/expanded state per profile, not per browser: this
+  // is the one piece of the shell a user changes and expects to follow them
+  // between the admin and a personal account. (`nav_layout` lives on the
+  // profile; this toggle is too frequent for a server round-trip.)
+  const { user } = useCurrentUser()
+  const sidebarStorageKey = user
+    ? `sidebar_state:${user.id}`
+    : 'sidebar_state'
+  // An unset key keeps the existing behaviour (collapsed). First visit on a
+  // per-user key inherits the legacy shared value.
+  const defaultOpen =
+    (localStorage.getItem(sidebarStorageKey) ??
+      localStorage.getItem('sidebar_state')) === 'true';
   const topNav = useIsTopNav()
 
   // Top navigation: a horizontal bar above the content, no sidebar rail. The
@@ -66,7 +79,7 @@ function AuthenticatedShell() {
   }
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
+    <SidebarProvider defaultOpen={defaultOpen} storageKey={sidebarStorageKey}>
       {/* <SkipToMain /> */}
       <AppSidebar />
       <div
