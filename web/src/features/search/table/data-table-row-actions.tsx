@@ -108,7 +108,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         <DropdownMenuTrigger asChild>
           <Button
             variant='ghost'
-            className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
+            className='flex h-6 w-6 p-0 data-[state=open]:bg-muted'
           >
             <MoreVertical size={10} />
             <span className='sr-only'>Open menu</span>

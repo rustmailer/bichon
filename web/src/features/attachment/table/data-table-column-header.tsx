@@ -70,7 +70,7 @@ export function DataTableColumnHeader<TData, TValue>({
           <Button
             variant='ghost'
             size='sm'
-            className=' h-8 min-w-0 data-[state=open]:bg-accent'
+            className=' h-6 min-w-0 data-[state=open]:bg-accent'
           >
                         <TooltipProvider delayDuration={0}>
               <Tooltip>

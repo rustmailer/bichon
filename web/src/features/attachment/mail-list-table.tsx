@@ -62,7 +62,7 @@ export function AttachmentListTable({
         const accountPrefix = account_email.split('@')[0];
 
         return (
-          <div className="flex flex-col py-0.5 min-w-0 group">
+          <div className="flex flex-col min-w-0 group">
             <div
               className="cursor-pointer hover:text-primary transition-colors flex items-center gap-1.5"
               title={wire_from ? `via ${wire_from}` : undefined}
@@ -76,7 +76,7 @@ export function AttachmentListTable({
               </LongText>
             </div>
 
-            <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground/70">
+            <div className="flex items-center gap-1 mt-0.5 text-[10px] leading-none text-muted-foreground/70">
               <span
                 className="truncate max-w-[90px] hover:text-primary cursor-pointer transition-colors"
                 title={account_email}

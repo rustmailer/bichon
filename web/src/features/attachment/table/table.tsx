@@ -102,13 +102,13 @@ export function SearchTable({ columns, data, onRowClick, setSortBy, setSortOrder
         <ShadcnTable className='text-xs'>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className='group/row h-7'>
+              <TableRow key={headerGroup.id} className='group/row h-6'>
                 {headerGroup.headers.map((header) => {
                   return (
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
-                      className={cn('h-7 py-1', header.column.columnDef.meta?.className ?? '')}
+                      className={cn('h-6 py-0.5', header.column.columnDef.meta?.className ?? '')}
                     >
                       {header.isPlaceholder
                         ? null
@@ -127,13 +127,13 @@ export function SearchTable({ columns, data, onRowClick, setSortBy, setSortOrder
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="group/row cursor-pointer transition-colors hover:bg-accent/50 h-7"
+                  className="group/row cursor-pointer transition-colors hover:bg-accent/50 h-6"
                   onClick={(e) => onRowClick(e, row)}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cn('py-1 px-2', cell.column.columnDef.meta?.className ?? '')}
+                      className={cn('py-0.5 px-2', cell.column.columnDef.meta?.className ?? '')}
                       style={{
                         width: cell.column.columnDef.size,
                         minWidth: cell.column.columnDef.minSize,
