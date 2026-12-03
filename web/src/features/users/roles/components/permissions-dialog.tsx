@@ -28,6 +28,7 @@ import { CheckCircle, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { useTranslation } from 'react-i18next'
 import { useEdition } from '@/hooks/use-edition'
 
@@ -81,7 +82,9 @@ export function PermissionsDialog({ currentRow, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-7xl w-[40vw] overflow-hidden flex flex-col max-h-[90vh]">
+      {/* A definite height, not max-height: Radix's viewport is height:100%,
+          so it only scrolls when the root has a height to fill. */}
+      <DialogContent className="flex h-[85vh] w-[92vw] max-w-7xl flex-col overflow-hidden sm:w-[70vw] lg:w-[40vw]">
         <DialogHeader className="pb-4 border-b">
           <div className="flex items-center gap-3">
             <DialogTitle>
@@ -97,8 +100,8 @@ export function PermissionsDialog({ currentRow, open, onOpenChange }: Props) {
               : t('roles.details.desc_account')}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto py-4">
-          <div className="flex flex-col gap-6 px-1">
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="flex flex-col gap-6 px-1 py-4">
             {categories.map((cat) => (
               <div key={cat.titleKey} className="flex flex-col">
                 <h3 className="text-[11px] font-bold text-muted-foreground border-l-2 border-primary pl-2 mb-3 uppercase tracking-widest">
@@ -143,7 +146,7 @@ export function PermissionsDialog({ currentRow, open, onOpenChange }: Props) {
               </div>
             ))}
           </div>
-        </div>
+        </ScrollArea>
         <div className="flex justify-end pt-4 border-t mt-auto">
           <Button
             variant="ghost"

@@ -16,95 +16,142 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-
-import { useState, type JSX } from 'react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { type ReactNode, useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { ChevronsUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { buttonVariants } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { useTranslation } from 'react-i18next'
 
-interface SidebarNavProps extends React.HTMLAttributes<HTMLElement> {
-  items: {
-    href: string
-    title: string
-    icon: JSX.Element
-  }[]
+export interface UsersNavItem {
+  href: string
+  title: string
+  icon: ReactNode
 }
 
-export default function SidebarNav({
-  className,
+function NavList({
   items,
-  ...props
-}: SidebarNavProps) {
-  const { t } = useTranslation()
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
-  const [val, setVal] = useState(pathname ?? '/settings')
-
-  const handleSelect = (e: string) => {
-    setVal(e)
-    navigate({ to: e })
-  }
-
+  activeHref,
+  label,
+  onNavigate,
+}: {
+  items: UsersNavItem[]
+  activeHref: string
+  label: string
+  onNavigate?: () => void
+}) {
   return (
-    <>
-      <div className='p-1 md:hidden'>
-        <Select value={val} onValueChange={handleSelect}>
-          <SelectTrigger className='h-12 sm:w-48'>
-            <SelectValue placeholder={t('settings.theme')} />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.href} value={item.href}>
-                <div className='flex gap-x-4 px-2 py-1'>
-                  <span className='scale-125'>{item.icon}</span>
-                  <span className='text-md'>{item.title}</span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <ScrollArea
-        orientation='horizontal'
-        type='always'
-        className='hidden w-full bg-background px-1 py-2 md:block min-w-40'
-      >
-        <nav
-          className={cn(
-            'flex py-1 space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1',
-            className
-          )}
-          {...props}
-        >
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              to={item.href}
+    <nav aria-label={label} className='flex flex-col gap-0.5 px-3 py-3'>
+      {items.map((item) => {
+        const active = item.href === activeHref
+        return (
+          <Link
+            key={item.href}
+            to={item.href}
+            onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'group flex h-8 items-center gap-2.5 rounded-md px-2 text-sm outline-none transition-colors',
+              'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+              active
+                ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border/60'
+                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+            )}
+          >
+            <span
               className={cn(
-                buttonVariants({ variant: 'ghost' }),
-                pathname === item.href
-                  ? 'bg-muted hover:bg-muted'
-                  : 'hover:bg-transparent hover:underline',
-                'justify-start'
+                'flex size-4 shrink-0 items-center justify-center',
+                active
+                  ? 'text-primary'
+                  : 'text-muted-foreground group-hover:text-foreground'
               )}
             >
-              <span className='mr-2'>{item.icon}</span>
-              {item.title}
-            </Link>
-          ))}
-        </nav>
-      </ScrollArea>
-    </>
+              {item.icon}
+            </span>
+            <span className='truncate'>{item.title}</span>
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+/** The persistent index on wide screens, matching the settings workspace. */
+export function UsersRail({
+  items,
+  activeHref,
+}: {
+  items: UsersNavItem[]
+  activeHref: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <aside className='hidden w-56 shrink-0 flex-col border-r border-border/70 bg-muted/30 xl:flex'>
+      <div className='flex h-14 shrink-0 items-center border-b border-border/70 px-5'>
+        <span className='text-sm font-semibold'>{t('navigation.users')}</span>
+      </div>
+      <div className='min-h-0 flex-1 overflow-y-auto'>
+        <NavList
+          items={items}
+          activeHref={activeHref}
+          label={t('navigation.users')}
+        />
+      </div>
+    </aside>
+  )
+}
+
+/** Narrow screens get the same index in a sheet, behind the page title. */
+export function UsersMobileNav({
+  items,
+  activeHref,
+}: {
+  items: UsersNavItem[]
+  activeHref: string
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const activeItem =
+    items.find((item) => item.href === activeHref) ?? items[0]
+
+  return (
+    <div className='flex h-14 shrink-0 items-center gap-3 border-b border-border/70 px-6 xl:hidden'>
+      <h1 className='min-w-0 flex-1 truncate text-lg font-semibold'>
+        {activeItem?.title}
+      </h1>
+      <button
+        type='button'
+        onClick={() => setOpen(true)}
+        aria-label={t('navigation.users')}
+        className='flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+      >
+        <ChevronsUpDown className='size-4' />
+      </button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side='left'
+          hideFullscreen
+          aria-describedby={undefined}
+          className='w-[min(20rem,85vw)] gap-0 p-0'
+        >
+          <SheetHeader className='border-b border-border/70 px-4 py-4 text-left'>
+            <SheetTitle className='text-sm'>{t('navigation.users')}</SheetTitle>
+          </SheetHeader>
+          <div className='min-h-0 flex-1 overflow-y-auto pt-1'>
+            <NavList
+              items={items}
+              activeHref={activeHref}
+              label={t('navigation.users')}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
   )
 }

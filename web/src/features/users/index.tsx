@@ -17,50 +17,89 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useLocation } from '@tanstack/react-router'
 import { Main } from '@/components/layout/main'
-import SidebarNav from './components/sidebar-nav'
+import {
+  UsersMobileNav,
+  UsersRail,
+  type UsersNavItem,
+} from './components/sidebar-nav'
 import { Users, ShieldCheck, Key } from "lucide-react";
 
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useTranslation } from 'react-i18next'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { useIsTopNav } from '@/context/nav-layout-context'
 
 export default function UsersAndTokens() {
   const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const topNav = useIsTopNav()
 
-  const sidebarNavItems = [
+  const sidebarNavItems: UsersNavItem[] = [
     {
       title: t('users.nav.users'),
-      icon: <Users size={18} />,
+      icon: <Users size={16} />,
       href: '/users',
     },
     {
       title: t('users.nav.roles'),
-      icon: <ShieldCheck size={18} />,
+      icon: <ShieldCheck size={16} />,
       href: '/users/roles',
     },
     {
       title: t('users.nav.api_tokens'),
-      icon: <Key size={18} />,
+      icon: <Key size={16} />,
       href: '/users/api-tokens',
     },
   ]
 
+  const activeItem =
+    sidebarNavItems.find((item) => item.href === pathname) ??
+    sidebarNavItems.find(
+      (item) => item.href !== '/users' && pathname.startsWith(`${item.href}/`)
+    ) ??
+    sidebarNavItems[0]
+
   return (
     <>
       <FixedHeader />
-      <Main>
-        <div className='flex flex-1 flex-col space-y-2 md:space-y-2 overflow-hidden lg:flex-row lg:space-x-12 lg:space-y-0'>
-          <aside className='top-0 lg:sticky lg:w-1/5'>
-            <SidebarNav items={sidebarNavItems} />
-          </aside>
-          <div className='flex w-full p-1 pr-4 overflow-y-hidden'>
-            <Outlet />
+      {/* The route scroll area wraps its children in a display:table div, so
+          `flex-grow` alone never gives this page a height to clip against.
+          Pin the screen to the viewport and scroll the panel below the title. */}
+      <Main
+        fixed
+        style={{ height: topNav ? 'calc(100svh - 3.5rem)' : 'calc(100svh - 4rem)' }}
+      >
+        <div className='mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden'>
+          <div className='flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border/70'>
+            <UsersRail items={sidebarNavItems} activeHref={activeItem.href} />
+
+            <div className='flex min-w-0 flex-1 flex-col'>
+              <div className='hidden h-14 shrink-0 items-center border-b border-border/70 xl:flex'>
+                <div className='mx-auto flex h-full w-full max-w-5xl items-center px-6 sm:px-8'>
+                  <h1 className='truncate text-lg font-semibold'>
+                    {activeItem.title}
+                  </h1>
+                </div>
+              </div>
+              <UsersMobileNav
+                items={sidebarNavItems}
+                activeHref={activeItem.href}
+              />
+
+              <ScrollArea
+                className='min-h-0 flex-1'
+                viewportClassName='[&>div]:!block'
+              >
+                <div className='mx-auto w-full max-w-5xl px-6 py-6 sm:px-8 sm:py-8'>
+                  <Outlet />
+                </div>
+              </ScrollArea>
+            </div>
           </div>
         </div>
       </Main>
     </>
   )
 }
-
-
