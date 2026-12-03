@@ -27,7 +27,7 @@ export function DataTableToolbar<TData>({
     useAttachmentContext()
   const { t } = useTranslation()
   return (
-    <div className='flex flex-col gap-1 p-1 bg-background'>
+    <div className='flex flex-col gap-1 py-1 bg-background'>
       <div className='mb-4 flex items-center justify-center w-full'>
         <div className='flex items-start justify-center gap-1.5 w-full max-w-[740px]'>
           <TextSearchInput />

@@ -31,7 +31,7 @@ export function DataTableToolbar<TData>({
   } = useSearchContext()
   const { t } = useTranslation()
   return (
-    <div className='flex flex-col gap-1 p-1 bg-background'>
+    <div className='flex flex-col gap-1 py-1 bg-background'>
       <div className='mb-2 flex items-center justify-center w-full'>
         {/* `items-start`: the search input is taller than its pill (it carries
             the hint line below). Centering the row would push Reset below the
