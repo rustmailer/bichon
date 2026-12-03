@@ -286,6 +286,8 @@
     "enterPassword": "Ange ditt lösenord",
     "enterValue": "Ange ett värde",
     "everyMinutes": "varje {{minutes}} minut",
+    "favorite": "Favorit",
+    "favoritesOnly": "Endast favoriter",
     "field": "Fält",
     "filters": {
       "addHeader": "Lägg till rubrik",

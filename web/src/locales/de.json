@@ -286,6 +286,8 @@
     "enterPassword": "Geben Sie Ihr Passwort ein",
     "enterValue": "Wert eingeben",
     "everyMinutes": "alle {{minutes}} Minuten",
+    "favorite": "Favorit",
+    "favoritesOnly": "Nur Favoriten",
     "field": "Feld",
     "filters": {
       "addHeader": "Header hinzufügen",

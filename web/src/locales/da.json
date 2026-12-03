@@ -286,6 +286,8 @@
     "enterPassword": "Indtast din adgangskode",
     "enterValue": "Indtast en værdi",
     "everyMinutes": "hvert {{minutes}} minut",
+    "favorite": "Favorit",
+    "favoritesOnly": "Kun favoritter",
     "field": "Felt",
     "filters": {
       "addHeader": "Tilføj header",

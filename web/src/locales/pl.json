@@ -286,6 +286,8 @@
     "enterPassword": "Wprowadź hasło",
     "enterValue": "Wpisz wartość",
     "everyMinutes": "co {{minutes}} minut",
+    "favorite": "Ulubione",
+    "favoritesOnly": "Tylko ulubione",
     "field": "Pole",
     "filters": {
       "addHeader": "Dodaj nagłówek",

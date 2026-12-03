@@ -30,11 +30,34 @@ import { Lock } from 'lucide-react'
 import { AccountModel } from '@/api/account/api'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useFavoriteAccount } from '@/context/favorite-account-context'
+import { FavoriteStarAction } from './favorite-star-action'
 
 export function useColumns(): ColumnDef<AccountModel>[] {
   const { t } = useTranslation()
+  const { favoriteAccountIds } = useFavoriteAccount()
 
   return [
+    {
+      id: 'favorite_star',
+      header: () => null,
+      cell: ({ row }) => <FavoriteStarAction accountId={row.original.id} />,
+      enableSorting: false,
+      enableHiding: false,
+      meta: { className: 'w-10 text-center' },
+    },
+    {
+      // Never shown: the toolbar's "Favorites only" toggle filters on it.
+      id: 'favorite',
+      accessorFn: (row) => (favoriteAccountIds.has(row.id) ? 0 : 1),
+      header: () => null,
+      cell: () => null,
+      enableHiding: false,
+      enableSorting: false,
+      // Never match the toolbar's text filter with the synthetic 0/1 values.
+      enableGlobalFilter: false,
+      filterFn: 'equals',
+    },
     {
       accessorKey: "id",
       header: ({ column }) => (

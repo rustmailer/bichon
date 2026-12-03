@@ -286,6 +286,8 @@
     "enterPassword": "Skriv inn passordet ditt",
     "enterValue": "Vennligst skriv inn en verdi",
     "everyMinutes": "hvert {{minutes}} minutt",
+    "favorite": "Favoritt",
+    "favoritesOnly": "Bare favoritter",
     "field": "Felt",
     "filters": {
       "addHeader": "Legg til header",

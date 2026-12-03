@@ -286,6 +286,8 @@
     "enterPassword": "Entrez votre mot de passe",
     "enterValue": "Entrez une valeur",
     "everyMinutes": "toutes les {{minutes}} minutes",
+    "favorite": "Favori",
+    "favoritesOnly": "Favoris uniquement",
     "field": "Champ",
     "filters": {
       "addHeader": "Ajouter un en-tête",

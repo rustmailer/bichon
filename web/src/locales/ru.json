@@ -286,6 +286,8 @@
     "enterPassword": "Введите ваш пароль",
     "enterValue": "Пожалуйста, введите значение",
     "everyMinutes": "каждые {{minutes}} мин.",
+    "favorite": "Избранное",
+    "favoritesOnly": "Только избранное",
     "field": "Поле",
     "filters": {
       "addHeader": "Добавить заголовок",

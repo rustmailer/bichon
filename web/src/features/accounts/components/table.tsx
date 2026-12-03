@@ -17,7 +17,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -46,6 +46,7 @@ import { ALL_PAGE_SIZE } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
 import { AccountModel } from '@/api/account/api'
+import { useFavoriteAccount } from '@/context/favorite-account-context'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -68,8 +69,24 @@ function initialPageSize(): number {
 
 export function AccountTable({ columns, data }: DataTableProps) {
   const { t } = useTranslation()
+  const { favoriteAccountIds } = useFavoriteAccount()
+  // The star state reaches TanStack through the hidden `favorite` column's
+  // accessor, but its filtered row model is memoized on the data identity.
+  // Reusing the same array would leave it cached with the old star state, so
+  // the favorites-only filter would not see a freshly starred account.
+  const tableData = useMemo(
+    () => data.slice(),
+    // The id set is unused inside the callback on purpose: it only bumps the
+    // data identity so TanStack recomputes the filtered row model.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, favoriteAccountIds]
+  )
   const [rowSelection, setRowSelection] = useState({})
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  // The synthetic `favorite` column feeds the toolbar's filter, but never
+  // shows a header or cell.
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    favorite: false,
+  })
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>(() => {
     const saved = localStorage.getItem('bichon_accounts_sorting');
@@ -86,11 +103,11 @@ export function AccountTable({ columns, data }: DataTableProps) {
   }, [sorting]);
 
   const table = useReactTable({
-    data,
+    data: tableData,
     columns,
     state: {
       sorting,
-      columnVisibility,
+      columnVisibility: { ...columnVisibility, favorite: false },
       rowSelection,
       columnFilters,
     },

@@ -286,6 +286,8 @@
     "enterPassword": "Syötä salasanasi",
     "enterValue": "Syötä arvo",
     "everyMinutes": "joka {{minutes}} minuutti",
+    "favorite": "Suosikki",
+    "favoritesOnly": "Vain suosikit",
     "field": "Kenttä",
     "filters": {
       "addHeader": "Lisää otsake",

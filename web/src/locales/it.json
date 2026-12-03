@@ -286,6 +286,8 @@
     "enterPassword": "Inserisci la tua password",
     "enterValue": "Inserisci un valore",
     "everyMinutes": "ogni {{minutes}} minuti",
+    "favorite": "Preferito",
+    "favoritesOnly": "Solo preferiti",
     "field": "Campo",
     "filters": {
       "addHeader": "Aggiungi intestazione",

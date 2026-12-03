@@ -286,6 +286,8 @@
     "enterPassword": "Zadejte heslo",
     "enterValue": "Zadejte hodnotu",
     "everyMinutes": "každých {{minutes}} min",
+    "favorite": "Oblíbený",
+    "favoritesOnly": "Pouze oblíbené",
     "field": "Pole",
     "filters": {
       "addHeader": "Přidat hlavičku",

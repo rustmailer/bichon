@@ -286,6 +286,8 @@
     "enterPassword": "Voer uw wachtwoord in",
     "enterValue": "Voer een waarde in",
     "everyMinutes": "elke {{minutes}} minuten",
+    "favorite": "Favoriet",
+    "favoritesOnly": "Alleen favorieten",
     "field": "Veld",
     "filters": {
       "addHeader": "Header toevoegen",

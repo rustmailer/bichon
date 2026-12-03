@@ -286,6 +286,8 @@
     "enterPassword": "輸入密碼",
     "enterValue": "輸入值",
     "everyMinutes": "每 {{minutes}} 分鐘",
+    "favorite": "收藏",
+    "favoritesOnly": "只看收藏",
     "field": "欄位",
     "filters": {
       "addHeader": "新增標頭",

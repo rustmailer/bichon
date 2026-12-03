@@ -286,6 +286,8 @@
     "enterPassword": "أدخل كلمة المرور الخاصة بك",
     "enterValue": "الرجاء إدخال قيمة",
     "everyMinutes": "كل {{minutes}} دقيقة",
+    "favorite": "مفضل",
+    "favoritesOnly": "المفضلة فقط",
     "field": "الحقل",
     "filters": {
       "addHeader": "إضافة رأس",

@@ -286,6 +286,8 @@
     "enterPassword": "パスワードを入力してください",
     "enterValue": "値を入力してください",
     "everyMinutes": "{{minutes}}分ごと",
+    "favorite": "お気に入り",
+    "favoritesOnly": "お気に入りのみ",
     "field": "フィールド",
     "filters": {
       "addHeader": "ヘッダーを追加",

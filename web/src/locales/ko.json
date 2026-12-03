@@ -286,6 +286,8 @@
     "enterPassword": "비밀번호 입력",
     "enterValue": "값 입력",
     "everyMinutes": "매 {{minutes}}분",
+    "favorite": "즐겨찾기",
+    "favoritesOnly": "즐겨찾기만",
     "field": "필드",
     "filters": {
       "addHeader": "헤더 추가",

@@ -28,6 +28,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { TopNav } from '@/components/layout/top-nav'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { FavoriteAccountProvider } from '@/context/favorite-account-context'
 
 export const Route = createFileRoute('/_authenticated')({
   component: RouteComponent,
@@ -36,9 +37,11 @@ export const Route = createFileRoute('/_authenticated')({
 function RouteComponent() {
   return (
     <NavLayoutProvider>
-      <SearchProvider>
-        <AuthenticatedShell />
-      </SearchProvider>
+      <FavoriteAccountProvider>
+        <SearchProvider>
+          <AuthenticatedShell />
+        </SearchProvider>
+      </FavoriteAccountProvider>
     </NavLayoutProvider>
   )
 }
