@@ -14,9 +14,6 @@
   <a href="https://bichon.rustmailer.com">
     <img src="https://img.shields.io/badge/WEBSITE-bichon.rustmailer.com-blue?style=for-the-badge" alt="Website">
   </a>
-  <a href="https://docs.google.com/forms/d/e/1FAIpQLScOlwsiUMfyQPBCLW2MLkygdRmAutEgvXDYPzzvEGPz0HFPXQ/viewform">
-    <img src="https://img.shields.io/badge/Roadmap-2026_Survey-blue?style=for-the-badge&logo=googleforms" alt="User Survey">
-  </a>
 </p>
 
 <p align="center">
@@ -124,7 +121,7 @@ Rust (Tokio, Poem, Tantivy, bichon-blob, memdb) on the backend; React, TypeScrip
 
 ## Roadmap
 
-Planned work is tracked in [GitHub Issues](https://github.com/rustmailer/bichon/issues). Priorities come from the annual [user survey](https://docs.google.com/forms/d/e/1FAIpQLScOlwsiUMfyQPBCLW2MLkygdRmAutEgvXDYPzzvEGPz0HFPXQ/viewform).
+Planned work is tracked in [GitHub Issues](https://github.com/rustmailer/bichon/issues). Community interest — 👍 reactions and comments on an issue — helps us prioritize it.
 
 ## Contributing
 

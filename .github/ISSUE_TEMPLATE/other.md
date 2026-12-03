@@ -6,7 +6,7 @@ labels: ["question"]
 assignees: ""
 ---
 
-> **Please write and communicate in English.**
+> **Please write and communicate in English.** That way, people all over the world can understand and join the conversation.
 
 ### Description
 Describe your question or topic.

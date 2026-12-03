@@ -6,12 +6,9 @@ labels: ["bug"]
 assignees: ""
 ---
 
-> **Please write and communicate in English.**
+> **Please write and communicate in English.** That way, people all over the world can understand and join the conversation.
 
 
----
-**Help us build a more stable Bichon!** 🛠️  
-While we look into this bug, consider sharing your usage patterns in our [2026 Roadmap Survey](https://docs.google.com/forms/d/e/1FAIpQLScOlwsiUMfyQPBCLW2MLkygdRmAutEgvXDYPzzvEGPz0HFPXQ/viewform) to help us prioritize stability and features.
 ---
 
 ### Version
