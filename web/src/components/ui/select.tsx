@@ -23,7 +23,10 @@ const SelectTrigger = React.forwardRef<
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className='h-4 w-4 opacity-50' />
+      {/* `shrink-0`: the trigger is a flex row, and a long value (e.g. the
+          German "Alle Felder...") used to squeeze the chevron to ~7px wide.
+          The value truncates instead. */}
+      <ChevronDown className='h-4 w-4 shrink-0 opacity-50' />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ))
