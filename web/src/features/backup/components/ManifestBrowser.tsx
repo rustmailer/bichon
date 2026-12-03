@@ -341,7 +341,7 @@ export default function ManifestBrowser({
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex min-w-0 flex-1 items-center gap-2'>
           {!stacked && (
-            <span className='text-xs font-medium'>
+            <span className='text-sm font-semibold'>
               {t('backup.manifestBrowser', 'Restore points')}
             </span>
           )}
@@ -356,7 +356,7 @@ export default function ManifestBrowser({
           <Button
             variant='outline'
             size='sm'
-            className='ml-auto h-8 gap-1 px-2 text-xs'
+            className='ml-auto h-8 gap-1 px-2'
             title={t(
               'backup.refreshHint',
               'Refresh the restore-point list (sends a request to the backup target)'
@@ -389,21 +389,21 @@ export default function ManifestBrowser({
           className={
             stacked
               ? 'grid grid-cols-1 gap-4'
-              : 'grid grid-cols-1 gap-4 lg:grid-cols-2'
+              : 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
           }
         >
           <ScrollArea
             className={
               stacked
                 ? 'h-[300px] rounded-md border'
-                : 'max-h-[520px] rounded-md border'
+                : 'max-h-[560px] rounded-md border'
             }
           >
             <div className='divide-y'>
               {manifests.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs ${
+                  className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm ${
                     m.id === selectedId ? 'bg-accent' : ''
                   }`}
                 >
@@ -443,7 +443,7 @@ export default function ManifestBrowser({
 
           <div
             className={`flex flex-col overflow-hidden rounded-md border ${
-              stacked ? 'min-h-[280px] max-h-[440px]' : 'h-[520px]'
+              stacked ? 'min-h-[280px] max-h-[440px]' : 'h-[560px]'
             }`}
           >
             <div className='flex items-center justify-between border-b px-3 py-2'>

@@ -48,8 +48,11 @@ import { toast } from '@/hooks/use-toast'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
+import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
+import { useIsTopNav } from '@/context/nav-layout-context'
 import {
   Sheet,
   SheetContent,
@@ -161,6 +164,7 @@ function TransferBreakdown({ byKind }: { byKind: ArtifactStat[] }) {
 
 export default function BackupPage() {
   const { t } = useTranslation()
+  const topNav = useIsTopNav()
   const { isPro } = useEdition()
   const [status, setStatus] = React.useState<BackupStatusView | null>(null)
   const [records, setRecords] = React.useState<BackupRecord[]>([])
@@ -344,18 +348,23 @@ export default function BackupPage() {
   return (
     <>
       <FixedHeader />
-      <Main>
-        <div className='mx-auto w-full max-w-7xl px-4'>
-          <div className='mb-4 flex items-center justify-between'>
-            <h1 className='flex items-center gap-2 text-lg font-semibold'>
-              <Archive className='h-5 w-5' />
+      {/* The route scroll area wraps its children in a display:table div, so
+          `flex-grow` alone never gives this page a height to clip against.
+          Pin the screen to the viewport and scroll the body below the header. */}
+      <Main
+        fixed
+        style={{ height: topNav ? 'calc(100svh - 3.5rem)' : 'calc(100svh - 4rem)' }}
+      >
+        <div className='mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col overflow-hidden'>
+          <div className='mb-6 flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <h1 className='flex items-center gap-2 text-xl font-semibold'>
+              <Archive className='h-5 w-5 text-muted-foreground' />
               {t('backup.title')}
             </h1>
-            <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-2'>
               <Button
                 onClick={handleTrigger}
                 disabled={triggering || status?.running || !status?.enabled}
-                className='text-xs'
               >
                 {triggering || status?.running ? (
                   <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -371,7 +380,6 @@ export default function BackupPage() {
                   setHistoryOpen(true)
                 }}
                 disabled={loading}
-                className='text-xs'
               >
                 <History className='mr-2 h-4 w-4' />
                 {t('backup.history', 'Backup history')}
@@ -385,7 +393,6 @@ export default function BackupPage() {
                 variant='outline'
                 onClick={() => setErrorsOpen(true)}
                 disabled={loading}
-                className='text-xs'
               >
                 <AlertTriangle className='mr-2 h-4 w-4' />
                 {t('backup.errors', 'Errors')}
@@ -410,16 +417,21 @@ export default function BackupPage() {
               </Button>
             </div>
           </div>
-          <Separator className='mt-2 mb-4 lg:mt-3 lg:mb-6' />
 
+          <ScrollArea
+            className='min-h-0 flex-1'
+            viewportClassName='[&>div]:!block'
+          >
+            <div className='pb-2'>
           {loading && !status ? (
-            <div className='flex items-center justify-center py-10'>
-              <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
+            <div className='space-y-6'>
+              <Skeleton className='h-28 w-full rounded-lg' />
+              <Skeleton className='h-80 w-full rounded-lg' />
             </div>
           ) : (
             <>
               {status && !status.enabled && (
-                <Alert variant='destructive' className='mb-4'>
+                <Alert variant='destructive' className='mb-6'>
                   <AlertTriangle className='h-4 w-4' />
                   <AlertTitle>{t('backup.disabledTitle')}</AlertTitle>
                   <AlertDescription>
@@ -428,93 +440,96 @@ export default function BackupPage() {
                 </Alert>
               )}
 
-              {/* Metric cards — glanceable status at the top, one fact each. */}
-              <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
-                <Card>
-                  <CardHeader className='pb-2'>
-                    <CardTitle className='text-xs font-medium text-muted-foreground'>
+              {/* One summary surface instead of four identical cards: state,
+                  schedule and the last restore point are read in one glance. */}
+              <div className='overflow-hidden rounded-lg border bg-card'>
+                <div
+                  className={cn(
+                    'grid gap-5 p-5 sm:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border',
+                    isPro && drill ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                  )}
+                >
+                  <section className='min-w-0 lg:pr-5'>
+                    <h2 className='text-xs font-medium text-muted-foreground'>
                       {t('backup.statusCard')}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-1.5 text-xs'>
-                    <div className='flex items-center gap-2'>
-                      <Badge
-                        variant={status?.enabled ? 'secondary' : 'destructive'}
-                      >
-                        {status?.enabled
-                          ? t('backup.enabled')
-                          : t('backup.disabled')}
-                      </Badge>
-                      {status?.running && (
-                        <Loader2 className='h-4 w-4 animate-spin text-primary' />
+                    </h2>
+                    <div className='mt-2.5 space-y-1.5'>
+                      <div className='flex items-center gap-2'>
+                        <Badge
+                          variant={status?.enabled ? 'secondary' : 'destructive'}
+                        >
+                          {status?.enabled
+                            ? t('backup.enabled')
+                            : t('backup.disabled')}
+                        </Badge>
+                        {status?.running && (
+                          <Loader2 className='h-4 w-4 animate-spin text-primary' />
+                        )}
+                      </div>
+                      {status?.running ? (
+                        <div
+                          className='truncate text-sm'
+                          title={`${t('backup.phase')}: ${status.phase}`}
+                        >
+                          <span className='text-muted-foreground'>
+                            {t('backup.statusRunning')} · {t('backup.phase')}:{' '}
+                          </span>
+                          {status.phase}
+                        </div>
+                      ) : (
+                        <div className='truncate text-sm'>
+                          <span className='text-muted-foreground'>
+                            {t('backup.lastSuccess')}:{' '}
+                          </span>
+                          {status?.last_success_at
+                            ? formatTime(status.last_success_at)
+                            : t('backup.never')}
+                        </div>
+                      )}
+                      {status?.last_error && (
+                        <div
+                          className='truncate text-xs text-destructive'
+                          title={status.last_error}
+                        >
+                          {status.last_error}
+                        </div>
+                      )}
+                      {status?.target && (
+                        <div
+                          className='truncate text-xs text-muted-foreground'
+                          title={status.target}
+                        >
+                          {t('backup.statusTarget', 'Saving to')}: {status.target}
+                        </div>
                       )}
                     </div>
-                    {status?.running ? (
-                      <div
-                        className='truncate text-xs text-muted-foreground'
-                        title={`${t('backup.phase')}: ${status.phase}`}
-                      >
-                        {t('backup.statusRunning')} · {t('backup.phase')}:{' '}
-                        {status.phase}
-                      </div>
-                    ) : (
-                      <div className='truncate text-xs text-muted-foreground'>
-                        {t('backup.lastSuccess')}:{' '}
-                        {status?.last_success_at
-                          ? formatTime(status.last_success_at)
+                  </section>
+
+                  <section className='min-w-0 lg:px-5'>
+                    <h2 className='text-xs font-medium text-muted-foreground'>
+                      {t('backup.nextRun')}
+                    </h2>
+                    <div className='mt-2.5 space-y-1.5'>
+                      <div className='truncate text-sm'>
+                        {status?.next_run_at
+                          ? formatTime(Date.parse(status.next_run_at))
                           : t('backup.never')}
                       </div>
-                    )}
-                    {status?.last_error && (
-                      <div
-                        className='truncate text-xs text-destructive'
-                        title={status.last_error}
-                      >
-                        {status.last_error}
-                      </div>
-                    )}
-                    {status?.target && (
-                      <div
-                        className='truncate text-xs text-muted-foreground'
-                        title={status.target}
-                      >
-                        {t('backup.statusTarget', 'Saving to')}: {status.target}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className='pb-2'>
-                    <CardTitle className='text-xs font-medium text-muted-foreground'>
-                      {t('backup.nextRun')}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-1.5 text-xs'>
-                    <div className='truncate'>
-                      {status?.next_run_at
-                        ? formatTime(Date.parse(status.next_run_at))
-                        : t('backup.never')}
+                      {status?.schedule && (
+                        <div className='truncate' title={status.schedule}>
+                          <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
+                            {status.schedule}
+                          </code>
+                        </div>
+                      )}
                     </div>
-                    {status?.schedule && (
-                      <div
-                        className='truncate text-xs text-muted-foreground'
-                        title={status.schedule}
-                      >
-                        <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
-                          {status.schedule}
-                        </code>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                  </section>
 
-                <Card>
-                  <CardHeader className='pb-2'>
-                    <CardTitle className='flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground'>
-                      <span className='truncate'>
+                  <section className='min-w-0 lg:px-5'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <h2 className='truncate text-xs font-medium text-muted-foreground'>
                         {t('backup.lastRestorePoint')}
-                      </span>
+                      </h2>
                       {isPro && status?.enabled && (
                         <Button
                           variant='ghost'
@@ -535,110 +550,102 @@ export default function BackupPage() {
                           {t('backup.rebase', 'Rebase audit chain')}
                         </Button>
                       )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className='space-y-1.5 text-xs'>
-                    <div className='truncate'>
-                      {status?.last_manifest_id ? (
-                        <code
-                          className='rounded bg-muted px-1.5 py-0.5 text-xs'
-                          title={status.last_manifest_id}
-                        >
-                          {status.last_manifest_id}
-                        </code>
-                      ) : (
-                        t('backup.none')
-                      )}
                     </div>
-                    <div className='truncate text-xs text-muted-foreground'>
-                      {status?.last_success_at
-                        ? formatTime(status.last_success_at)
-                        : t('backup.never')}
-                    </div>
-                    {status?.last_uploaded_bytes !== null &&
-                      status?.last_uploaded_bytes !== undefined && (
-                        <div
-                          className='truncate text-xs text-muted-foreground'
-                          title={`${t('backup.uploaded')}: ${formatBytes(status.last_uploaded_bytes)} · ${status.last_new_objects ?? 0} ${t('backup.newObjects', 'new')} · ${status.last_skipped_objects ?? 0} ${t('backup.skippedObjects', 'skipped')}`}
-                        >
-                          {formatBytes(status.last_uploaded_bytes)}
-                          {status.last_new_objects !== null &&
-                            ` · ${status.last_new_objects} ${t(
-                              'backup.newObjects',
-                              'new'
-                            )}`}
-                          {status.last_skipped_objects !== null &&
-                            ` · ${status.last_skipped_objects} ${t(
-                              'backup.skippedObjects',
-                              'skipped'
-                            )}`}
-                        </div>
-                      )}
-                  </CardContent>
-                </Card>
-
-                {isPro && drill && (
-                  <Card>
-                    <CardHeader className='pb-2'>
-                      <CardTitle className='text-xs font-medium text-muted-foreground'>
-                        {t('backup.drillCard', 'Restore drills')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className='space-y-1.5 text-xs'>
-                      <div className='flex items-center gap-2'>
-                        <ShieldCheck
-                          className={`h-4 w-4 ${
-                            drill.passed
-                              ? 'text-emerald-500'
-                              : 'text-destructive'
-                          }`}
-                        />
-                        <Badge
-                          variant={drill.passed ? 'secondary' : 'destructive'}
-                        >
-                          {drill.passed
-                            ? t('backup.statusSuccess')
-                            : t('backup.statusFailed')}
-                        </Badge>
+                    <div className='mt-2.5 space-y-1.5'>
+                      <div className='truncate text-sm'>
+                        {status?.last_manifest_id ? (
+                          <code
+                            className='rounded bg-muted px-1.5 py-0.5 text-xs'
+                            title={status.last_manifest_id}
+                          >
+                            {status.last_manifest_id}
+                          </code>
+                        ) : (
+                          t('backup.none')
+                        )}
                       </div>
                       <div className='truncate text-xs text-muted-foreground'>
-                        {formatTime(drill.ran_at)}
+                        {status?.last_success_at
+                          ? formatTime(status.last_success_at)
+                          : t('backup.never')}
                       </div>
-                      <div
-                        className='truncate text-xs text-muted-foreground'
-                        title={t('backup.drillStats', drillStats(drill))}
-                      >
-                        {t('backup.drillStats', drillStats(drill))}
-                      </div>
-                      {drill.error && (
-                        <div
-                          className='truncate text-xs text-destructive'
-                          title={drill.error}
-                        >
-                          {drill.error}
+                      {status?.last_uploaded_bytes !== null &&
+                        status?.last_uploaded_bytes !== undefined && (
+                          <div
+                            className='truncate text-xs text-muted-foreground'
+                            title={`${t('backup.uploaded')}: ${formatBytes(status.last_uploaded_bytes)} · ${status.last_new_objects ?? 0} ${t('backup.newObjects', 'new')} · ${status.last_skipped_objects ?? 0} ${t('backup.skippedObjects', 'skipped')}`}
+                          >
+                            {formatBytes(status.last_uploaded_bytes)}
+                            {status.last_new_objects !== null &&
+                              ` · ${status.last_new_objects} ${t(
+                                'backup.newObjects',
+                                'new'
+                              )}`}
+                            {status.last_skipped_objects !== null &&
+                              ` · ${status.last_skipped_objects} ${t(
+                                'backup.skippedObjects',
+                                'skipped'
+                              )}`}
+                          </div>
+                        )}
+                    </div>
+                  </section>
+
+                  {isPro && drill && (
+                    <section className='min-w-0 lg:pl-5'>
+                      <h2 className='text-xs font-medium text-muted-foreground'>
+                        {t('backup.drillCard', 'Restore drills')}
+                      </h2>
+                      <div className='mt-2.5 space-y-1.5'>
+                        <div className='flex items-center gap-2'>
+                          <ShieldCheck
+                            className={cn(
+                              'h-4 w-4',
+                              drill.passed
+                                ? 'text-emerald-500'
+                                : 'text-destructive'
+                            )}
+                          />
+                          <Badge
+                            variant={drill.passed ? 'secondary' : 'destructive'}
+                          >
+                            {drill.passed
+                              ? t('backup.statusSuccess')
+                              : t('backup.statusFailed')}
+                          </Badge>
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
+                        <div className='truncate text-xs text-muted-foreground'>
+                          {formatTime(drill.ran_at)}
+                        </div>
+                        <div
+                          className='truncate text-xs text-muted-foreground'
+                          title={t('backup.drillStats', drillStats(drill))}
+                        >
+                          {t('backup.drillStats', drillStats(drill))}
+                        </div>
+                        {drill.error && (
+                          <div
+                            className='truncate text-xs text-destructive'
+                            title={drill.error}
+                          >
+                            {drill.error}
+                          </div>
+                        )}
+                      </div>
+                    </section>
+                  )}
+                </div>
               </div>
 
-              {/* Config (left) and restore points (right), side by side. */}
-              <div className='mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5'>
-                <div className={status?.enabled ? 'lg:col-span-3' : 'lg:col-span-5'}>
-                  <BackupConfigForm onSaved={() => refresh(true)} />
-                </div>
+              {/* Config and restore points each get the full width; the
+                  restore-point browser needs two panes to be usable. */}
+              <div className='mt-6 space-y-6'>
+                <BackupConfigForm onSaved={() => refresh(true)} />
 
                 {status?.enabled && (
-                  <Card className='lg:col-span-2'>
-                    <CardHeader className='pb-2'>
-                      <CardTitle className='text-xs font-medium'>
-                        {t('backup.manifestBrowser', 'Restore points')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
+                  <Card>
+                    <CardContent className='p-5'>
                       <ManifestBrowser
-                        stacked
                         stale={manifestsStale}
                         onRefreshed={() => setManifestsStale(false)}
                       />
@@ -648,6 +655,8 @@ export default function BackupPage() {
               </div>
             </>
           )}
+            </div>
+          </ScrollArea>
         </div>
       </Main>
 
