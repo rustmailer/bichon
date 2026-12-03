@@ -58,6 +58,9 @@ interface VirtualizedCommandProps {
   multiple: boolean;
 }
 
+/** A cmdk value that matches no option, so the list opens with no selection. */
+const NO_SELECTION = '__bichon_no_selection__'
+
 const VirtualizedCommand = ({
   height,
   options,
@@ -73,7 +76,10 @@ const VirtualizedCommand = ({
   multiple,
 }: VirtualizedCommandProps) => {
   const [filteredOptions, setFilteredOptions] = React.useState<Option[]>(options);
-  const [focusedIndex, setFocusedIndex] = React.useState(0);
+  // Nothing is focused until the pointer or keyboard picks a row. Starting at
+  // 0 painted the first item with the accent background the moment the list
+  // opened, which read as "already selected".
+  const [focusedIndex, setFocusedIndex] = React.useState(-1);
   const [isKeyboardNavActive, setIsKeyboardNavActive] = React.useState(false);
 
   // Native mode scrolls the cmdk list itself; ScrollArea mode scrolls its
@@ -211,6 +217,11 @@ const VirtualizedCommand = ({
                     </span>
                   )}
                 </div>
+                {/* Single-select: mark the current value with a check, so it
+                    stays distinguishable from the transient hover highlight. */}
+                {!multiple && isSelected && (
+                  <CheckIcon className="ml-auto h-4 w-4 shrink-0 text-primary" />
+                )}
               </CommandItem>
             );
           })}
@@ -220,7 +231,15 @@ const VirtualizedCommand = ({
   );
 
   return (
-    <Command shouldFilter={false} onKeyDown={handleKeyDown}>
+    <Command
+      shouldFilter={false}
+      // cmdk selects the first item as soon as it registers, which painted it
+      // with the accent background before the user touched anything. Seed a
+      // value that matches no item; the pointer or keyboard replaces it on
+      // first interaction.
+      value={NO_SELECTION}
+      onKeyDown={handleKeyDown}
+    >
       <CommandInput
         className={inputClassName}
         onValueChange={handleSearch}
