@@ -21,7 +21,6 @@ import { Loader2, Plus } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { get_user_tokens } from '@/api/users/api'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useBrandLogo } from '@/hooks/use-brand-logo'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -72,7 +71,7 @@ export function APITokens() {
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full max-w-3xl flex-col px-4 sm:px-6 lg:px-8">
+    <div className="flex w-full flex-col">
       {tokensLoading ? (
         <div className="flex flex-col gap-4 mt-4">
           <Skeleton className="h-16 w-full rounded-lg" />
@@ -130,9 +129,9 @@ export function APITokens() {
               {t('apiTokens.list.filterEmpty')}
             </p>
           ) : (
-            <ScrollArea className="-mr-4 min-h-0 w-full flex-1 pr-4">
+            <div className="w-full">
               <TokenCardList tokens={filteredTokens} userId={user.id} />
-            </ScrollArea>
+            </div>
           )}
         </>
       )}

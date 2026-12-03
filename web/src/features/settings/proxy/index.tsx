@@ -49,7 +49,7 @@ export default function ProxyManagerPage() {
   const canManage = canGlobal('system:root')
 
   return (
-    <div className="w-full max-w-5xl ml-0 px-4">
+    <div className="w-full">
       <ProxyProvider value={{ open, setOpen, currentRow, setCurrentRow }}>
         <div>
           <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -64,7 +64,7 @@ export default function ProxyManagerPage() {
               </Button>
             </div>
           </div>
-          <div className="flex-1 w-full overflow-auto -mx-4 px-4 py-1">
+          <div className="w-full flex-1 overflow-auto py-1">
             {isLoading ? (
               <TableSkeleton columns={columns.length} rows={10} />
             ) : proxyList?.length ? (

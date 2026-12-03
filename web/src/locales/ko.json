@@ -2584,6 +2584,12 @@
     "relative": "상대적"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "아직 어떤 계정에도 접근할 수 없습니다. 관리자에게 계정 접근 권한을 요청하세요.",
+        "title": "접근 가능한 계정이 없습니다"
+      }
+    },
     "accounts": "계정",
     "acl": "ACL",
     "actions": "작업",

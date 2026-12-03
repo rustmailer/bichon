@@ -2584,6 +2584,12 @@
     "relative": "Relatief"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Je hebt nog geen toegang tot accounts. Vraag een beheerder om je toegang tot een account te geven.",
+        "title": "Geen toegankelijke accounts"
+      }
+    },
     "accounts": "Accounts",
     "acl": "Acl",
     "actions": "Acties",

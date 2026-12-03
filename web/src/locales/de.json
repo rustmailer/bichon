@@ -2584,6 +2584,12 @@
     "relative": "Relativ"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Sie haben noch keinen Zugriff auf Konten. Bitten Sie einen Administrator, Ihnen Zugriff auf ein Konto zu gewähren.",
+        "title": "Keine verfügbaren Konten"
+      }
+    },
     "accounts": "Konten",
     "acl": "ACL",
     "actions": "Aktionen",

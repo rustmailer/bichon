@@ -17,21 +17,31 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useLocation } from '@tanstack/react-router'
 import { Main } from '@/components/layout/main'
-import SettingsNav from './components/settings-nav'
+import {
+  groupNavItems,
+  resolveActiveHref,
+  type SettingsNavItem,
+} from './components/nav-model'
+import { SettingsMobileNav, SettingsRail } from './components/settings-nav'
 import { BadgeCheck, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
 import { useTranslation } from 'react-i18next'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
+import { useIsTopNav } from '@/context/nav-layout-context'
+
+const iconSize = 16
 
 export default function Settings() {
   const { t } = useTranslation()
   const { canGlobal } = useCurrentUser()
   const { isPro, isEnterprise } = useEdition()
-
+  const { pathname } = useLocation()
+  const topNav = useIsTopNav()
 
   // Grouped so the growing list stays scannable. Every entry lands in
   // exactly one group; the order inside a group is the order shown.
@@ -43,57 +53,59 @@ export default function Settings() {
     developer: t('settings.sidebarGroups.developer', 'Developer'),
   }
 
-  const sidebarNavItems = [
+  const sidebarNavItems: SettingsNavItem[] = [
     {
       title: t('settings.sidebar.profile'),
       href: '/settings/profile',
-      icon: <UserCog size={18} />,
+      icon: <UserCog size={iconSize} />,
       group: groups.account,
     },
     {
       title: t('settings.sidebar.access'),
       href: '/settings/access',
-      icon: <ShieldCheck size={18} />,
+      icon: <ShieldCheck size={iconSize} />,
       group: groups.account,
+      wide: true,
     },
     {
       // Per-user security setting: every user manages their own authenticator.
       title: t('settings.sidebar.mfa', 'Two-factor Auth'),
       href: '/settings/mfa',
-      icon: <LockKeyhole size={18} />,
+      icon: <LockKeyhole size={iconSize} />,
       group: groups.account,
     },
     {
       title: t('settings.appearance.title'),
       href: '/settings/appearance',
-      icon: <Palette size={18} />,
+      icon: <Palette size={iconSize} />,
       group: groups.account,
     },
     {
       title: t('settings.sidebar.apiTokens'),
       href: '/settings/api-tokens',
-      icon: <KeyRound size={18} />,
+      icon: <KeyRound size={iconSize} />,
       group: groups.account,
     },
     {
       title: t('settings.sidebar.sso', 'Single Sign-On'),
       href: '/settings/sso',
-      icon: <Fingerprint size={18} />,
+      icon: <Fingerprint size={iconSize} />,
       group: groups.authentication,
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('settings.sidebar.ldap', 'LDAP'),
       href: '/settings/ldap',
-      icon: <Building2 size={18} />,
+      icon: <Building2 size={iconSize} />,
       group: groups.authentication,
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('settings.sidebar.siem', 'SIEM'),
       href: '/settings/siem',
-      icon: <Radar size={18} />,
+      icon: <Radar size={iconSize} />,
       group: groups.integrations,
+      wide: true,
       visible: isEnterprise && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
@@ -104,80 +116,113 @@ export default function Settings() {
       // see an entry they cannot open.
       title: t('settings.sidebar.journal', 'SMTP journaling'),
       href: '/settings/journal',
-      icon: <Inbox size={18} />,
+      icon: <Inbox size={iconSize} />,
       group: groups.integrations,
       visible: isEnterprise && canGlobal('system:root'),
     },
     {
       title: t('settings.sidebar.proxy'),
-      icon: <Waypoints size={18} />,
+      icon: <Waypoints size={iconSize} />,
       href: '/settings/proxy',
       group: groups.integrations,
+      wide: true,
     },
     {
       title: t('settings.sidebar.branding', 'Branding'),
       href: '/settings/branding',
-      icon: <Brush size={18} />,
+      icon: <Brush size={iconSize} />,
       group: groups.administration,
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('settings.sidebar.approvals', 'Dual control'),
       href: '/settings/approvals',
-      icon: <Users size={18} />,
+      icon: <Users size={iconSize} />,
       group: groups.administration,
+      wide: true,
       visible: isEnterprise && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('settings.sidebar.configurations'),
-      icon: <SettingsIcon size={18} />,
+      icon: <SettingsIcon size={iconSize} />,
       href: '/settings/configurations',
       group: groups.administration,
+      wide: true,
       visible: canGlobal('system:root'),
     },
     {
       title: t('navigation.license'),
       href: '/settings/license',
-      icon: <BadgeCheck size={18} />,
+      icon: <BadgeCheck size={iconSize} />,
       group: groups.administration,
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('navigation.apiDocs'),
       href: '/settings/api-docs',
-      icon: <FileCode2 size={18} />,
+      icon: <FileCode2 size={iconSize} />,
       group: groups.developer,
+      wide: true,
     },
-  ].filter(item => item.visible !== false)
+  ].filter((item) => item.visible !== false)
+
+  const navGroups = groupNavItems(sidebarNavItems)
+  const activeHref = resolveActiveHref(pathname)
+  const activeItem =
+    sidebarNavItems.find((item) => item.href === activeHref) ??
+    sidebarNavItems[0]
 
   return (
     <>
       <FixedHeader />
-      {/* A fixed-height shell: the settings nav stays put and only the panel
-          scrolls, with the app's ScrollArea bar instead of the browser's.
-          Without `fixed`, `overflow-hidden` below had nothing to constrain and
-          the whole page scrolled. */}
-      <Main fixed>
-        <div className='mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden'>
-          {/* Group tabs on top, the active group's entries below them; the
-              panel keeps the remaining height and scrolls on its own. */}
-          <SettingsNav items={sidebarNavItems} />
-          <div className='flex min-h-0 w-full flex-1 px-4 pb-2 pt-4'>
-            {/* The viewport's table wrapper is height:auto, so a panel that
-                asks for h-full would instead grow with its content. Give the
-                wrapper the viewport height; panels that are taller than the
-                panel still scroll the outer area. */}
-            <ScrollArea
-              className='h-full w-full'
-              viewportClassName='[&>div]:!block [&>div]:h-full'
-            >
-              <Outlet />
-            </ScrollArea>
+      {/* A fixed-height workspace: the index and the page title stay put and
+          only the panel scrolls. Without `fixed`, `overflow-hidden` below had
+          nothing to constrain and the whole page scrolled. */}
+      {/* The route scroll area wraps its children in a display:table div, so
+          `flex-grow` alone never gives this page a height to clip against.
+          Pin the settings screen to the viewport instead: the fixed page
+          header takes 4rem, the top bar 3.5rem, and Main carries the rest.
+          Without this the panel scrolls the whole document. */}
+      <Main
+        fixed
+        style={{ height: topNav ? 'calc(100svh - 3.5rem)' : 'calc(100svh - 4rem)' }}
+      >
+        <div className='mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden'>
+          <div className='flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border/70'>
+            <SettingsRail groups={navGroups} activeHref={activeHref} />
+
+            <div className='flex min-w-0 flex-1 flex-col'>
+              <div className='hidden h-14 shrink-0 items-center border-b border-border/70 xl:flex'>
+                <div
+                  className={cn(
+                    'mx-auto flex h-full w-full items-center px-6 sm:px-8',
+                    activeItem?.wide ? 'max-w-5xl' : 'max-w-3xl'
+                  )}
+                >
+                  <h1 className='truncate text-lg font-semibold'>
+                    {activeItem?.title}
+                  </h1>
+                </div>
+              </div>
+              <SettingsMobileNav groups={navGroups} activeHref={activeHref} />
+
+              <ScrollArea
+                className='min-h-0 flex-1'
+                viewportClassName='[&>div]:!block'
+              >
+                <div
+                  className={cn(
+                    'mx-auto w-full px-6 py-6 sm:px-8 sm:py-8',
+                    activeItem?.wide ? 'max-w-5xl' : 'max-w-3xl'
+                  )}
+                >
+                  <Outlet />
+                </div>
+              </ScrollArea>
+            </div>
           </div>
         </div>
       </Main>
     </>
   )
 }
-
-

@@ -152,7 +152,7 @@ export default function LicensePage() {
   return (
     <>
       <div className='w-full'>
-        <div className='mx-auto w-full max-w-7xl px-4'>
+        <div className='w-full'>
           {isLoading && (
             <div className='flex h-40 items-center justify-center'>
               <Loader2 className='h-6 w-6 animate-spin' />

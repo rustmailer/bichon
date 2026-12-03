@@ -2584,6 +2584,12 @@
     "relative": "Relativ"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Du har ennå ikke tilgang til noen kontoer. Be en administrator om å gi deg tilgang til en.",
+        "title": "Ingen tilgjengelige kontoer"
+      }
+    },
     "accounts": "Kontoer",
     "acl": "Acl",
     "actions": "Handlinger",

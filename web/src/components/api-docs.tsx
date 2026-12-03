@@ -46,7 +46,7 @@ export default function APIDocs() {
   return (
     <>
       <div className='w-full'>
-        <div className='-mx-4 flex-1 overflow-auto px-4 py-1 flex-row lg:space-x-12 space-y-0'>
+        <div className='w-full space-y-0 flex-row py-1 lg:space-x-12'>
           <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-6 p-4'>
             <div className="grid w-full gap-4 sm:grid-cols-1 md:grid-cols-2 xl:max-w-4xl">
               {docsOptions.map((option) => (

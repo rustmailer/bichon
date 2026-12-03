@@ -2584,6 +2584,12 @@
     "relative": "Relativní"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Zatím nemáte přístup k žádnému účtu. Požádejte správce, aby vám přístup udělil.",
+        "title": "Žádné dostupné účty"
+      }
+    },
     "accounts": "Účty",
     "acl": "ACL",
     "actions": "Akce",

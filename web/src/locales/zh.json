@@ -2584,6 +2584,12 @@
     "relative": "相对"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "你还没有任何账户的访问权限。请联系管理员为你授予访问权限。",
+        "title": "无可用账户"
+      }
+    },
     "accounts": "账户",
     "acl": "访问控制列表",
     "actions": "操作",

@@ -198,7 +198,7 @@ export function BrandingSettings() {
       : defaultLogo
 
   return (
-    <div className="w-full max-w-7xl space-y-6 px-4">
+    <div className="w-full space-y-6">
       <div className="space-y-6 rounded-lg border p-6">
         <div className="space-y-2">
           <Label>{t('settings.branding.logo', 'Logo')}</Label>

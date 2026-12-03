@@ -2584,6 +2584,12 @@
     "relative": "相對"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "你還沒有任何帳戶的存取權限。請聯絡管理員為你授予存取權限。",
+        "title": "無可用帳戶"
+      }
+    },
     "accounts": "帳號",
     "acl": "ACL",
     "actions": "操作",

@@ -147,7 +147,7 @@ export function JournalSettings() {
   }
 
   return (
-    <div className='w-full max-w-7xl space-y-6 px-4'>
+    <div className='w-full space-y-6'>
       <div className='space-y-6 rounded-lg border p-6'>
         <div className='flex items-center justify-between'>
           <div className='space-y-1'>

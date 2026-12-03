@@ -268,14 +268,14 @@ export function SsoSettings() {
 
   if (loadError) {
     return (
-      <div className='w-full max-w-7xl space-y-4 px-4'>
+      <div className='w-full space-y-4'>
         <p className='text-sm font-medium text-destructive'>{loadError}</p>
       </div>
     )
   }
 
   return (
-    <div className='w-full max-w-7xl space-y-6 px-4'>
+    <div className='w-full space-y-6'>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}

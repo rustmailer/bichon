@@ -2584,6 +2584,12 @@
     "relative": "Relativo"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Ainda não tem acesso a nenhuma conta. Peça a um administrador para lhe conceder acesso a uma conta.",
+        "title": "Sem contas acessíveis"
+      }
+    },
     "accounts": "Contas",
     "acl": "ACL",
     "actions": "Ações",

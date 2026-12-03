@@ -127,7 +127,7 @@ export function UserProfileForm({ user }: UserProfileFormProps) {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          className="space-y-6 w-full max-w-xl mx-auto px-4 md:px-6"
+          className="w-full max-w-xl space-y-6"
         >
           <div className="space-y-6">
             <div className="space-y-6">

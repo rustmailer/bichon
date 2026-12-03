@@ -2584,6 +2584,12 @@
     "relative": "Relative"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "You don't have access to any accounts yet. Ask an administrator to grant you access to one.",
+        "title": "No accessible accounts"
+      }
+    },
     "accounts": "Accounts",
     "acl": "Acl",
     "actions": "Actions",

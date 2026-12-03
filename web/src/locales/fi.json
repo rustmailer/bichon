@@ -2584,6 +2584,12 @@
     "relative": "Suhteellinen"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Sinulla ei ole vielä pääsyä mihinkään tiliin. Pyydä järjestelmänvalvojaa myöntämään sinulle pääsy johonkin tiliin.",
+        "title": "Ei käytettävissä olevia tilejä"
+      }
+    },
     "accounts": "Tilit",
     "acl": "Acl",
     "actions": "Toiminnot",

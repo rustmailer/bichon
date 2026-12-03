@@ -2584,6 +2584,12 @@
     "relative": "Relativ"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Du har endnu ikke adgang til nogen konti. Bed en administrator om at give dig adgang til en.",
+        "title": "Ingen tilgængelige konti"
+      }
+    },
     "accounts": "Konti",
     "acl": "ACL",
     "actions": "Handlinger",

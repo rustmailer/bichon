@@ -16,109 +16,84 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useMemo, useState } from 'react'
+import { Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import useMinimalAccountList from '@/hooks/use-minimal-account-list'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { TableSkeleton } from '@/components/table-skeleton'
 import { PermissionsDialog } from './permissions-dialog'
-import { useBrandLogo } from '@/hooks/use-brand-logo'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import LongText from '@/components/long-text'
-
+import { AccessTable, type AccessRow } from './access-table'
 
 export function AccountAccessList() {
-    const logo = useBrandLogo()
-    const { t } = useTranslation()
-    const { data: user } = useCurrentUser()
-    const { getEmailById } = useMinimalAccountList()
+  const { t } = useTranslation()
+  const { data: user, isLoading: userLoading } = useCurrentUser()
+  const { minimalList, isLoading: accountsLoading } = useMinimalAccountList()
 
-    const [permissionsOpen, setPermissionsOpen] = useState(false)
-    const [permissionsAccountId, setPermissionsAccountId] = useState<number | undefined>(undefined)
+  const [permissionsOpen, setPermissionsOpen] = useState(false)
+  const [permissionsAccountId, setPermissionsAccountId] = useState<
+    number | undefined
+  >(undefined)
 
-    if (!user) return null
+  const rows = useMemo<AccessRow[]>(() => {
+    if (!user) return []
 
-    const accessibleAccountIds = user.account_access_map instanceof Map
-        ? Array.from(user.account_access_map.keys())
-        : Object.keys(user.account_access_map || {}).map(Number)
+    const access = user.account_access_map
+    const accessibleAccountIds =
+      access instanceof Map
+        ? Array.from(access.keys())
+        : Object.keys(access || {}).map(Number)
 
+    const emailById = new Map(
+      (minimalList ?? []).map((account) => [account.id, account.email] as const)
+    )
     const roleSummary = user.account_roles_summary || {}
 
-    if (accessibleAccountIds.length === 0) {
-        return (
-            <div className="flex h-[450px] items-center justify-center rounded-md border border-dashed mt-4">
-                <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center px-4">
-                    <img
-                        src={logo}
-                        className="max-h-[100px] w-auto opacity-20 saturate-0 object-contain"
-                        alt="Bichon Logo"
-                    />
-                    <h3 className="mt-4 text-lg font-semibold">{t('settings.access.empty.title')}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        {t('settings.access.empty.description')}
-                    </p>
-                </div>
-            </div>
-        )
-    }
+    return accessibleAccountIds.flatMap((accountId) => {
+      const email = emailById.get(accountId)
+      return email
+        ? [{ accountId, email, role: roleSummary[accountId] }]
+        : []
+    })
+  }, [user, minimalList])
 
+  if (userLoading || accountsLoading) {
+    return <TableSkeleton columns={3} rows={8} showPagination={false} />
+  }
+
+  if (!user) return null
+
+  if (rows.length === 0) {
     return (
-        <>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {accessibleAccountIds.map((accountId) => {
-                    const email = getEmailById(accountId)
-                    const roleName = roleSummary[accountId]
-                    if (!email) return null
-
-                    return (
-                        <Card key={accountId} className="group hover:bg-accent/40 transition-all h-fit min-w-0">
-                            <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-3">
-                                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary text-sm font-bold shrink-0">
-                                    {email.charAt(0).toUpperCase()}
-                                </div>
-                                <div className="flex flex-col min-w-0 flex-1">
-                                    <CardTitle className="text-sm font-semibold">
-                                        <LongText className="max-w-[248px]">{email}</LongText>
-                                    </CardTitle>
-                                    <CardDescription className="text-[10px] font-mono">
-                                        {t('settings.profile.account.id', { id: accountId })}
-                                    </CardDescription>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="flex items-center justify-between pt-3 border-t">
-                                {roleName ? (
-                                    <Badge variant="secondary" className="text-[11px]">
-                                        {roleName}
-                                    </Badge>
-                                ) : (
-                                    <span />
-                                )}
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-xs h-7"
-                                    onClick={() => {
-                                        setPermissionsAccountId(accountId)
-                                        setPermissionsOpen(true)
-                                    }}
-                                >
-                                    {t('settings.profile.button.permissions')}
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    )
-                })}
-            </div>
-
-            <PermissionsDialog
-                currentRow={user}
-                open={permissionsOpen}
-                onOpenChange={setPermissionsOpen}
-                mode="account"
-                accountId={permissionsAccountId}
-            />
-        </>
+      <div className='flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-16 text-center'>
+        <Users className='size-8 text-muted-foreground/60' />
+        <h2 className='mt-4 text-base font-semibold'>
+          {t('settings.access.empty.title')}
+        </h2>
+        <p className='mt-2 max-w-sm text-sm text-muted-foreground'>
+          {t('settings.access.empty.description')}
+        </p>
+      </div>
     )
+  }
+
+  return (
+    <>
+      <AccessTable
+        rows={rows}
+        onPermissions={(accountId) => {
+          setPermissionsAccountId(accountId)
+          setPermissionsOpen(true)
+        }}
+      />
+
+      <PermissionsDialog
+        currentRow={user}
+        open={permissionsOpen}
+        onOpenChange={setPermissionsOpen}
+        mode='account'
+        accountId={permissionsAccountId}
+      />
+    </>
+  )
 }

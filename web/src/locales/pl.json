@@ -2584,6 +2584,12 @@
     "relative": "Wzglednie"
   },
   "settings": {
+    "access": {
+      "empty": {
+        "description": "Nie masz jeszcze dostępu do żadnego konta. Poproś administratora o przyznanie dostępu do konta.",
+        "title": "Brak dostępnych kont"
+      }
+    },
     "accounts": "Konta",
     "acl": "ACL",
     "actions": "Akcje",

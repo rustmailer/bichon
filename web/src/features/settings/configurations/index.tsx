@@ -22,7 +22,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -550,9 +549,7 @@ export default function ServerConfigurationsPage() {
   }
 
   return (
-    <div className="w-full">
-      <ScrollArea className="h-full w-full">
-        <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+    <div className="w-full space-y-6">
 
           {isLoading ? (
             <PageSkeleton />
@@ -630,8 +627,6 @@ export default function ServerConfigurationsPage() {
             </div>
           )}
 
-        </div>
-      </ScrollArea>
     </div>
   )
 }

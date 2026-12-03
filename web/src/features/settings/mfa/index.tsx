@@ -153,7 +153,7 @@ export function MfaSettings() {
   )
 
   return (
-    <div className='w-full space-y-6 text-xs'>
+    <div className='w-full space-y-6'>
       {ssoEnabled && (
         <Alert>
           <Info size={16} className='mr-2' />
