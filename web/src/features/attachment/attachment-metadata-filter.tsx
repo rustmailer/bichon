@@ -59,7 +59,7 @@ export function MetadataFilter({ type, icon }: MetaFilterProps) {
                     variant="outline"
                     size="sm"
                     className={cn(
-                        "h-6 rounded-none border-l-0 px-3 gap-1.5 transition-colors",
+                        "h-6 rounded-none px-3 gap-1.5 transition-colors",
                         currentValue && "bg-primary/10 text-primary hover:bg-primary/20 border-primary/50"
                     )}
                 >

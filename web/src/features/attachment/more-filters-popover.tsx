@@ -95,7 +95,7 @@ export function MoreFiltersPopover() {
                     variant="outline"
                     size="sm"
                     className={cn(
-                        "h-6 gap-2 px-3 rounded-none border-l-0",
+                        "h-6 gap-2 px-3 rounded-none",
                         activeCount > 0 && "bg-primary/10 border-primary text-primary"
                     )}
                 >

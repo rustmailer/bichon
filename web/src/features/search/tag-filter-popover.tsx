@@ -86,7 +86,7 @@ export function TagFilterPopover() {
                     size="sm"
                     variant="outline"
                     className={cn(
-                        'h-6 gap-1.5 px-3 rounded-none border-l-0',
+                        'h-6 gap-1.5 px-3 rounded-none',
                         activeCount > 0 &&
                         'bg-primary/10 border-primary text-primary'
                     )}
