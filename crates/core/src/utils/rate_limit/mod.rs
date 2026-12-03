@@ -31,6 +31,28 @@ use std::{
 
 use crate::users::acl::RateLimit;
 
+/// Login-family endpoints: twenty attempts per ten minutes per client IP
+/// (one cell back every 30 seconds).
+const LOGIN_QUOTA: u32 = 20;
+const LOGIN_INTERVAL_SECS: u64 = 600;
+
+/// Build a quota meaning "`quota` requests per `interval` seconds".
+///
+/// `Quota::with_period(interval).allow_burst(quota)` is *not* that: it
+/// replenishes one cell per whole interval, so after the burst the caller is
+/// down to one request per interval. For the login limiter that turned "ten
+/// per ten minutes" into "ten, then one every ten minutes" — an IP that had
+/// used its burst looked locked out until a restart cleared the in-memory
+/// state. Split the window across the quota instead, so the steady-state rate
+/// matches what the limit says.
+fn quota_for(quota: u32, interval_secs: u64) -> Quota {
+    let burst = NonZero::new(quota.max(1)).expect("clamped to 1");
+    let replenish = Duration::from_secs(interval_secs.max(1)) / burst.get();
+    Quota::with_period(replenish.max(Duration::from_nanos(1)))
+        .expect("period is non-zero")
+        .allow_burst(burst)
+}
+
 pub static RATE_LIMITER_MANAGER: LazyLock<UserRateLimiter> = LazyLock::new(UserRateLimiter::new);
 
 pub struct UserRateLimiter {
@@ -70,9 +92,7 @@ impl UserRateLimiter {
             .entry(user_id)
             .and_modify(|(existing_limiter, current_limit)| {
                 if current_limit.interval != limit.interval || current_limit.quota != limit.quota {
-                    let quota = Quota::with_period(Duration::from_secs(limit.interval))
-                        .unwrap()
-                        .allow_burst(NonZero::new(limit.quota).unwrap());
+                    let quota = quota_for(limit.quota, limit.interval);
                     *existing_limiter = Arc::new(RateLimiter::direct_with_clock(
                         quota,
                         QuantaClock::default(),
@@ -84,9 +104,7 @@ impl UserRateLimiter {
                 }
             })
             .or_insert({
-                let quota = Quota::with_period(Duration::from_secs(limit.interval))
-                    .unwrap()
-                    .allow_burst(NonZero::new(limit.quota).unwrap());
+                let quota = quota_for(limit.quota, limit.interval);
                 (
                     Arc::new(RateLimiter::direct_with_clock(
                         quota,
@@ -121,11 +139,55 @@ impl LoginRateLimiter {
 
     pub async fn check(&self, ip: &str) -> Result<(), NotUntil<QuantaInstant>> {
         let limiter = self.limiters.entry(ip.to_string()).or_insert_with(|| {
-            let quota = Quota::with_period(Duration::from_secs(600))
-                .unwrap()
-                .allow_burst(NonZero::new(10).unwrap());
+            let quota = quota_for(LOGIN_QUOTA, LOGIN_INTERVAL_SECS);
             Arc::new(RateLimiter::direct_with_clock(quota, QuantaClock::default()))
         });
         limiter.value().check()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use governor::clock::FakeRelativeClock;
+
+    /// A "ten per ten minutes" quota must refill one cell per minute, not one
+    /// cell per ten minutes (the bug behind the login lockout reports).
+    #[test]
+    fn quota_is_requests_per_window() {
+        let quota = quota_for(10, 600);
+        assert_eq!(quota.burst_size().get(), 10);
+        assert_eq!(quota.replenish_interval(), Duration::from_secs(60));
+    }
+
+    #[test]
+    fn login_burst_refills_once_every_30_seconds() {
+        let clock = FakeRelativeClock::default();
+        let limiter = RateLimiter::direct_with_clock(
+            quota_for(LOGIN_QUOTA, LOGIN_INTERVAL_SECS),
+            clock.clone(),
+        );
+
+        for _ in 0..LOGIN_QUOTA {
+            assert!(limiter.check().is_ok());
+        }
+        assert!(limiter.check().is_err(), "burst is exhausted");
+
+        clock.advance(Duration::from_secs(29));
+        assert!(limiter.check().is_err(), "30 seconds have not passed yet");
+
+        clock.advance(Duration::from_secs(1));
+        assert!(limiter.check().is_ok(), "one cell is back after 30 seconds");
+        assert!(limiter.check().is_err());
+    }
+
+    /// A quota larger than the window's nanosecond count must not round the
+    /// refill period to zero (which would make `Quota::with_period` return
+    /// `None`).
+    #[test]
+    fn sub_nanosecond_refill_is_clamped() {
+        let quota = quota_for(u32::MAX, 1);
+        assert_eq!(quota.burst_size().get(), u32::MAX);
+        assert_eq!(quota.replenish_interval(), Duration::from_nanos(1));
     }
 }

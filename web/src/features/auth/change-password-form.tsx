@@ -22,7 +22,6 @@ import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
-import { AxiosError } from 'axios'
 import { Loader2, KeyRound } from 'lucide-react'
 import {
   Form,
@@ -37,6 +36,7 @@ import { Button } from '@/components/button'
 import { toast } from '@/hooks/use-toast'
 import { setToken } from '@/stores/authStore'
 import { clearSessionState } from '@/lib/session'
+import { errorMessage, isTooManyRequests, retryAfterSeconds } from '@/lib/error'
 import { rememberNavLayout } from '@/context/nav-layout-context'
 import { changePassword } from '@/api/users/api'
 import { useTheme } from '@/context/theme-context'
@@ -113,11 +113,19 @@ export function ChangePasswordForm({ ticket, onCancel }: ChangePasswordFormProps
         })
       },
       onError: (error) => {
-        const err = error as AxiosError<{ message?: string }>
+        const wait = isTooManyRequests(error)
+          ? retryAfterSeconds(error)
+          : undefined
         toast({
           variant: 'destructive',
           title: t('auth.somethingWentWrong'),
-          description: err.response?.data?.message || err.message,
+          description: wait
+            ? t(
+                'auth.tooManyAttempts',
+                'Too many attempts. Please wait {{seconds}} seconds and try again.',
+                { seconds: wait },
+              )
+            : errorMessage(error),
         })
       },
     })

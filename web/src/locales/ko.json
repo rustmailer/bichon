@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO가 활성화되어 있지 않습니다",
     "ssoNotEnabledDesc": "서버에서 OIDC SSO가 활성화되어 있지 않습니다. 활성화하려면 관리자에게 문의하세요.",
     "ssoUnavailable": "현재 싱글 사인온을 사용할 수 없습니다. 여기에서 로컬 계정으로 로그인하거나 나중에 다시 시도하세요.",
+    "tooManyAttempts": "시도 횟수가 너무 많습니다. {{seconds}}초 후에 다시 시도하세요.",
     "username": "사용자 이름",
     "welcome": "Bichon에 오신 것을 환영합니다",
     "youWillNeedToLogInAgain": "계정에 접근하려면 다시 로그인해야 합니다."

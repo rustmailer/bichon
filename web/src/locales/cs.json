@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO není zapnuto",
     "ssoNotEnabledDesc": "OIDC SSO není na serveru zapnuto. Pro jeho zapnutí kontaktujte administrátora.",
     "ssoUnavailable": "Jednotné přihlášení momentálně není dostupné. Přihlaste se zde místním účtem nebo to zkuste později znovu.",
+    "tooManyAttempts": "Příliš mnoho pokusů. Počkejte {{seconds}} sekund a zkuste to znovu.",
     "username": "Uživatelské jméno",
     "welcome": "Vítejte v Bichonu",
     "youWillNeedToLogInAgain": "Pro přístup ke svému účtu se budete muset znovu přihlásit."

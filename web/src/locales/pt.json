@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO não está habilitado",
     "ssoNotEnabledDesc": "OIDC SSO não está habilitado no servidor. Contate seu administrador para habilitá-lo.",
     "ssoUnavailable": "O início de sessão único não está disponível de momento. Inicie sessão aqui com a sua conta local ou tente novamente mais tarde.",
+    "tooManyAttempts": "Demasiadas tentativas. Aguarde {{seconds}} segundos e tente novamente.",
     "username": "Nome de Usuário",
     "welcome": "Bem-vindo ao Bichon",
     "youWillNeedToLogInAgain": "Você precisará fazer login novamente para acessar sua conta."

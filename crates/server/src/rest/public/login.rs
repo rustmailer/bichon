@@ -20,6 +20,7 @@ use bichon_core::ext::event_bus::{emit, Event};
 use bichon_core::token::AccessTokenModel;
 use bichon_core::users::UserModel;
 use bichon_core::utils::rate_limit::LOGIN_RATE_LIMITER_MANAGER;
+use super::too_many_requests;
 use crate::common::client_ip;
 use poem::web::Json;
 use poem::{handler, IntoResponse, Request, Response};
@@ -42,11 +43,8 @@ pub async fn login(payload: Json<LoginPayload>, req: &Request) -> Response {
 
     let ip = client_ip::client_ip(req);
     if let Some(ip_addr) = &ip {
-        if LOGIN_RATE_LIMITER_MANAGER.check(&ip_addr.to_string()).await.is_err() {
-            return Response::builder()
-                .status(http::StatusCode::TOO_MANY_REQUESTS)
-                .body("Too many login attempts. Please try again later.".to_string())
-                .into_response();
+        if let Err(not_until) = LOGIN_RATE_LIMITER_MANAGER.check(&ip_addr.to_string()).await {
+            return too_many_requests(not_until, "Too many login attempts.");
         }
     }
 

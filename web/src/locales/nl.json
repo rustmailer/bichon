@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO is niet ingeschakeld",
     "ssoNotEnabledDesc": "OIDC SSO is niet ingeschakeld op de server. Neem contact op met je beheerder om dit in te schakelen.",
     "ssoUnavailable": "Single sign-on is momenteel niet beschikbaar. Meld u hier aan met uw lokale account of probeer het later opnieuw.",
+    "tooManyAttempts": "Te veel pogingen. Wacht {{seconds}} seconden en probeer het opnieuw.",
     "username": "Gebruikersnaam",
     "welcome": "Welkom bij Bichon",
     "youWillNeedToLogInAgain": "U moet opnieuw inloggen om toegang te krijgen tot uw account."

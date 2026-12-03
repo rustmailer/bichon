@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSOが有効になっていません",
     "ssoNotEnabledDesc": "サーバーでOIDC SSOが有効になっていません。有効にするには管理者に連絡してください。",
     "ssoUnavailable": "シングルサインオンは現在利用できません。ローカルアカウントでここからサインインするか、しばらくしてから再試行してください。",
+    "tooManyAttempts": "試行回数が多すぎます。{{seconds}} 秒待ってから再試行してください。",
     "username": "ユーザー名",
     "welcome": "Bichon へようこそ",
     "youWillNeedToLogInAgain": "アカウントにアクセスするには、再度ログインする必要があります。"

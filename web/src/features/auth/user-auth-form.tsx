@@ -43,6 +43,7 @@ import { OtpInput } from '@/components/otp-input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { setToken } from '@/stores/authStore'
 import { clearSessionState } from '@/lib/session'
+import { errorMessage, isTooManyRequests, retryAfterSeconds } from '@/lib/error'
 import { rememberNavLayout } from '@/context/nav-layout-context'
 import { toast } from '@/hooks/use-toast'
 import { AxiosError } from 'axios'
@@ -267,11 +268,27 @@ export function UserAuthForm({
             description: t('auth.invalidPassword'),
             action: <ToastAction altText={t('common.tryAgain')}>{t('common.tryAgain')}</ToastAction>,
           })
+        } else if (isTooManyRequests(error)) {
+          // The server throttles login-family calls per IP. Say how long the
+          // wait is instead of Axios' "Request failed with status code 429".
+          const wait = retryAfterSeconds(error)
+          toast({
+            variant: "destructive",
+            title: t('auth.loginFailed'),
+            description: wait
+              ? t(
+                  'auth.tooManyAttempts',
+                  'Too many attempts. Please wait {{seconds}} seconds and try again.',
+                  { seconds: wait },
+                )
+              : errorMessage(error),
+            action: <ToastAction altText={t('common.tryAgain')}>{t('common.tryAgain')}</ToastAction>,
+          })
         } else {
           toast({
             variant: "destructive",
             title: t('auth.somethingWentWrong'),
-            description: (error as Error).message,
+            description: errorMessage(error),
             action: <ToastAction altText={t('common.tryAgain')}>{t('common.tryAgain')}</ToastAction>,
           })
         }

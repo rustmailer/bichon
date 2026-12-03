@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO is not enabled",
     "ssoNotEnabledDesc": "OIDC SSO has not been enabled on the server. Contact your administrator to enable it.",
     "ssoUnavailable": "Single sign-on is currently unavailable. Sign in with your local account here, or try again later.",
+    "tooManyAttempts": "Too many attempts. Please wait {{seconds}} seconds and try again.",
     "username": "Username",
     "welcome": "Welcome to Bichon",
     "youWillNeedToLogInAgain": "You will need to log in again to access your account."

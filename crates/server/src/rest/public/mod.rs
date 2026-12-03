@@ -17,6 +17,28 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
+use governor::clock::{Clock, QuantaClock, QuantaInstant};
+use governor::NotUntil;
+use poem::{IntoResponse, Response};
+
+/// The `429` shared by the login-family endpoints (password, MFA, forced
+/// password change).
+///
+/// `Retry-After` tells the WebUI how long the wait is; without it the login
+/// form could only show Axios' bare "Request failed with status code 429".
+pub(crate) fn too_many_requests(
+    not_until: NotUntil<QuantaInstant>,
+    message: &str,
+) -> Response {
+    let wait = not_until.wait_time_from(QuantaClock::default().now());
+    let retry_after = wait.as_secs().max(1);
+    Response::builder()
+        .status(http::StatusCode::TOO_MANY_REQUESTS)
+        .header("Retry-After", retry_after.to_string())
+        .body(format!("{message} Try again in {retry_after} seconds."))
+        .into_response()
+}
+
 pub mod features;
 pub mod login;
 pub mod logout;

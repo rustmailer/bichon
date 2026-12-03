@@ -25,6 +25,7 @@
 
 use bichon_core::users::{LoginResult, UserModel};
 use bichon_core::utils::rate_limit::LOGIN_RATE_LIMITER_MANAGER;
+use super::too_many_requests;
 use crate::common::client_ip;
 use poem::web::Json;
 use poem::{handler, IntoResponse, Request, Response};
@@ -63,15 +64,11 @@ fn failure(message: &str) -> Response {
 pub async fn change_password(payload: Json<ChangePasswordPayload>, req: &Request) -> Response {
     let ip = client_ip::client_ip(req);
     if let Some(ip_addr) = &ip {
-        if LOGIN_RATE_LIMITER_MANAGER
+        if let Err(not_until) = LOGIN_RATE_LIMITER_MANAGER
             .check(&ip_addr.to_string())
             .await
-            .is_err()
         {
-            return Response::builder()
-                .status(http::StatusCode::TOO_MANY_REQUESTS)
-                .body("Too many attempts. Please try again later.".to_string())
-                .into_response();
+            return too_many_requests(not_until, "Too many attempts.");
         }
     }
 

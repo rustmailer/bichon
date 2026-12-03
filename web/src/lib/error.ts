@@ -22,11 +22,37 @@
  *  the explanation the API returns lives in the response body. Callers that
  *  show an error to the operator should prefer the body. */
 export function errorMessage(error: unknown): string {
-  const data = (error as { response?: { data?: { message?: string } } })
-    ?.response?.data?.message
+  const data = (error as { response?: { data?: unknown } })?.response?.data
+  // Some handlers answer with a plain-text body, others with `{message}`.
   if (typeof data === 'string' && data) return data
+  if (
+    typeof data === 'object' &&
+    data !== null &&
+    typeof (data as { message?: unknown }).message === 'string' &&
+    (data as { message: string }).message
+  ) {
+    return (data as { message: string }).message
+  }
   if (error instanceof Error) return error.message
   return String(error)
+}
+
+/** The delay a `429` response asked for, in whole seconds. */
+export function retryAfterSeconds(error: unknown): number | undefined {
+  // Axios exposes response headers as `AxiosHeaders` (`.get`), but tests and
+  // some callers hand us a plain object.
+  const headers = (
+    error as {
+      response?: {
+        headers?: { get?: (name: string) => unknown } & Record<string, unknown>
+      }
+    }
+  )?.response?.headers
+  const raw = headers?.get?.('retry-after') ?? headers?.['retry-after']
+  const seconds = Number(raw)
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.ceil(seconds)
+    : undefined
 }
 
 /** True when the server refused the request because another job of the same

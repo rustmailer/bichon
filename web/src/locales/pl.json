@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO nie jest włączone",
     "ssoNotEnabledDesc": "OIDC SSO nie jest włączone na serwerze. Skontaktuj się z administratorem, aby je włączyć.",
     "ssoUnavailable": "Logowanie jednokrotne jest obecnie niedostępne. Zaloguj się tutaj za pomocą konta lokalnego lub spróbuj ponownie później.",
+    "tooManyAttempts": "Zbyt wiele prób. Poczekaj {{seconds}} sekund i spróbuj ponownie.",
     "username": "Nazwa",
     "welcome": "Witaj w Bichon",
     "youWillNeedToLogInAgain": "Musisz zalogować się ponownie, aby ponownie móc korzystać."

@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO er ikke aktiveret",
     "ssoNotEnabledDesc": "OIDC SSO er ikke aktiveret på serveren. Kontakt din administrator for at aktivere det.",
     "ssoUnavailable": "Single sign-on er ikke tilgængelig i øjeblikket. Log ind her med din lokale konto, eller prøv igen senere.",
+    "tooManyAttempts": "For mange forsøg. Vent {{seconds}} sekunder, og prøv igen.",
     "username": "Brugernavn",
     "welcome": "Velkommen til Bichon",
     "youWillNeedToLogInAgain": "Du skal logge ind igen for at få adgang til din konto."

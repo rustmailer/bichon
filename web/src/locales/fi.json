@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "SSO ei ole käytössä",
     "ssoNotEnabledDesc": "OIDC SSO ei ole käytössä palvelimella. Ota yhteyttä järjestelmänvalvojaan sen käyttöönottamiseksi.",
     "ssoUnavailable": "Kertakirjautuminen ei ole juuri nyt käytettävissä. Kirjaudu tästä paikallisella tililläsi tai yritä myöhemmin uudelleen.",
+    "tooManyAttempts": "Liian monta yritystä. Odota {{seconds}} sekuntia ja yritä uudelleen.",
     "username": "Käyttäjänimi",
     "welcome": "Tervetuloa Bichoniin",
     "youWillNeedToLogInAgain": "Sinun on kirjauduttava sisään uudelleen päästäksesi tilillesi."

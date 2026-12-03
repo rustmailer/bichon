@@ -1031,6 +1031,7 @@
     "ssoNotEnabled": "未啟用 SSO",
     "ssoNotEnabledDesc": "伺服器上未啟用 OIDC SSO。請聯絡管理員啟用。",
     "ssoUnavailable": "單一登入目前無法使用。請在此使用本機帳戶登入，或稍後再試。",
+    "tooManyAttempts": "嘗試次數過多，請等待 {{seconds}} 秒後再試。",
     "username": "使用者名稱",
     "welcome": "歡迎使用 Bichon",
     "youWillNeedToLogInAgain": "您將需要再次登入才能存取您的帳號。"
