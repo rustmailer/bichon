@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import { useRef } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useBranding } from '@/hooks/use-branding'
 import { useBrandLogo } from '@/hooks/use-brand-logo'
@@ -57,6 +58,43 @@ function isActive(pathname: string, url?: string) {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
+/**
+ * Radix opens the menu on hover and toggles it on click, so clicking a trigger
+ * that hover already opened immediately closes it again. Keep it open when the
+ * pointer is what opened it; keyboard and touch clicks still toggle as usual.
+ */
+function GroupTrigger({
+  title,
+  active,
+}: {
+  title: string
+  active: boolean
+}) {
+  const hoverOpened = useRef(false)
+
+  return (
+    <NavigationMenuTrigger
+      className={cn(
+        'h-9 bg-transparent',
+        active && 'bg-accent text-accent-foreground'
+      )}
+      onPointerEnter={(event) => {
+        hoverOpened.current = event.pointerType === 'mouse'
+      }}
+      onPointerLeave={() => {
+        hoverOpened.current = false
+      }}
+      onClick={(event) => {
+        if (hoverOpened.current && event.currentTarget.dataset.state === 'open') {
+          event.preventDefault()
+        }
+      }}
+    >
+      {title}
+    </NavigationMenuTrigger>
+  )
+}
+
 export function TopNav() {
   const { navGroups } = useSidebarData()
   const { pathname } = useLocation()
@@ -87,14 +125,7 @@ export function TopNav() {
 
             return (
               <NavigationMenuItem key={group.id} className='relative'>
-                <NavigationMenuTrigger
-                  className={cn(
-                    'h-9 bg-transparent',
-                    groupActive && 'bg-accent text-accent-foreground'
-                  )}
-                >
-                  {group.title}
-                </NavigationMenuTrigger>
+                <GroupTrigger title={group.title} active={groupActive} />
                 {/* Anchored to its own trigger: each group's list opens right
                     below that group instead of at one shared panel position. */}
                 <NavigationMenuContent className='top-full mt-1 w-64 rounded-md border bg-popover p-2 shadow-md md:w-64'>
