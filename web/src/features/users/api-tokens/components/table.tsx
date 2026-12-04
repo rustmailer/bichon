@@ -42,6 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
+import { loadPageSize } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
 import { AccessToken } from '@/api/users/api'
@@ -81,7 +82,7 @@ export function ApiTokensTable({ columns, data }: DataTableProps) {
     initialState: {
       pagination: {
         pageIndex: 0,
-        pageSize: Number(localStorage.getItem('bichon_apitoken_page_size')) || 10
+        pageSize: loadPageSize('bichon_apitoken_page_size', 10)
       }
     },
     enableRowSelection: true,
@@ -171,7 +172,7 @@ export function ApiTokensTable({ columns, data }: DataTableProps) {
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table}  storageKey='bichon_apitoken_page_size' />
+      <DataTablePagination table={table} storageKey='bichon_apitoken_page_size' allowAll />
     </div>
   )
 }

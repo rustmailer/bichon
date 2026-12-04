@@ -56,6 +56,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
+import { loadPageSize } from '@/lib/pagination'
 
 export interface AccessRow {
   accountId: number
@@ -199,8 +200,7 @@ export function AccessTable({ rows, onPermissions }: AccessTableProps) {
     initialState: {
       pagination: {
         pageIndex: 0,
-        pageSize:
-          Number(localStorage.getItem('bichon_access_page_size')) || 20,
+        pageSize: loadPageSize('bichon_access_page_size', 20),
       },
     },
     globalFilterFn: (row, _columnId, filterValue) => {
@@ -336,6 +336,7 @@ export function AccessTable({ rows, onPermissions }: AccessTableProps) {
         <DataTablePagination
           table={table}
           storageKey='bichon_access_page_size'
+          allowAll
         />
       )}
     </div>

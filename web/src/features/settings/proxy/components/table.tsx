@@ -42,6 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
+import { loadPageSize } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
 import { Proxy } from '@/api/system/api'
@@ -79,7 +80,7 @@ export function ProxyTable({ columns, data }: DataTableProps) {
     initialState: {
       pagination: {
         pageIndex: 0,
-        pageSize: Number(localStorage.getItem('bichon_proxy_page_size')) || 10,
+        pageSize: loadPageSize('bichon_proxy_page_size', 10),
       },
     },
     enableRowSelection: true,
@@ -156,7 +157,7 @@ export function ProxyTable({ columns, data }: DataTableProps) {
           </TableBody>
         </Table>
       </div>
-      {data.length > 10 && <DataTablePagination table={table}  storageKey='bichon_proxy_page_size' />}
+      {data.length > 10 && <DataTablePagination table={table} storageKey='bichon_proxy_page_size' allowAll />}
     </div>
   )
 }

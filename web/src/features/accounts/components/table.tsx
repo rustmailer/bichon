@@ -42,7 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
-import { ALL_PAGE_SIZE } from '@/lib/pagination'
+import { loadPageSize } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
 import { AccountModel } from '@/api/account/api'
@@ -60,10 +60,8 @@ interface DataTableProps {
   data: AccountModel[]
 }
 
-/** "All" is persisted as the literal string 'all'. */
 function initialPageSize(): number {
-  const saved = localStorage.getItem('bichon_accounts_page_size')
-  return saved === 'all' ? ALL_PAGE_SIZE : Number(saved) || 10
+  return loadPageSize('bichon_accounts_page_size', 10)
 }
 
 
