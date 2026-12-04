@@ -17,9 +17,10 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::str::FromStr;
-use tracing::info;
+use std::sync::{LazyLock, Mutex};
+use tracing::{info, warn};
 
 use crate::{
     account::{
@@ -41,7 +42,7 @@ use crate::{
     id,
     oauth2::token::OAuth2AccessToken,
     raise_error,
-    store::tantivy::{attachment::ATTACHMENT_MANAGER, envelope::ENVELOPE_MANAGER},
+    store::tantivy::envelope::ENVELOPE_MANAGER,
     users::{payload::UserUpdateRequest, role::DEFAULT_ACCOUNT_MANAGER_ROLE_ID, UserModel},
     utc_now,
 };
@@ -698,6 +699,31 @@ fn normalize_optional_name(name: Option<String>) -> Option<String> {
     }
 }
 
+/// Accounts whose purge is running in this process.
+///
+/// The persisted `deleting` flag cannot close the race on its own: `delete`
+/// writes it only inside the spawned task, so two DELETEs arriving together
+/// both pass the check and start two cleanups that then contend for the same
+/// Tantivy writer. A repeated DELETE while the purge is running is a no-op.
+static DELETIONS_IN_FLIGHT: LazyLock<Mutex<HashSet<u64>>> =
+    LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// Claim the purge slot for an account. Returns false when a purge is already
+/// running in this process.
+fn claim_deletion(account_id: u64) -> bool {
+    DELETIONS_IN_FLIGHT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(account_id)
+}
+
+fn release_deletion(account_id: u64) {
+    DELETIONS_IN_FLIGHT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .remove(&account_id);
+}
+
 impl Account {
     /// The account SMTP journal deliveries are filed into.
     pub fn is_journal_account(&self) -> bool {
@@ -913,15 +939,29 @@ impl Account {
 
     /// Mark an account for deletion; the purge runs in the background.
     ///
-    /// The refusal checks live in [`Self::delete_and_wait`], which this spawns —
-    /// but they are repeated here first, because the spawned task's error can
-    /// only be logged: without this the HTTP caller would get a success for a
-    /// deletion that never happened.
+    /// The refusal checks are repeated here first, because the spawned task's
+    /// error can only be logged: without this the HTTP caller would get a
+    /// success for a deletion that never happened.
+    ///
+    /// The purge slot is claimed synchronously, before returning: the persisted
+    /// `deleting` flag is written only inside the spawned task, so two DELETEs
+    /// arriving together would otherwise both start a cleanup.
     pub async fn delete(account_id: u64) -> BichonResult<()> {
-        Self::ensure_deletable(&Self::get(account_id)?)?;
+        let account = Self::get(account_id)?;
+        Self::ensure_deletable(&account)?;
+        if !claim_deletion(account_id) {
+            // Purge already running in this process: a repeated DELETE is a
+            // no-op success rather than a second purger contending for locks.
+            info!(
+                "Account {}: deletion already in progress, ignoring repeated request",
+                account_id
+            );
+            return Ok(());
+        }
         // Spawn background cleanup — heavy work (Tantivy, attachments) runs off the request path
         tokio::spawn(async move {
-            if let Err(error) = Self::delete_and_wait(account_id).await {
+            let _slot = scopeguard::guard(account_id, release_deletion);
+            if let Err(error) = Self::purge_account(&account, true).await {
                 tracing::error!(
                     "[CLEANUP_ACCOUNT_ERROR] Account {}: cleanup failed, reverting deleting flag: {:#?}",
                     account_id,
@@ -1016,19 +1056,85 @@ impl Account {
     /// finished — a dual-control executor recording "the deletion executed"
     /// while the account is still fully present would be recording a falsehood.
     ///
-    /// `delete` is implemented in terms of this function so there is one
-    /// implementation of the cleanup and its failure handling, not two.
-    ///
     /// On failure the account is revived (`deleting = false`, `enabled = true`)
     /// so an operator can retry, and the error is returned to the caller rather
     /// than only logged.
     pub async fn delete_and_wait(account_id: u64) -> BichonResult<()> {
         let account = Self::get(account_id)?;
         Self::ensure_deletable(&account)?;
+        if !claim_deletion(account_id) {
+            return Err(raise_error!(
+                format!("Deletion of account {account_id} is already in progress"),
+                ErrorCode::TooManyRequest
+            ));
+        }
+        let _slot = scopeguard::guard(account_id, release_deletion);
+        Self::purge_account(&account, true).await
+    }
+
+    /// Finish deletions that a previous process left behind.
+    ///
+    /// A successful purge removes the account record last, so a record that
+    /// still exists with `deleting = true` means the cleanup was interrupted.
+    /// The entrance checks still run: a legal hold, retention lock or journal
+    /// rule added after the deletion started must win, so such an account is
+    /// left flagged and logged instead of being purged (Pro/Enterprise gate
+    /// these; the community checks are effectively no-ops unless a retention
+    /// lock was configured). On failure the flag is kept so the next start (or
+    /// a manual DELETE) retries; reviving a half-purged account would make it
+    /// reappear as active with no mailboxes.
+    pub async fn resume_pending_deletions() -> BichonResult<()> {
+        let pending: Vec<AccountModel> = Self::list_all()?
+            .into_iter()
+            .filter(|account| account.deleting)
+            .collect();
+        if pending.is_empty() {
+            return Ok(());
+        }
+        info!(
+            "Resuming {} interrupted account deletion(s) from the previous run",
+            pending.len()
+        );
+        for account in pending {
+            if let Err(error) = Self::ensure_deletable(&account) {
+                warn!(
+                    "Account {}: not resuming interrupted deletion, it is no longer deletable: {:#?}",
+                    account.id,
+                    error
+                );
+                continue;
+            }
+            if !claim_deletion(account.id) {
+                continue;
+            }
+            let _slot = scopeguard::guard(account.id, release_deletion);
+            match Self::purge_account(&account, false).await {
+                Ok(()) => info!(
+                    "Resumed cleanup completed for account: {}",
+                    account.id
+                ),
+                Err(error) => tracing::error!(
+                    "[CLEANUP_ACCOUNT_ERROR] Account {}: resuming cleanup failed, keeping deleting flag: {:#?}",
+                    account.id,
+                    error
+                ),
+            }
+        }
+        Ok(())
+    }
+
+    /// The actual purge. The caller owns the in-flight slot.
+    ///
+    /// `revive_on_error` is true for user-triggered deletions (revert the flag
+    /// so the UI offers a retry) and false for the startup resume (keep the
+    /// flag so the purge is retried instead of reviving a half-deleted
+    /// account as if it were healthy).
+    async fn purge_account(account: &AccountModel, revive_on_error: bool) -> BichonResult<()> {
+        let account_id = account.id;
 
         // Immediately stop scheduling to prevent new downloads
         if matches!(account.account_type, AccountType::IMAP) {
-            SYNC_TASKS.stop(account.id).await?;
+            SYNC_TASKS.stop(account_id).await?;
         }
 
         // Mark as deleting and disabled so frontend shows status and download tasks skip it
@@ -1042,19 +1148,27 @@ impl Account {
                 Ok(updated)
             },
         )?;
+        // Make the resumable marker durable before touching anything else.
+        // The runtime DB batches WAL fsyncs (up to 100 writes), so a crash in
+        // the purge could otherwise lose the flag and leave an enabled-looking
+        // account whose mailboxes are already gone — with no marker, the
+        // startup resume has nothing to find.
+        DB_MANAGER.flush();
 
-        if let Err(error) = Self::cleanup_account_resources_sequential(&account).await {
-            // Revert deleting flag so the user can retry (only if account record still exists)
-            let _ = update_impl(
-                DB_MANAGER.db(),
-                &account_id.to_string(),
-                move |current: Account| {
-                    let mut updated = current.clone();
-                    updated.deleting = false;
-                    updated.enabled = true;
-                    Ok(updated)
-                },
-            );
+        if let Err(error) = Self::cleanup_account_resources_sequential(account).await {
+            if revive_on_error {
+                // Revert deleting flag so the user can retry (only if account record still exists)
+                let _ = update_impl(
+                    DB_MANAGER.db(),
+                    &account_id.to_string(),
+                    move |current: Account| {
+                        let mut updated = current.clone();
+                        updated.deleting = false;
+                        updated.enabled = true;
+                        Ok(updated)
+                    },
+                );
+            }
             return Err(error);
         }
 
@@ -1066,22 +1180,30 @@ impl Account {
     }
 
     async fn cleanup_account_resources_sequential(account: &AccountModel) -> BichonResult<()> {
-        // Sync task already stopped in delete() before spawning this background task
+        // One log line per step: a purge that stops making progress must be
+        // identifiable from the log alone (a stuck step otherwise looks like an
+        // idle process with nothing to report).
+        let account_id = account.id;
+        info!("Account {}: deletion step 1/6 - download state", account_id);
+        // Sync task already stopped before this function is called
         if matches!(account.account_type, AccountType::IMAP) {
-            DownloadState::delete(account.id)?;
+            DownloadState::delete(account_id)?;
         }
-        OAuth2AccessToken::try_delete(account.id)?;
-        UserModel::cleanup_account(account.id)?;
-        crate::archive::imap::tombstones::remove_account(account.id).await?;
-        MailBox::clean(account.id)?;
+        info!("Account {}: deletion step 2/6 - OAuth2 tokens", account_id);
+        OAuth2AccessToken::try_delete(account_id)?;
+        info!("Account {}: deletion step 3/6 - user grants", account_id);
+        UserModel::cleanup_account(account_id)?;
+        info!("Account {}: deletion step 4/6 - tombstones", account_id);
+        crate::archive::imap::tombstones::remove_account(account_id).await?;
+        info!("Account {}: deletion step 5/6 - mailboxes and index", account_id);
+        MailBox::clean(account_id)?;
+        // Also removes the account's attachment documents.
         ENVELOPE_MANAGER
-            .delete_account_envelopes(account.id)
+            .delete_account_envelopes(account_id)
             .await?;
-        ATTACHMENT_MANAGER
-            .delete_account_attachments(account.id)
-            .await?;
+        info!("Account {}: deletion step 6/6 - account record", account_id);
         Self::delete_account(account)?;
-        info!("Sequential cleanup completed for account: {}", account.id);
+        info!("Sequential cleanup completed for account: {}", account_id);
         Ok(())
     }
 

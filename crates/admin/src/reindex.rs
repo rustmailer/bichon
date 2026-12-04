@@ -33,7 +33,7 @@
 //! is unreadable, an I/O error) still abort, and the partial `.rebuild` dirs are
 //! cleaned up; the live dirs are untouched until the final swap.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -41,7 +41,7 @@ use std::time::Duration;
 use bichon_blob::{Codec, Config, Engine, Error as BlobError};
 use bichon_core::{
     account::migration::AccountModel,
-    archive::imap::stable_uid::AccountUidAssigner,
+    archive::imap::{mailbox::MailBox, stable_uid::AccountUidAssigner},
     database::MemDbModel,
     envelope::extractor::{
         first_body_html, first_body_text, resolve_sender, ResolvedSender,
@@ -774,6 +774,7 @@ fn execute(
     // database handle is dropped here: the wrap-up reopens it to persist UID
     // counters, and only one handle may exist at a time.
     let account_headers = load_account_headers(root)?;
+    let live_mailboxes = load_mailbox_ids(root)?;
     let mut uids = AccountUidAssigner::new();
     let mut report = match run_phases(
         old_email.as_ref(),
@@ -782,6 +783,7 @@ fn execute(
         &new_attachment,
         blobs,
         &account_headers,
+        &live_mailboxes,
         args.skip_attachment_text,
         writer,
         &mut skip,
@@ -954,6 +956,26 @@ fn load_account_headers(root: &Path) -> BichonResult<HashMap<u64, Option<Vec<Str
         .collect())
 }
 
+/// Read the live mailbox ids before the rebuild starts.
+///
+/// A document whose mailbox or account no longer exists was left behind by an
+/// interrupted account deletion. Carrying it into the new index would keep the
+/// orphan alive and make search skip it on every query, so the rebuild drops it
+/// and reports it like any other skipped document.
+fn load_mailbox_ids(root: &Path) -> BichonResult<HashSet<u64>> {
+    let db = bichon_core::admin::meta::open_database(root.join("memdb"))?;
+    let mailboxes: Vec<MailBox> = db
+        .collection(MailBox::collection())
+        .list_all()
+        .map_err(|e| {
+            raise_error!(
+                format!("cannot read mailboxes from memdb: {e:#?}"),
+                ErrorCode::InternalError
+            )
+        })?;
+    Ok(mailboxes.into_iter().map(|mailbox| mailbox.id).collect())
+}
+
 /// Run both rebuild phases and accumulate the report.
 fn run_phases(
     old_email: Option<&OldIndex>,
@@ -962,6 +984,7 @@ fn run_phases(
     attach_target: &Path,
     blobs: &Engine,
     account_headers: &HashMap<u64, Option<Vec<String>>>,
+    live_mailboxes: &HashSet<u64>,
     skip_text: bool,
     writer_budget: WriterBudget,
     skip: &mut SkipReport,
@@ -986,6 +1009,7 @@ fn run_phases(
             email_target,
             blobs,
             account_headers,
+            live_mailboxes,
             writer_budget,
             &pb,
             skip,
@@ -1021,6 +1045,7 @@ fn run_phases(
             attach_target,
             blobs,
             account_headers,
+            live_mailboxes,
             skip_text,
             writer_budget,
             &pb,
@@ -1282,6 +1307,7 @@ fn rebuild_email(
     rebuild_dir: &Path,
     blobs: &Engine,
     account_headers: &HashMap<u64, Option<Vec<String>>>,
+    live_mailboxes: &HashSet<u64>,
     writer_budget: WriterBudget,
     pb: &ProgressBar,
     skip: &mut SkipReport,
@@ -1373,6 +1399,27 @@ fn rebuild_email(
                     continue;
                 }
             };
+
+            // An orphaned document (account or mailbox already purged) must not
+            // be carried into the new index: search would have to skip it on
+            // every query, and the metadata it points at can never come back.
+            if !account_headers.contains_key(&envelope.account_id)
+                || !live_mailboxes.contains(&envelope.mailbox_id)
+            {
+                skip.record(skip_record(
+                    "orphaned_document",
+                    "email",
+                    &seg_id,
+                    doc_id,
+                    Some(format!(
+                        "account {} / mailbox {} no longer exists",
+                        envelope.account_id, envelope.mailbox_id
+                    )),
+                    Some(doc_fields_json(&doc, old_schema)),
+                ));
+                stats.skipped += 1;
+                continue;
+            }
 
             // Write-once: a document that already carries a stable UID keeps it
             // (the UID is what clients have seen); one that does not gets a
@@ -1489,6 +1536,7 @@ fn rebuild_attachments(
     rebuild_dir: &Path,
     blobs: &Engine,
     account_headers: &HashMap<u64, Option<Vec<String>>>,
+    live_mailboxes: &HashSet<u64>,
     skip_text: bool,
     writer_budget: WriterBudget,
     pb: &ProgressBar,
@@ -1576,6 +1624,26 @@ fn rebuild_attachments(
                     continue;
                 }
             };
+
+            // Drop attachment documents whose account or mailbox is gone (see
+            // the same check in `rebuild_email`).
+            if !account_headers.contains_key(&model.account_id)
+                || !live_mailboxes.contains(&model.mailbox_id)
+            {
+                skip.record(skip_record(
+                    "orphaned_document",
+                    "attachment",
+                    &seg_id,
+                    doc_id,
+                    Some(format!(
+                        "account {} / mailbox {} no longer exists",
+                        model.account_id, model.mailbox_id
+                    )),
+                    Some(doc_fields_json(&doc, old_schema)),
+                ));
+                stats.skipped += 1;
+                continue;
+            }
 
             // Keep the attachment's sender in step with its parent envelope:
             // re-derive it from the parent's raw message and current rules.
@@ -2667,6 +2735,26 @@ mod tests {
         std::fs::create_dir_all(&dirs.attachment_dir).unwrap();
         std::fs::create_dir_all(&dirs.blobs_dir).unwrap();
 
+        // Metadata for the documents below: the rebuild now drops documents
+        // whose account or mailbox no longer exists, so the fixture must
+        // describe a live account and mailbox as well as the old index.
+        {
+            let db = bichon_core::admin::meta::open_database(root.join("memdb")).unwrap();
+            let account = AccountModel {
+                id: 1,
+                email: "alice@example.com".to_string(),
+                ..Default::default()
+            };
+            bichon_core::database::insert_impl(&db, account).unwrap();
+            let mailbox = MailBox {
+                id: 10,
+                account_id: 1,
+                name: "INBOX".to_string(),
+                ..Default::default()
+            };
+            bichon_core::database::insert_impl(&db, mailbox).unwrap();
+        }
+
         let body_eml = b"From: alice@example.com\r\n\
                          To: bob@example.com\r\n\
                          Subject: Rechnung\r\n\
@@ -3019,6 +3107,59 @@ mod tests {
         assert_eq!(
             check_index_format(&dirs.envelope_dir),
             IndexFormatStatus::Current
+        );
+    }
+
+    /// A document whose mailbox was purged by an interrupted account deletion
+    /// must be dropped, not carried into the new index: otherwise every search
+    /// would have to skip it again.
+    #[test]
+    fn reindex_drops_orphaned_documents() {
+        let (root, dirs) = build_fixture("orphan");
+        {
+            let index = Index::open_in_dir(&dirs.envelope_dir).unwrap();
+            index.tokenizers().register("euro", EuroTokenizer::new());
+            index.tokenizers().register("tri", tri_analyzer());
+            let mut w = index.writer_with_num_threads(1, 15_000_000).unwrap();
+            let s = index.schema();
+            let f = |n: &str| s.get_field(n).unwrap();
+            let mut d = TantivyDocument::new();
+            d.add_text(f("id"), "env-orphan");
+            d.add_text(f("message_id"), "<orphan@x>");
+            d.add_u64(f("account_id"), 1);
+            d.add_u64(f("mailbox_id"), 99); // not in the metadata store
+            d.add_u64(f("uid"), 9);
+            d.add_text(f("subject"), "Orphan");
+            d.add_text(f("content_hash"), hex32(0xdd));
+            d.add_text(f("from"), "alice@example.com");
+            d.add_i64(f("date"), 1_700_000_002_000);
+            d.add_i64(f("internal_date"), 1_700_000_002_000);
+            d.add_i64(f("ingest_at"), 1_700_000_002_000);
+            d.add_u64(f("size"), 10);
+            d.add_text(f("thread_id"), "t-orphan");
+            d.add_u64(f("attachment_count"), 0);
+            d.add_u64(f("regular_attachment_count"), 0);
+            d.add_u64(f("shard_id"), 0);
+            w.add_document(d).unwrap();
+            w.commit().unwrap();
+        }
+
+        let args = ReindexArgs::default();
+        assert_eq!(execute(&root, &dirs, &args, false).unwrap(), 0);
+
+        let index = open_registered(&dirs.envelope_dir);
+        let reader = index.reader().unwrap();
+        reader.reload().unwrap();
+        assert_eq!(
+            reader.searcher().num_docs(),
+            3,
+            "the orphaned document must not be carried over"
+        );
+
+        let report = std::fs::read_to_string(root.join(DEFAULT_REPORT_FILE)).unwrap();
+        assert!(
+            report.contains("\"orphaned_document\""),
+            "the skip must be reported: {report}"
         );
     }
 

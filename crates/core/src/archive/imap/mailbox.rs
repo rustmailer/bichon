@@ -110,13 +110,19 @@ impl MailBox {
     }
 
     pub fn get(id: u64) -> BichonResult<MailBox> {
-        let result = find_impl::<MailBox>(DB_MANAGER.db(), &id.to_string())?;
-        Ok(result.ok_or_else(|| {
+        Self::find(id)?.ok_or_else(|| {
             raise_error!(
                 format!("mailbox {} not found", id),
                 ErrorCode::InternalError
             )
-        })?)
+        })
+    }
+
+    /// Non-erroring lookup for callers that must tolerate a missing mailbox
+    /// (e.g. a search hitting a document orphaned by an interrupted account
+    /// deletion).
+    pub fn find(id: u64) -> BichonResult<Option<MailBox>> {
+        find_impl::<MailBox>(DB_MANAGER.db(), &id.to_string())
     }
 
     pub fn delete(id: u64) -> BichonResult<()> {

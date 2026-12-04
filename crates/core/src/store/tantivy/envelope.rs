@@ -1721,21 +1721,30 @@ impl IndexManager {
         let (eml_content_hashes, attachments_content_hashes, leafs) =
             self.collect_content_hashes(query)?;
 
-        let query = self.account_query(account_id);
-
-        let mut writer = self.index_writer.lock().await;
-        writer
-            .delete_query(query)
-            .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
-        writer
-            .commit()
-            .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        // Delete this index's documents and release the writer before touching
+        // the attachment index. Its manager has its own writer lock; taking it
+        // while this one is still held nests two index locks across an `.await`
+        // — a second purge then waits on this one instead of making progress.
+        {
+            let query = self.account_query(account_id);
+            let mut writer = self.index_writer.lock().await;
+            writer
+                .delete_query(query)
+                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+            writer
+                .commit()
+                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        }
 
         ATTACHMENT_MANAGER
             .delete_account_attachments(account_id)
             .await?;
 
         if !eml_content_hashes.is_empty() || !attachments_content_hashes.is_empty() {
+            // Re-acquire rather than holding both locks. `cleanup_unused_content`
+            // commits and reloads before counting references, so a write that
+            // landed in the gap is still visible to the reference check.
+            let mut writer = self.index_writer.lock().await;
             self.cleanup_unused_content(
                 &mut writer,
                 eml_content_hashes,
@@ -2856,13 +2865,24 @@ impl IndexManager {
         }
 
         let mut result = Vec::new();
+        let mut orphaned = 0usize;
 
         for doc_address in mailbox_docs {
             let doc: TantivyDocument = searcher
                 .doc(doc_address)
                 .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
-            let envelope = EnvelopeWithAttachments::from_tantivy_doc(&doc)?.envelope;
-            result.push(envelope);
+            match EnvelopeWithAttachments::from_tantivy_doc_opt(&doc)? {
+                Some(document) => result.push(document.envelope),
+                // A document left behind by an interrupted account deletion
+                // must not fail the whole search; skip it and keep the page.
+                None => orphaned += 1,
+            }
+        }
+        if orphaned > 0 {
+            warn!(
+                "search: skipped {} envelope document(s) whose account or mailbox no longer exists",
+                orphaned
+            );
         }
         Ok(DataPage {
             current_page: Some(page),
@@ -2973,13 +2993,22 @@ impl IndexManager {
             )
             .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
         let mut result = Vec::new();
+        let mut orphaned = 0usize;
 
         for (_, doc_address) in thread_docs {
             let doc: TantivyDocument = searcher
                 .doc(doc_address)
                 .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
-            let envelope = EnvelopeWithAttachments::from_tantivy_doc(&doc)?.envelope;
-            result.push(envelope);
+            match EnvelopeWithAttachments::from_tantivy_doc_opt(&doc)? {
+                Some(document) => result.push(document.envelope),
+                None => orphaned += 1,
+            }
+        }
+        if orphaned > 0 {
+            warn!(
+                "thread view: skipped {} envelope document(s) whose account or mailbox no longer exists",
+                orphaned
+            );
         }
         Ok(DataPage {
             current_page: Some(page),

@@ -76,7 +76,7 @@ use tokio::{
     sync::{mpsc, oneshot, Mutex},
     task::{self, JoinHandle},
 };
-use tracing::info;
+use tracing::{info, warn};
 
 pub static ATTACHMENT_MANAGER: LazyLock<IndexManager> = LazyLock::new(IndexManager::new);
 
@@ -1247,13 +1247,24 @@ impl IndexManager {
         }
 
         let mut result = Vec::new();
+        let mut orphaned = 0usize;
 
         for doc_address in attachment_docs {
             let doc: TantivyDocument = searcher
                 .doc(doc_address)
                 .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
-            let envelope = AttachmentModel::from_tantivy_doc(&doc)?;
-            result.push(envelope);
+            match AttachmentModel::from_tantivy_doc_opt(&doc)? {
+                Some(attachment) => result.push(attachment),
+                // See EnvelopeWithAttachments::from_tantivy_doc_opt: an orphaned
+                // document skips the page row instead of failing the search.
+                None => orphaned += 1,
+            }
+        }
+        if orphaned > 0 {
+            warn!(
+                "attachment search: skipped {} document(s) whose account or mailbox no longer exists",
+                orphaned
+            );
         }
         Ok(DataPage {
             current_page: Some(page),

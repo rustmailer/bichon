@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+use crate::account::migration::AccountModel;
 use crate::common::periodic::TaskHandle;
 use crate::context::BichonTask;
 use crate::oauth2::{refresh::OAuth2RefreshTask, task::OAuth2CleanTask};
@@ -32,6 +33,17 @@ impl PeriodicTasks {
         tasks.push(OAuth2RefreshTask::start());
         tasks.push(DedupTask::start());
         tasks.push(crate::archive::imap::cleanup::scheduler::start_scheduler());
+        // One-shot, off the boot path: finish account deletions a previous
+        // process left behind. The account record is removed last, so a record
+        // still marked `deleting` means the purge was interrupted.
+        tokio::spawn(async {
+            if let Err(error) = AccountModel::resume_pending_deletions().await {
+                tracing::error!(
+                    "[CLEANUP_ACCOUNT_ERROR] failed to resume interrupted account deletions: {:#?}",
+                    error
+                );
+            }
+        });
         Self { tasks }
     }
 

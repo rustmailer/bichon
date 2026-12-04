@@ -229,7 +229,12 @@ impl EnvelopeWithAttachments {
         Ok(doc)
     }
 
-    pub fn from_tantivy_doc(doc: &TantivyDocument) -> BichonResult<Self> {
+    /// Decode a stored document, returning `None` when its account or mailbox
+    /// no longer exists. A document can outlive its metadata by a crash in the
+    /// middle of an account purge (the index is cleaned before the account
+    /// record is removed), so search must be able to skip it instead of
+    /// failing the whole page.
+    pub fn from_tantivy_doc_opt(doc: &TantivyDocument) -> BichonResult<Option<Self>> {
         let fields = SchemaTools::email_fields();
 
         let attachments_raw = extract_string_field(doc, fields.f_attachments, F_ATTACHMENTS).ok();
@@ -250,8 +255,12 @@ impl EnvelopeWithAttachments {
         let account_id = extract_u64_field(doc, fields.f_account_id, F_ACCOUNT_ID)?;
         let mailbox_id = extract_u64_field(doc, fields.f_mailbox_id, F_MAILBOX_ID)?;
 
-        let account = AccountModel::get(account_id)?;
-        let mailbox = MailBox::get(mailbox_id)?;
+        let (Some(account), Some(mailbox)) = (
+            AccountModel::find(account_id)?,
+            MailBox::find(mailbox_id)?,
+        ) else {
+            return Ok(None);
+        };
         let envelope = Envelope {
             id: extract_string_field(doc, fields.f_id, F_ID)?,
             message_id: extract_string_field(doc, fields.f_message_id, F_MESSAGE_ID)?,
@@ -295,9 +304,21 @@ impl EnvelopeWithAttachments {
             ingest_at: extract_i64_field(doc, fields.f_ingest_at, F_INGEST_AT)?,
         };
 
-        Ok(EnvelopeWithAttachments {
+        Ok(Some(EnvelopeWithAttachments {
             envelope,
             attachments,
+        }))
+    }
+
+    /// Strict variant for callers that cannot tolerate a missing account or
+    /// mailbox (single-document lookups keyed by account id).
+    pub fn from_tantivy_doc(doc: &TantivyDocument) -> BichonResult<Self> {
+        Self::from_tantivy_doc_opt(doc)?.ok_or_else(|| {
+            raise_error!(
+                "indexed document references an account or mailbox that no longer exists"
+                    .to_string(),
+                ErrorCode::ResourceNotFound
+            )
         })
     }
 }
@@ -564,7 +585,9 @@ impl AttachmentModel {
         doc
     }
 
-    pub fn from_tantivy_doc(doc: &TantivyDocument) -> BichonResult<Self> {
+    /// Decode a stored attachment document, returning `None` when its account
+    /// or mailbox is gone (see [`EnvelopeWithAttachments::from_tantivy_doc_opt`]).
+    pub fn from_tantivy_doc_opt(doc: &TantivyDocument) -> BichonResult<Option<Self>> {
         let f = SchemaTools::attachment_fields();
 
         let tags: Vec<String> = doc
@@ -591,9 +614,13 @@ impl AttachmentModel {
 
         let account_id = extract_u64_field(doc, f.f_account_id, F_ACCOUNT_ID)?;
         let mailbox_id = extract_u64_field(doc, f.f_mailbox_id, F_MAILBOX_ID)?;
-        let account = AccountModel::get(account_id)?;
-        let mailbox = MailBox::get(mailbox_id)?;
-        Ok(Self {
+        let (Some(account), Some(mailbox)) = (
+            AccountModel::find(account_id)?,
+            MailBox::find(mailbox_id)?,
+        ) else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
             id: extract_string_field(doc, f.f_id, F_ID)?,
             envelope_id: extract_string_field(doc, f.f_envelope_id, F_ENVELOPE_ID)?,
             account_id,
@@ -625,6 +652,18 @@ impl AttachmentModel {
             } else {
                 Some(auto_tags)
             },
+        }))
+    }
+
+    /// Strict variant for callers that cannot tolerate a missing account or
+    /// mailbox (single-document lookups keyed by account id).
+    pub fn from_tantivy_doc(doc: &TantivyDocument) -> BichonResult<Self> {
+        Self::from_tantivy_doc_opt(doc)?.ok_or_else(|| {
+            raise_error!(
+                "indexed attachment references an account or mailbox that no longer exists"
+                    .to_string(),
+                ErrorCode::ResourceNotFound
+            )
         })
     }
 }
