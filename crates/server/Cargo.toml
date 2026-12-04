@@ -42,6 +42,11 @@ sha2 = "0.10"
 # feature set identical so the lock does not move.
 zip = { version = "8.6", default-features = false, features = ["deflate"] }
 
+# jemalloc returns freed memory to the OS; glibc malloc keeps it in per-thread
+# arenas, so RSS stayed at its import/sync peak (#459). Not available on MSVC.
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = { version = "0.6", features = ["background_threads"] }
+
 [dev-dependencies]
 poem = { version = "3.1.12", features = ["test"] }
 tempfile = "3"
