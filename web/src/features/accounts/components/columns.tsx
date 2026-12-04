@@ -125,7 +125,10 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader className="justify-center" column={column} title={t('accounts.enabled')} />
       ),
       cell: EnableAction,
-      meta: { className: 'max-w-[86px] text-center' },
+      // No width cap: the toggle is tiny, so this column is sized by its
+      // header. Capping it at 86px left no room for a title plus the sort
+      // caret ("Aktiviert" was ellipsized although the table had space).
+      meta: { className: 'text-center' },
       enableHiding: false,
     },
     {
