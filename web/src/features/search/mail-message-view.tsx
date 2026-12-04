@@ -93,6 +93,36 @@ const Multilines: React.FC<{ title: string; lines: string[] }> = ({ title, lines
   );
 };
 
+/**
+ * Icon action with a tooltip. The trigger is a span rather than the button:
+ * a disabled button emits no pointer events, so wrapping keeps the disabled
+ * state's "No permission" reason reachable on hover (and on focus).
+ */
+const ActionButton: React.FC<{
+  label: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ label, onClick, disabled, className, children }) => (
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <span className="inline-flex" tabIndex={disabled ? 0 : undefined}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClick}
+          disabled={disabled}
+          className={cn('h-6 w-6', className)}
+        >
+          {children}
+        </Button>
+      </span>
+    </TooltipTrigger>
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>
+);
+
 export const getFileConfig = (mimeType: string) => {
   const type = mimeType.toLowerCase();
   if (type.includes('pdf')) {
@@ -300,112 +330,76 @@ export function MailMessageView({
 
   const actionButtons = (
     <>
-      <Tooltip delayDuration={800}>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleDelete}
-            disabled={!canDelete}
-            className="h-6 w-6 hover:text-destructive"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {canDelete ? t('mail.delete') : noPermission}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip delayDuration={800}>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={downloadEmlFile}
-            disabled={!canDownload}
-            className="h-6 w-6"
-          >
-            <Download className="h-3.5 w-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {canDownload ? t('mail.download') : noPermission}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip delayDuration={800}>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setThreadOpen(true)}
-            disabled={!canThread}
-            className="h-6 w-6"
-          >
-            <MessageSquareMore className="h-3.5 w-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {canThread ? t('mail.viewThread') : noPermission}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip delayDuration={800}>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!canRestore}
-            onClick={() => {
-              setSelected(new Map())
-              setOpen('restore')
-            }}
-            className="h-6 w-6"
-          >
-            <Upload className="h-3.5 w-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {canRestore
+      <ActionButton
+        label={canDelete ? t('mail.delete') : noPermission}
+        onClick={handleDelete}
+        disabled={!canDelete}
+        className="hover:text-destructive"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </ActionButton>
+      <ActionButton
+        label={canDownload ? t('mail.download') : noPermission}
+        onClick={downloadEmlFile}
+        disabled={!canDownload}
+      >
+        <Download className="h-3.5 w-3.5" />
+      </ActionButton>
+      <ActionButton
+        label={canThread ? t('mail.viewThread') : noPermission}
+        onClick={() => setThreadOpen(true)}
+        disabled={!canThread}
+      >
+        <MessageSquareMore className="h-3.5 w-3.5" />
+      </ActionButton>
+      <ActionButton
+        label={
+          canRestore
             ? t('restore_message.restore_to_imap', 'Restore Mail')
-            : noPermission}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip delayDuration={800}>
+            : noPermission
+        }
+        onClick={() => {
+          setSelected(new Map())
+          setOpen('restore')
+        }}
+        disabled={!canRestore}
+      >
+        <Upload className="h-3.5 w-3.5" />
+      </ActionButton>
+      <ActionButton
+        label={
+          canRepair
+            ? t('repair_message.repairAction', 'Repair message')
+            : noPermission
+        }
+        onClick={() => {
+          setSelected(new Map())
+          setOpen('repair')
+        }}
+        disabled={!canRepair}
+      >
+        <Wrench className="h-3.5 w-3.5" />
+      </ActionButton>
+      <Tooltip>
         <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!canRepair}
-            onClick={() => {
-              setSelected(new Map())
-              setOpen('repair')
-            }}
-            className="h-6 w-6"
-          >
-            <Wrench className="h-3.5 w-3.5" />
+          <Button asChild variant="ghost" size="icon" className="h-6 w-6">
+            <Link
+              to="/search"
+              search={{
+                q: JSON.stringify({ id: envelope.id }),
+                page: 1,
+                pageSize: 30,
+                sortOrder: 'desc',
+              }}
+              // Close the reader drawer (if any) before showing the search page.
+              onClick={() => setOpen(null)}
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>
-          {canRepair
-            ? t('repair_message.repairAction', 'Repair message')
-            : noPermission}
-        </TooltipContent>
+        <TooltipContent>{t('mail.openInSearch', 'Open in search')}</TooltipContent>
       </Tooltip>
-      <Button asChild variant="ghost" size="icon" className="h-6 w-6">
-        <Link
-          to="/search"
-          search={{
-            q: JSON.stringify({ id: envelope.id }),
-            page: 1,
-            pageSize: 30,
-            sortOrder: 'desc',
-          }}
-          title={t('mail.openInSearch', 'Open in search')}
-          // Close the reader drawer (if any) before showing the search page.
-          onClick={() => setOpen(null)}
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
-      </Button>
     </>
   )
 
@@ -450,24 +444,28 @@ export function MailMessageView({
 
             <div className="flex shrink-0 items-center gap-0.5">
               {showActions && actionButtons}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6"
-                onClick={() => setDetailsOpen((open) => !open)}
-                title={
-                  detailsOpen
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={() => setDetailsOpen((open) => !open)}
+                  >
+                    <ChevronDown
+                      className={cn(
+                        'h-4 w-4 transition-transform',
+                        detailsOpen && 'rotate-180'
+                      )}
+                    />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {detailsOpen
                     ? t('mail.hideDetails', 'Hide details')
-                    : t('mail.showDetails', 'Show details')
-                }
-              >
-                <ChevronDown
-                  className={cn(
-                    'h-4 w-4 transition-transform',
-                    detailsOpen && 'rotate-180'
-                  )}
-                />
-              </Button>
+                    : t('mail.showDetails', 'Show details')}
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
 
@@ -482,7 +480,7 @@ export function MailMessageView({
               <div className="flex min-w-0 items-center space-x-2">
                 <span className="font-medium text-gray-400">{t('mail.id')}:</span>
                 <span className="min-w-0 truncate">{envelope.id}</span>
-                <Tooltip delayDuration={800}>
+                <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
