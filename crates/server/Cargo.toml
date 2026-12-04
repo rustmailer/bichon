@@ -12,7 +12,6 @@ embed-web = ["dep:rust-embed"]
 bichon-core = { path = "../core", features = ["web-api"] }
 bichon-smtp = { path = "../smtp" }
 poem = { version = "3.1.12", features = ["embed", "compression", "rustls"] }
-mimalloc.workspace = true
 poem-derive = "3.1.12"
 poem-openapi = { version = "5.1.16", features = [
     "openapi-explorer",
@@ -42,6 +41,15 @@ sha2 = "0.10"
 # Lockfile already carries zip 8.6.0 (via mail-auth); deflate-only keeps the
 # feature set identical so the lock does not move.
 zip = { version = "8.6", default-features = false, features = ["deflate"] }
+
+# jemalloc returns freed memory to the OS; glibc malloc and mimalloc keep RSS
+# near its import/sync peak (#459). jemalloc does not build on MSVC, so Windows
+# keeps mimalloc.
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = { version = "0.6", features = ["background_threads"] }
+
+[target.'cfg(target_env = "msvc")'.dependencies]
+mimalloc.workspace = true
 
 [dev-dependencies]
 poem = { version = "3.1.12", features = ["test"] }
