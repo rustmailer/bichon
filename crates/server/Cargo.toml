@@ -12,6 +12,7 @@ embed-web = ["dep:rust-embed"]
 bichon-core = { path = "../core", features = ["web-api"] }
 bichon-smtp = { path = "../smtp" }
 poem = { version = "3.1.12", features = ["embed", "compression", "rustls"] }
+mimalloc.workspace = true
 poem-derive = "3.1.12"
 poem-openapi = { version = "5.1.16", features = [
     "openapi-explorer",
