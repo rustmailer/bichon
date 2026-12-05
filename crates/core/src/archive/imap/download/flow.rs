@@ -2101,10 +2101,12 @@ mod tests {
         use tokio::net::TcpStream;
         use tokio_rustls::TlsConnector;
 
-        // Ensure a rustls crypto provider is installed (ring).
+        // Ensure the production crypto provider is installed (aws-lc-rs).
         // May already be installed by production code; ignore duplicate.
-        rustls::crypto::CryptoProvider::install_default(rustls::crypto::ring::default_provider())
-            .ok();
+        rustls::crypto::CryptoProvider::install_default(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        )
+        .ok();
 
         let tcp = TcpStream::connect((host, port))
             .await

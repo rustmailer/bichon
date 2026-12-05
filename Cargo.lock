@@ -432,6 +432,7 @@ dependencies = [
  "prometheus",
  "quick-xml 0.41.0",
  "rand 0.10.3",
+ "rcgen",
  "regex",
  "reqwest 0.12.28",
  "ring",
