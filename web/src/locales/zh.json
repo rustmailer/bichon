@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "已加载 {{value}} 张证书",
       "desc": "普通运行参数保存在数据库中，优先于启动配置；敏感字段由显式启动值锁定并显示为只读。监听器相关改动需重启生效。",
+      "imapCaFileHelp": "为出站 IMAP TLS 额外信任的 CA 证书路径：一个 PEM 文件，或存放 PEM 文件的目录，叠加在内置根证书之上；留空表示不使用。",
+      "imapUseSystemCaHelp": "出站 IMAP TLS 同时信任操作系统证书库，适用于在系统层安装的企业根证书。",
       "invalid": "有数值超出允许范围，请检查标红的字段。",
       "lockedByStartup": "由启动配置控制。请修改环境变量或命令行参数并重启。",
       "resetDone": "已清除运行时覆盖值",

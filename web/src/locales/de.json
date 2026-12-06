@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} Zertifikate geladen",
       "desc": "Normale Laufzeiteinstellungen werden in der Datenbank gespeichert und haben Vorrang vor der Startkonfiguration; sicherheitsrelevante Felder werden durch einen expliziten Startwert fixiert und schreibgeschützt angezeigt. Änderungen an Listenern wirken nach einem Neustart.",
+      "imapCaFileHelp": "Absoluter Pfad zu einem PEM-Bundle oder einem Verzeichnis mit PEM-Dateien zusätzlicher CA-Zertifikate für ausgehendes IMAP-TLS. Wird zu den eingebauten Stammzertifikaten hinzugefügt; leer lassen zum Deaktivieren.",
+      "imapUseSystemCaHelp": "Vertraut für ausgehendes IMAP-TLS zusätzlich dem Zertifikatsspeicher des Betriebssystems. Nützlich für Stammzertifikate, die auf OS-Ebene installiert sind.",
       "invalid": "Einige Werte liegen außerhalb des zulässigen Bereichs. Prüfen Sie die markierten Felder.",
       "lockedByStartup": "Wird durch die Startkonfiguration gesteuert. Ändern Sie die Umgebungsvariable oder das CLI-Flag und starten Sie neu.",
       "resetDone": "Laufzeit-Überschreibungen gelöscht",

@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "Załadowano certyfikaty: {{value}}",
       "desc": "Wartości uruchomieniowe są przechowywane w bazie i mają pierwszeństwo przed konfiguracją startową; pola krytyczne są blokowane jawną wartością startową i wyświetlane tylko do odczytu. Zmiany listenerów działają po restarcie.",
+      "imapCaFileHelp": "Bezwzględna ścieżka do pakietu PEM lub katalogu z plikami PEM z dodatkowymi urzędami CA zaufanymi dla wychodzącego IMAP TLS. Dodawana do wbudowanych korzeni; pozostaw puste, aby wyłączyć.",
+      "imapUseSystemCaHelp": "Ufaj także magazynowi certyfikatów systemu operacyjnego dla wychodzącego IMAP TLS. Przydatne dla korzeni enterprise zainstalowanych na poziomie systemu.",
       "invalid": "Niektóre wartości są poza dozwolonym zakresem. Sprawdź wyróżnione pola.",
       "lockedByStartup": "Sterowane przez konfigurację startową. Zmień zmienną środowiskową lub opcję CLI i uruchom ponownie.",
       "resetDone": "Wyczyszczono nadpisania czasu działania",

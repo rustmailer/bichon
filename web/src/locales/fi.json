@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} varmennetta ladattu",
       "desc": "Ajonaikaiset arvot tallennetaan tietokantaan ja ohittavat käynnistysasetukset; arkaluontoiset kentät lukitaan eksplisiittisellä käynnistysarvolla ja näytetään vain luku -tilassa. Kuuntelijoiden muutokset tulevat voimaan uudelleenkäynnistyksen jälkeen.",
+      "imapCaFileHelp": "Absoluuttinen polku PEM-tiedostoon tai hakemistoon, jossa on PEM-tiedostoja, jotka sisältävät lähtevässä IMAP TLS:ssä luotettavat lisä-CA-varmenteet. Lisätään sisäänrakennettuihin juurivarmenteisiin; jätä tyhjäksi poistaaksesi käytöstä.",
+      "imapUseSystemCaHelp": "Luota lähtevässä IMAP TLS:ssä myös käyttöjärjestelmän varmennevarastoon. Hyödyllinen käyttöjärjestelmätasolla asennetuille yrityksen juurivarmenteille.",
       "invalid": "Jotkin arvot ovat sallitun alueen ulkopuolella. Tarkista merkityt kentät.",
       "lockedByStartup": "Käynnistysasetusten hallinnassa. Muuta ympäristömuuttujaa tai CLI-valitsinta ja käynnistä uudelleen.",
       "resetDone": "Ajonaikaiset ohitukset tyhjennetty",

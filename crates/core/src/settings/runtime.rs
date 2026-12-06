@@ -63,6 +63,14 @@ pub struct Overrides {
     /// Reverse proxies whose forwarding headers may be trusted. Only used when
     /// `BICHON_TRUSTED_PROXIES` was not provided at startup.
     pub trusted_proxies: Option<Vec<String>>,
+    /// Absolute path to a PEM bundle or a directory of PEM files, adding trust
+    /// anchors for outbound IMAP TLS. `Some("")` means "explicitly cleared";
+    /// `None` means "no override". The alias keeps documents written while
+    /// this setting was briefly called `imap_ca_file`.
+    #[serde(alias = "imap_ca_file")]
+    pub imap_ca_path: Option<String>,
+    /// Additionally trust the platform certificate store for outbound IMAP TLS.
+    pub imap_use_system_ca: Option<bool>,
 }
 
 static CACHE: LazyLock<RwLock<Option<Overrides>>> = LazyLock::new(|| RwLock::new(None));
@@ -235,6 +243,22 @@ pub fn imap_timeout_seconds() -> u64 {
         .unwrap_or(SETTINGS.bichon_imap_timeout_seconds)
 }
 
+/// Extra CA bundle or directory for outbound IMAP TLS. Read per connection; an
+/// empty value is treated as "not configured" so the WebUI can clear the field
+/// by saving an empty string.
+pub fn imap_ca_path() -> Option<String> {
+    load()
+        .imap_ca_path
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+/// Whether outbound IMAP TLS also trusts the platform certificate store.
+/// Read per connection.
+pub fn imap_use_system_ca() -> bool {
+    load().imap_use_system_ca.unwrap_or(false)
+}
+
 /// Maximum MBOX upload size accepted by the WebUI, in MiB. Read per request.
 pub fn web_mbox_upload_limit_mb() -> u64 {
     load()
@@ -305,6 +329,8 @@ mod tests {
             web_pst_upload_limit_mb: Some(4096),
             sanitize_email_html: None,
             trusted_proxies: None,
+            imap_ca_path: None,
+            imap_use_system_ca: None,
         })
         .unwrap();
 
@@ -363,6 +389,47 @@ mod tests {
         assert_eq!(resolve(true, 168, Some(12)), 168);
         assert_eq!(resolve(false, 168, Some(12)), 12);
         assert_eq!(resolve(false, 168, None), 168);
+    }
+
+    #[test]
+    fn legacy_imap_ca_file_key_still_loads() {
+        let overrides: Overrides =
+            serde_json::from_str(r#"{"imap_ca_file":"/etc/bichon/ca.pem"}"#).unwrap();
+        assert_eq!(
+            overrides.imap_ca_path.as_deref(),
+            Some("/etc/bichon/ca.pem")
+        );
+    }
+
+    #[tokio::test]
+    async fn imap_trust_overrides_roundtrip_and_empty_clears() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        init_test_env();
+        cleanup();
+
+        assert_eq!(imap_ca_path(), None);
+        assert!(!imap_use_system_ca());
+
+        store(&Overrides {
+            imap_ca_path: Some("  /etc/bichon/corp-ca.pem  ".into()),
+            imap_use_system_ca: Some(true),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(imap_ca_path().as_deref(), Some("/etc/bichon/corp-ca.pem"));
+        assert!(imap_use_system_ca());
+
+        // The WebUI clears the path by saving an empty string.
+        store(&Overrides {
+            imap_ca_path: Some(String::new()),
+            imap_use_system_ca: Some(false),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(imap_ca_path(), None);
+        assert!(!imap_use_system_ca());
+
+        cleanup();
     }
 
     #[tokio::test]

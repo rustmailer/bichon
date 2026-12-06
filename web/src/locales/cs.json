@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "Načteno certifikátů: {{value}}",
       "desc": "Běžné hodnoty se ukládají do databáze a mají přednost před startovní konfigurací; citlivá pole jsou uzamčena explicitní startovní hodnotou a zobrazena jen pro čtení. Změny listenerů se projeví po restartu.",
+      "imapCaFileHelp": "Absolutní cesta k PEM svazku nebo adresáři s PEM soubory obsahujícími další důvěryhodné CA certifikáty pro odchozí IMAP TLS. Přidává se k vestavěným kořenovým certifikátům; ponechte prázdné pro vypnutí.",
+      "imapUseSystemCaHelp": "Pro odchozí IMAP TLS důvěřovat také úložišti certifikátů operačního systému. Užitečné pro podnikové kořenové certifikáty nainstalované na úrovni OS.",
       "invalid": "Některé hodnoty jsou mimo povolený rozsah. Zkontrolujte zvýrazněná pole.",
       "lockedByStartup": "Řídí se startovní konfigurací. Změňte proměnnou prostředí nebo parametr CLI a restartujte.",
       "resetDone": "Přepisy za běhu vymazány",

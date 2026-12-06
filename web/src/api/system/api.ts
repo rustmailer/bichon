@@ -228,11 +228,24 @@ export type RuntimeSettings = {
   /** Server-side allowlist cleaning of HTML email bodies before preview. */
   sanitize_email_html: boolean
   trusted_proxies: string[]
+  /** Absolute path to a PEM bundle or directory of extra CAs for IMAP TLS. */
+  imap_ca_path: string | null
+  /** Trust the platform certificate store for outbound IMAP TLS. */
+  imap_use_system_ca: boolean
+  /** Certificates read from the custom bundle; absent when it cannot be read. */
+  imap_ca_certificates?: number | null
+  /** Certificates read from the platform store; absent when it cannot be read. */
+  imap_system_ca_certificates?: number | null
   /** Fields pinned by an explicit BICHON_* startup value; read-only in the WebUI. */
   locked_by_startup: string[]
 }
 
-export type RuntimeSettingsUpdate = Omit<RuntimeSettings, 'locked_by_startup'>
+export type RuntimeSettingsUpdate = Omit<
+  RuntimeSettings,
+  | 'locked_by_startup'
+  | 'imap_ca_certificates'
+  | 'imap_system_ca_certificates'
+>
 
 export type RuntimeSettingsResult = {
   restart_required: boolean

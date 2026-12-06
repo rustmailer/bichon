@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certificates loaded",
       "desc": "Operational values are stored in the database and win over the startup configuration; sensitive fields are pinned by an explicit startup value and shown read-only. Listener changes apply after a restart.",
+      "imapCaFileHelp": "Absolute path to a PEM bundle or a directory of PEM files containing extra CAs trusted for outbound IMAP TLS. Added to the built-in roots; leave empty to disable.",
+      "imapUseSystemCaHelp": "Also trust the operating system's certificate store for outbound IMAP TLS. Useful for enterprise roots installed at the OS level.",
       "invalid": "Some values are out of range. Check the highlighted fields.",
       "lockedByStartup": "Controlled by the startup configuration. Change the environment variable or CLI flag and restart.",
       "resetDone": "Runtime overrides cleared",

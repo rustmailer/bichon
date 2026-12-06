@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certifikat lästes in",
       "desc": "Körvärden lagras i databasen och har företräde framför startkonfigurationen; känsliga fält låses av ett explicit startvärde och visas skrivskyddade. Ändringar av lyssnare gäller efter omstart.",
+      "imapCaFileHelp": "Absolut sökväg till ett PEM-paket eller en katalog med PEM-filer med extra betrodda CA-certifikat för utgående IMAP TLS. Läggs till de inbyggda rotcertifikaten; lämna tomt för att inaktivera.",
+      "imapUseSystemCaHelp": "Lita även på operativsystemets certifikatarkiv för utgående IMAP TLS. Användbart för företagsrotcertifikat som installerats på OS-nivå.",
       "invalid": "Vissa värden ligger utanför intervallet. Kontrollera de markerade fälten.",
       "lockedByStartup": "Styrs av startkonfigurationen. Ändra miljövariabeln eller CLI-flaggan och starta om.",
       "resetDone": "Körtidsöverskridanden rensade",

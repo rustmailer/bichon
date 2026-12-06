@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certificados carregados",
       "desc": "Valores de execução são armazenados no banco e prevalecem sobre a configuração de inicialização; campos sensíveis são fixados por um valor de inicialização explícito e exibidos como somente leitura. Alterações de listener entram em vigor após reiniciar.",
+      "imapCaFileHelp": "Caminho absoluto para um pacote PEM ou diretório de arquivos PEM com CAs adicionais confiáveis para IMAP TLS de saída. É adicionado às raízes integradas; deixe vazio para desativar.",
+      "imapUseSystemCaHelp": "Confie também no repositório de certificados do sistema operacional para IMAP TLS de saída. Útil para raízes corporativas instaladas no nível do sistema.",
       "invalid": "Alguns valores estão fora do intervalo. Verifique os campos destacados.",
       "lockedByStartup": "Controlado pela configuração de inicialização. Altere a variável de ambiente ou a opção de CLI e reinicie.",
       "resetDone": "Substituições de runtime removidas",

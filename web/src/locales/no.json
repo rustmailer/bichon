@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} sertifikater lastet inn",
       "desc": "Kjøretidsverdier lagres i databasen og har forrang for startkonfigurasjonen; sensitive felt låses av en eksplisitt startverdi og vises skrivebeskyttet. Endringer i lyttere gjelder etter omstart.",
+      "imapCaFileHelp": "Absolutt sti til en PEM-bunt eller en mappe med PEM-filer med ekstra betrodde CA-sertifikater for utgående IMAP TLS. Legges til de innebygde rotcertifikatene; la feltet stå tomt for å deaktivere.",
+      "imapUseSystemCaHelp": "Stol også på operativsystemets sertifikatlager for utgående IMAP TLS. Nyttig for bedriftsrotcertifikater installert på OS-nivå.",
       "invalid": "Noen verdier er utenfor det tillatte området. Sjekk de merkede feltene.",
       "lockedByStartup": "Styres av startkonfigurasjonen. Endre miljøvariabelen eller CLI-flagget, og start på nytt.",
       "resetDone": "Kjøretidsoverstyringer fjernet",

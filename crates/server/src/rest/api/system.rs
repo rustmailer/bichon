@@ -29,6 +29,7 @@ use bichon_core::settings::proxy::{Proxy, ProxyTestResult};
 use bichon_core::settings::{runtime, SystemConfigurations};
 use bichon_core::users::permissions::Permission;
 use bichon_core::utils::net::TrustedProxies;
+use bichon_core::utils::tls::probe_imap_trust;
 use bichon_core::version::{fetch_notifications, Notifications};
 use poem_openapi::param::Path;
 use poem_openapi::payload::{Json, PlainText};
@@ -49,6 +50,15 @@ pub struct RuntimeSettingsView {
     /// HTML email bodies are sanitised server-side before preview.
     pub sanitize_email_html: bool,
     pub trusted_proxies: Vec<String>,
+    /// Extra trust anchors for outbound IMAP TLS, as an absolute path to a
+    /// PEM bundle or a directory of PEM files. `None` means none is configured.
+    pub imap_ca_path: Option<String>,
+    /// Whether outbound IMAP TLS also trusts the platform certificate store.
+    pub imap_use_system_ca: bool,
+    /// Certificates loaded from the configured custom path, when readable.
+    pub imap_ca_certificates: Option<u32>,
+    /// Certificates loaded from the platform trust store, when enabled.
+    pub imap_system_ca_certificates: Option<u32>,
     /// Fields whose startup value was provided explicitly (CLI or environment)
     /// and therefore cannot be changed from the WebUI. The corresponding
     /// environment variable must be changed instead.
@@ -74,6 +84,10 @@ pub struct RuntimeSettingsUpdate {
     /// Omitted by older clients: keep the existing override instead of
     /// clearing it as a side effect of an unrelated settings save.
     pub trusted_proxies: Option<Vec<String>>,
+    /// `None` keeps the stored override; an empty string clears it.
+    pub imap_ca_path: Option<String>,
+    /// `None` keeps the stored override.
+    pub imap_use_system_ca: Option<bool>,
 }
 
 /// Runtime fields where an explicitly provided startup value wins over the
@@ -121,6 +135,9 @@ pub struct RuntimeSettingsResult {
 }
 
 fn runtime_settings_view() -> RuntimeSettingsView {
+    let imap_ca_path = runtime::imap_ca_path();
+    let imap_use_system_ca = runtime::imap_use_system_ca();
+    let probe = probe_imap_trust(imap_ca_path.as_deref(), imap_use_system_ca).ok();
     RuntimeSettingsView {
         smtp_enabled: runtime::smtp_enabled(),
         smtp_port: runtime::smtp_port(),
@@ -133,6 +150,10 @@ fn runtime_settings_view() -> RuntimeSettingsView {
         web_pst_upload_limit_mb: runtime::web_pst_upload_limit_mb(),
         sanitize_email_html: runtime::sanitize_email_html(),
         trusted_proxies: runtime::trusted_proxies(),
+        imap_ca_certificates: probe.and_then(|probe| probe.ca_path_certificates),
+        imap_system_ca_certificates: probe.and_then(|probe| probe.system_ca_certificates),
+        imap_ca_path,
+        imap_use_system_ca,
         locked_by_startup: locked_by_startup(),
     }
 }
@@ -170,6 +191,25 @@ fn would_lock_out_peer(
         return false;
     };
     !trusted.is_trusted(peer)
+}
+
+/// Merge the IMAP trust fields of an update with the stored values.
+/// `ca_file_update = None` keeps the stored path; `Some("")` clears it.
+fn effective_imap_trust(
+    ca_file_update: Option<&str>,
+    use_system_update: Option<bool>,
+    current_ca_file: Option<String>,
+    current_use_system_ca: bool,
+) -> (Option<String>, bool) {
+    let ca_file = match ca_file_update {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        }
+        None => current_ca_file,
+    };
+    let use_system = use_system_update.unwrap_or(current_use_system_ca);
+    (ca_file, use_system)
 }
 
 fn apply_runtime_settings(
@@ -218,6 +258,24 @@ fn apply_runtime_settings(
         TrustedProxies::parse(entries.iter().map(String::as_str)).map_err(|reason| {
             raise_error!(
                 format!("Invalid trusted proxy entry: {reason}"),
+                ErrorCode::InvalidParameter
+            )
+        })?;
+    }
+
+    // Validate only when one of the trust fields is actually part of this
+    // save: re-checking an unchanged path would make an unrelated settings
+    // save fail just because the file is temporarily unavailable.
+    let (imap_ca_path, imap_use_system_ca) = effective_imap_trust(
+        update.imap_ca_path.as_deref(),
+        update.imap_use_system_ca,
+        runtime::imap_ca_path(),
+        runtime::imap_use_system_ca(),
+    );
+    if update.imap_ca_path.is_some() || update.imap_use_system_ca.is_some() {
+        probe_imap_trust(imap_ca_path.as_deref(), imap_use_system_ca).map_err(|reason| {
+            raise_error!(
+                format!("IMAP TLS trust settings cannot be used: {reason}"),
                 ErrorCode::InvalidParameter
             )
         })?;
@@ -312,6 +370,10 @@ fn apply_runtime_settings(
                     .map(|entries| normalized_proxies(&entries)),
             }
         },
+        // Keep the merged effective value, including an explicit empty string
+        // when the path was cleared.
+        imap_ca_path: Some(imap_ca_path.unwrap_or_default()),
+        imap_use_system_ca: Some(imap_use_system_ca),
     })?;
 
     let settings = runtime_settings_view();
@@ -567,6 +629,25 @@ mod tests {
             Some(peer),
             &["10.0.0.0/8".to_string()],
         ));
+    }
+
+    #[test]
+    fn imap_trust_update_merges_and_clears() {
+        // Omitted fields keep the stored values.
+        assert_eq!(
+            effective_imap_trust(None, None, Some("/a.pem".into()), true),
+            (Some("/a.pem".to_string()), true)
+        );
+        // Supplied values win, and surrounding whitespace is trimmed.
+        assert_eq!(
+            effective_imap_trust(Some("  /b.pem  "), Some(false), Some("/a.pem".into()), true),
+            (Some("/b.pem".to_string()), false)
+        );
+        // An empty path is how the WebUI clears the custom bundle.
+        assert_eq!(
+            effective_imap_trust(Some("   "), None, Some("/a.pem".into()), true),
+            (None, true)
+        );
     }
 
     #[test]

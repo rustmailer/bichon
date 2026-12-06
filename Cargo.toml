@@ -99,6 +99,7 @@ console = "0.16.4"
 mail-send = "0.6"
 rcgen = "0.14"
 rustls-pemfile = "2.2.0"
+rustls-native-certs = "0.8"
 blake3 = "1.8"
 uuid = { version = "1.26", features = ["v4", "v7", "serde"] }
 fjall = { version = "3.1", features = ["lz4", "metrics", "bytes_1"] }

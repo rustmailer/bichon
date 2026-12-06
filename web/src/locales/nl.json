@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certificaten geladen",
       "desc": "Runtimewaarden worden in de database opgeslagen en gaan vóór de startconfiguratie; gevoelige velden worden vastgezet door een expliciete startwaarde en alleen-lezen getoond. Wijzigingen aan listeners gelden na een herstart.",
+      "imapCaFileHelp": "Absoluut pad naar een PEM-bundel of een map met PEM-bestanden met extra CA-certificaten voor uitgaand IMAP-TLS. Wordt toegevoegd aan de ingebouwde roots; leeg laten om uit te schakelen.",
+      "imapUseSystemCaHelp": "Vertrouw voor uitgaand IMAP-TLS ook de certificaatopslag van het besturingssysteem. Handig voor bedrijfsroots die op OS-niveau zijn geïnstalleerd.",
       "invalid": "Sommige waarden vallen buiten het toegestane bereik. Controleer de gemarkeerde velden.",
       "lockedByStartup": "Beheerd door de startconfiguratie. Wijzig de omgevingsvariabele of CLI-optie en herstart.",
       "resetDone": "Runtime-overschrijvingen gewist",

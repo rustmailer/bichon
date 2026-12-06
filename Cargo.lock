@@ -438,6 +438,8 @@ dependencies = [
  "ring",
  "roaring",
  "rustls",
+ "rustls-native-certs",
+ "rustls-pemfile",
  "rustls-pki-types",
  "scopeguard",
  "serde",

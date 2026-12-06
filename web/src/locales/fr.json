@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certificats chargés",
       "desc": "Les valeurs d'exécution sont stockées dans la base et priment sur la configuration de démarrage ; les champs sensibles sont figés par une valeur de démarrage explicite et affichés en lecture seule. Les changements de listener s'appliquent après redémarrage.",
+      "imapCaFileHelp": "Chemin absolu vers un bundle PEM ou un répertoire de fichiers PEM contenant des CA supplémentaires approuvées pour l'IMAP TLS sortant. Ajouté aux racines intégrées ; laisser vide pour désactiver.",
+      "imapUseSystemCaHelp": "Fait aussi confiance au magasin de certificats du système pour l'IMAP TLS sortant. Utile pour les racines d'entreprise installées au niveau de l'OS.",
       "invalid": "Certaines valeurs sont hors limites. Vérifiez les champs signalés.",
       "lockedByStartup": "Contrôlé par la configuration de démarrage. Modifiez la variable d'environnement ou l'option CLI, puis redémarrez.",
       "resetDone": "Surcharges d'exécution supprimées",

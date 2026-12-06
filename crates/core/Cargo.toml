@@ -54,6 +54,8 @@ tantivy = { version = "0.26.1", features = ["zstd-compression", "quickwit"] }
 webpki-roots.workspace = true
 rustls.workspace = true
 rustls-pki-types.workspace = true
+rustls-pemfile.workspace = true
+rustls-native-certs.workspace = true
 tokio-io-timeout.workspace = true
 governor.workspace = true
 lru.workspace = true

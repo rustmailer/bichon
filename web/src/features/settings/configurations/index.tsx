@@ -284,6 +284,8 @@ function RuntimeSettingsCard() {
       web_pst_upload_limit_mb: form.web_pst_upload_limit_mb,
       sanitize_email_html: form.sanitize_email_html,
       trusted_proxies: splitProxies(proxyText),
+      imap_ca_path: form.imap_ca_path ?? "",
+      imap_use_system_ca: form.imap_use_system_ca,
     }
     try {
       await applyResult(
@@ -520,6 +522,57 @@ function RuntimeSettingsCard() {
         <p className="mt-1 text-[11px] text-muted-foreground">
           {t("systemConfig.runtime.trustedProxiesHelp")}
         </p>
+      </div>
+      <div className="py-2.5 border-b border-border/40">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <span className="text-xs font-medium text-muted-foreground font-mono">
+              IMAP_CA_PATH
+            </span>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {t("systemConfig.runtime.imapCaFileHelp")}
+            </p>
+          </div>
+          {form.imap_ca_certificates != null && (
+            <span className="shrink-0 pt-0.5 text-[11px] text-muted-foreground">
+              {t("systemConfig.runtime.caCertificatesLoaded", {
+                value: form.imap_ca_certificates,
+              })}
+            </span>
+          )}
+        </div>
+        <Input
+          className="mt-1.5 h-8 font-mono text-xs"
+          placeholder="/etc/bichon/ca.d or /etc/bichon/corp-ca.pem"
+          value={form.imap_ca_path ?? ""}
+          onChange={(e) => patch({ imap_ca_path: e.target.value })}
+        />
+      </div>
+      <div className="py-2.5 border-b border-border/40">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className="text-xs font-medium text-muted-foreground font-mono">
+              IMAP_USE_SYSTEM_CA
+            </span>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {t("systemConfig.runtime.imapUseSystemCaHelp")}
+            </p>
+            {form.imap_use_system_ca &&
+              form.imap_system_ca_certificates != null && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("systemConfig.runtime.caCertificatesLoaded", {
+                    value: form.imap_system_ca_certificates,
+                  })}
+                </p>
+              )}
+          </div>
+          <Switch
+            checked={form.imap_use_system_ca}
+            onCheckedChange={(checked) =>
+              patch({ imap_use_system_ca: checked })
+            }
+          />
+        </div>
       </div>
       <div className="flex items-center justify-end gap-2 border-t py-3">
         <Button variant="outline" size="sm" onClick={reset} disabled={saving}>

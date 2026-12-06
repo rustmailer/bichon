@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "已載入 {{value}} 張憑證",
       "desc": "一般執行參數儲存在資料庫中，優先於啟動設定；敏感欄位由明確的啟動值鎖定並顯示為唯讀。接聽器相關變更需重新啟動生效。",
+      "imapCaFileHelp": "為出站 IMAP TLS 額外信任的 CA 憑證路徑：一個 PEM 檔案，或存放 PEM 檔案的目錄，疊加在內建根憑證之上；留空表示不使用。",
+      "imapUseSystemCaHelp": "出站 IMAP TLS 同時信任作業系統憑證存放區，適用於在系統層安裝的企業根憑證。",
       "invalid": "有數值超出允許範圍，請檢查標紅的欄位。",
       "lockedByStartup": "由啟動設定控制。請修改環境變數或命令列參數並重新啟動。",
       "resetDone": "已清除執行時覆寫值",

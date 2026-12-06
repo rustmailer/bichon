@@ -3039,7 +3039,10 @@
   },
   "systemConfig": {
     "runtime": {
+      "caCertificatesLoaded": "{{value}} certificati caricati",
       "desc": "I valori di runtime sono salvati nel database e prevalgono sulla configurazione di avvio; i campi sensibili sono bloccati da un valore di avvio esplicito e mostrati in sola lettura. Le modifiche ai listener si applicano dopo il riavvio.",
+      "imapCaFileHelp": "Percorso assoluto di un bundle PEM o di una directory di file PEM con CA aggiuntive considerate attendibili per l'IMAP TLS in uscita. Viene aggiunto alle radici integrate; lascia vuoto per disattivarlo.",
+      "imapUseSystemCaHelp": "Considera attendibile anche l'archivio certificati del sistema operativo per l'IMAP TLS in uscita. Utile per le radici aziendali installate a livello di sistema.",
       "invalid": "Alcuni valori sono fuori intervallo. Controlla i campi evidenziati.",
       "lockedByStartup": "Controllato dalla configurazione di avvio. Modificare la variabile d'ambiente o l'opzione CLI e riavviare.",
       "resetDone": "Override di runtime cancellati",
