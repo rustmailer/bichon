@@ -2912,7 +2912,8 @@
       "profile": "프로필",
       "proxy": "네트워크 프록시",
       "siem": "SIEM",
-      "sso": "싱글 사인온"
+      "sso": "싱글 사인온",
+      "updates": "업데이트 확인"
     },
     "sidebarGroups": {
       "account": "계정",
@@ -3014,6 +3015,14 @@
     "type": "유형",
     "updateTheProxyHere": "여기에서 프록시를 업데이트하십시오.",
     "updatedAt": "업데이트일",
+    "updates": {
+      "description": "Bichon이 릴리스 정보를 위해 GitHub에 접속할지 여부를 제어합니다.",
+      "enabledHint": "요청은 api.github.com으로 전송되며 계정, 메일, 설치 정보를 포함하지 않습니다. 이 기능을 끄면 헤더의 GitHub 스타 수집도 중지됩니다.",
+      "enabledLabel": "GitHub에서 새 릴리스 확인",
+      "offHint": "업데이트 확인이 꺼져 있습니다. Bichon은 api.github.com에 요청을 보내지 않습니다. 릴리스를 직접 다운로드하여 업그레이드하세요.",
+      "saved": "업데이트 설정이 저장되었습니다",
+      "title": "업데이트 확인"
+    },
     "url": "URL",
     "useNewPasswordForNextLogin": "다음 로그인 시 새 비밀번호를 사용하십시오.",
     "useProxy": "프록시 사용",

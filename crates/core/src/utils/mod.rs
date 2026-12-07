@@ -28,6 +28,7 @@ use super::error::code::ErrorCode;
 pub mod encrypt;
 pub mod html;
 pub mod net;
+pub mod private_fs;
 pub mod rate_limit;
 pub mod totp;
 pub mod shutdown;

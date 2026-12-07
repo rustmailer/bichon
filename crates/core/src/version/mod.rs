@@ -70,9 +70,39 @@ pub struct SystemAlert {
     pub message: String,
 }
 
+/// Whether the product may contact GitHub for release information.
+///
+/// Defaults to `true` and can only be changed by the Pro/Enterprise server,
+/// which exposes it as an administrator setting in the WebUI. The Community
+/// build never calls [`set_updates_enabled`], so update checks cannot be
+/// turned off there. When disabled, the server-side latest-release check and
+/// the WebUI's GitHub star fetch are both skipped.
+static UPDATES_ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub fn updates_enabled() -> bool {
+    UPDATES_ENABLED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Override the update-check switch. Only the Pro/Enterprise server calls
+/// this, from its persisted administrator setting.
+pub fn set_updates_enabled(enabled: bool) {
+    UPDATES_ENABLED.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub async fn fetch_notifications() -> BichonResult<Notifications> {
-    let current_version = bichon_version!();
-    let release = check_new_release("rustmailer", "bichon", current_version).await;
+    let release = if updates_enabled() {
+        let current_version = bichon_version!();
+        check_new_release("rustmailer", "bichon", current_version).await
+    } else {
+        // Updates are disabled: report no release and, deliberately, no
+        // error. The notification bell stays quiet instead of showing a
+        // network failure the operator asked us not to cause.
+        ReleaseNotification {
+            latest: None,
+            is_newer: false,
+            error_message: None,
+        }
+    };
     Ok(Notifications {
         release,
         alerts: system_alerts(),

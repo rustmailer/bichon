@@ -2912,7 +2912,8 @@
       "profile": "个人资料",
       "proxy": "网络代理",
       "siem": "SIEM",
-      "sso": "单点登录"
+      "sso": "单点登录",
+      "updates": "更新检查"
     },
     "sidebarGroups": {
       "account": "账户",
@@ -3014,6 +3015,14 @@
     "type": "类型",
     "updateTheProxyHere": "在此更新代理。",
     "updatedAt": "更新时间",
+    "updates": {
+      "description": "控制 Bichon 是否访问 GitHub 获取版本发布信息。",
+      "enabledHint": "请求仅发往 api.github.com，不包含账户、邮件或安装信息。关闭后，页面头部的 GitHub Star 数也不会再获取。",
+      "enabledLabel": "从 GitHub 检查新版本",
+      "offHint": "更新检查已关闭。Bichon 不会向 api.github.com 发起任何请求；请手动下载版本包进行升级。",
+      "saved": "更新设置已保存",
+      "title": "更新检查"
+    },
     "url": "URL",
     "useNewPasswordForNextLogin": "下次登录时使用新密码。",
     "useProxy": "使用代理",

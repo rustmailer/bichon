@@ -2912,7 +2912,8 @@
       "profile": "Profiili",
       "proxy": "Verkkovälityspalvelin",
       "siem": "SIEM",
-      "sso": "Kertakirjautuminen"
+      "sso": "Kertakirjautuminen",
+      "updates": "Päivitystarkistus"
     },
     "sidebarGroups": {
       "account": "Tili",
@@ -3014,6 +3015,14 @@
     "type": "Tyyppi",
     "updateTheProxyHere": "Päivitä välityspalvelin täällä. ",
     "updatedAt": "Päivitetty",
+    "updates": {
+      "description": "Määrittää, ottaako Bichon yhteyttä GitHubiin versiotietojen hakemiseksi.",
+      "enabledHint": "Pyynnöt menevät api.github.com-osoitteeseen eivätkä sisällä tili-, posti- tai asennustietoja. Kun tämä poistetaan käytöstä, myös ylätunnisteen GitHub-tähtimäärä lakkaa päivittymästä.",
+      "enabledLabel": "Tarkista uudet versiot GitHubista",
+      "offHint": "Päivitystarkistus on pois päältä. Bichon ei lähetä pyyntöjä api.github.com-osoitteeseen; päivitä lataamalla versio manuaalisesti.",
+      "saved": "Päivitysasetus tallennettu",
+      "title": "Päivitystarkistus"
+    },
     "url": "Url",
     "useNewPasswordForNextLogin": "Käytä uutta salasanaa seuraavalla kirjautumiskerralla.",
     "useProxy": "Käytä välityspalvelinta",

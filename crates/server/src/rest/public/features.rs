@@ -23,6 +23,10 @@ use serde::Serialize;
 struct FeaturesResponse {
     edition: &'static str,
     version: String,
+    /// Community always checks for updates, so this is always `true` here.
+    /// The field exists so the WebUI can use one `/features` shape across
+    /// editions; Pro/Enterprise can turn the check off in Settings.
+    check_updates: bool,
 }
 
 #[handler]
@@ -30,5 +34,6 @@ pub async fn get_features() -> impl IntoResponse {
     Json(FeaturesResponse {
         edition: "community",
         version: env!("CARGO_PKG_VERSION").to_string(),
+        check_updates: bichon_core::version::updates_enabled(),
     })
 }

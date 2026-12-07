@@ -2912,7 +2912,8 @@
       "profile": "Profile",
       "proxy": "Network Proxy",
       "siem": "SIEM",
-      "sso": "Single Sign-On"
+      "sso": "Single Sign-On",
+      "updates": "Update checks"
     },
     "sidebarGroups": {
       "account": "Account",
@@ -3014,6 +3015,14 @@
     "type": "Type",
     "updateTheProxyHere": "Update the Proxy here. ",
     "updatedAt": "Updated At",
+    "updates": {
+      "description": "Control whether Bichon contacts GitHub for release information.",
+      "enabledHint": "Requests go to api.github.com and carry no account, mail or installation data. Turning this off also stops the GitHub star count in the header.",
+      "enabledLabel": "Check GitHub for new releases",
+      "offHint": "Update checks are off. Bichon makes no requests to api.github.com; upgrade by downloading a release manually.",
+      "saved": "Update setting saved",
+      "title": "Update checks"
+    },
     "url": "Url",
     "useNewPasswordForNextLogin": "Use the new password for your next login.",
     "useProxy": "Use Proxy",

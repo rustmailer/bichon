@@ -2912,7 +2912,8 @@
       "profile": "Profil",
       "proxy": "Proxy sieciowe",
       "siem": "SIEM",
-      "sso": "Logowanie jednokrotne"
+      "sso": "Logowanie jednokrotne",
+      "updates": "Sprawdzanie aktualizacji"
     },
     "sidebarGroups": {
       "account": "Konto",
@@ -3014,6 +3015,14 @@
     "type": "Typ",
     "updateTheProxyHere": "Uaktualnij Proxy tutaj. ",
     "updatedAt": "Zaktualizowano o",
+    "updates": {
+      "description": "Określa, czy Bichon kontaktuje GitHub w celu pobrania informacji o wydaniach.",
+      "enabledHint": "Żądania trafiają do api.github.com i nie zawierają danych konta, wiadomości ani instalacji. Wyłączenie tej opcji zatrzymuje także licznik gwiazdek GitHub w nagłówku.",
+      "enabledLabel": "Sprawdzaj nowe wydania na GitHubie",
+      "offHint": "Sprawdzanie aktualizacji jest wyłączone. Bichon nie wysyła żądań do api.github.com; zaktualizuj, pobierając wydanie ręcznie.",
+      "saved": "Zapisano ustawienie aktualizacji",
+      "title": "Sprawdzanie aktualizacji"
+    },
     "url": "URL",
     "useNewPasswordForNextLogin": "Użyj nowego hasła przy następnym logowaniu",
     "useProxy": "Użyj Proxy",

@@ -2912,7 +2912,8 @@
       "profile": "Perfil",
       "proxy": "Proxy de rede",
       "siem": "SIEM",
-      "sso": "Início de sessão único"
+      "sso": "Início de sessão único",
+      "updates": "Verificação de atualizações"
     },
     "sidebarGroups": {
       "account": "Conta",
@@ -3014,6 +3015,14 @@
     "type": "Tipo",
     "updateTheProxyHere": "Atualize o Proxy aqui.",
     "updatedAt": "Atualizado Em",
+    "updates": {
+      "description": "Controla se o Bichon contacta o GitHub para obter informações de versão.",
+      "enabledHint": "Os pedidos vão para api.github.com e não incluem dados de conta, correio ou instalação. Desativar esta opção também interrompe a contagem de estrelas do GitHub no cabeçalho.",
+      "enabledLabel": "Verificar novas versões no GitHub",
+      "offHint": "A verificação de atualizações está desativada. O Bichon não faz pedidos a api.github.com; atualize transferindo uma versão manualmente.",
+      "saved": "Definição de atualização guardada",
+      "title": "Verificação de atualizações"
+    },
     "url": "URL",
     "useNewPasswordForNextLogin": "Use a nova senha para o próximo login.",
     "useProxy": "Usar Proxy",

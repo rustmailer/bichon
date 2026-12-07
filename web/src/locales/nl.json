@@ -2912,7 +2912,8 @@
       "profile": "Profiel",
       "proxy": "Netwerkproxy",
       "siem": "SIEM",
-      "sso": "Single Sign-On"
+      "sso": "Single Sign-On",
+      "updates": "Updatecontrole"
     },
     "sidebarGroups": {
       "account": "Account",
@@ -3014,6 +3015,14 @@
     "type": "Type",
     "updateTheProxyHere": "Werk de Proxy hier bij. ",
     "updatedAt": "Bijgewerkt Op",
+    "updates": {
+      "description": "Bepaalt of Bichon GitHub raadpleegt voor release-informatie.",
+      "enabledHint": "Verzoeken gaan naar api.github.com en bevatten geen account-, mail- of installatiegegevens. Als je dit uitschakelt, stopt ook het GitHub-steraantal in de koptekst.",
+      "enabledLabel": "GitHub controleren op nieuwe releases",
+      "offHint": "Updatecontrole staat uit. Bichon doet geen verzoeken aan api.github.com; werk bij door handmatig een release te downloaden.",
+      "saved": "Update-instelling opgeslagen",
+      "title": "Updatecontrole"
+    },
     "url": "Url",
     "useNewPasswordForNextLogin": "Gebruik het nieuwe wachtwoord voor uw volgende login.",
     "useProxy": "Gebruik Proxy",

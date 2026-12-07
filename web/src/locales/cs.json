@@ -2912,7 +2912,8 @@
       "profile": "Profil",
       "proxy": "Síťová proxy",
       "siem": "SIEM",
-      "sso": "Jednotné přihlášení"
+      "sso": "Jednotné přihlášení",
+      "updates": "Kontrola aktualizací"
     },
     "sidebarGroups": {
       "account": "Účet",
@@ -3014,6 +3015,14 @@
     "type": "Typ",
     "updateTheProxyHere": "Zde aktualizujete proxy. ",
     "updatedAt": "Aktualizováno",
+    "updates": {
+      "description": "Určuje, zda Bichon kontaktuje GitHub kvůli informacím o vydáních.",
+      "enabledHint": "Požadavky směřují na api.github.com a neobsahují údaje o účtu, poště ani instalaci. Vypnutím se zastaví také počet hvězdiček GitHub v záhlaví.",
+      "enabledLabel": "Kontrolovat nová vydání na GitHubu",
+      "offHint": "Kontrola aktualizací je vypnutá. Bichon neodesílá žádné požadavky na api.github.com; aktualizujte ručním stažením vydání.",
+      "saved": "Nastavení aktualizací uloženo",
+      "title": "Kontrola aktualizací"
+    },
     "url": "URL",
     "useNewPasswordForNextLogin": "Při příštím přihlášení použijte nové heslo.",
     "useProxy": "Použít proxy",

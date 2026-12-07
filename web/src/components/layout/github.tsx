@@ -26,6 +26,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useEdition } from "@/hooks/use-edition";
 
 interface GithubLinkButtonProps {
   href?: string;
@@ -69,9 +70,13 @@ export const GithubLinkButton: React.FC<GithubLinkButtonProps> = ({
 }) => {
   const { t } = useTranslation();
   const label = t("common.view_on_github_button");
+  const { isLoading: editionLoading, checkUpdates } = useEdition();
   const [stars, setStars] = useState<number | null>(() => getCachedStars(repo));
 
   useEffect(() => {
+    // Wait for `/features` before deciding: a Pro administrator turning update
+    // checks off must stop this request too, not just the server-side check.
+    if (editionLoading || !checkUpdates) return;
     if (stars !== null) return; // already have cached value, skip fetch
     fetch(`https://api.github.com/repos/${repo}`)
       .then(res => res.json())
@@ -83,7 +88,7 @@ export const GithubLinkButton: React.FC<GithubLinkButtonProps> = ({
         }
       })
       .catch(() => { });
-  }, [repo]);
+  }, [repo, editionLoading, checkUpdates, stars]);
 
   return (
     <Tooltip>
@@ -96,7 +101,7 @@ export const GithubLinkButton: React.FC<GithubLinkButtonProps> = ({
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs font-medium"
         >
           <GitHubLogoIcon style={{ width: size, height: size }} />
-          {stars !== null && (
+          {checkUpdates && stars !== null && (
             <>
               <Star className="h-3 w-3 fill-current" />
               <span>{stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars}</span>

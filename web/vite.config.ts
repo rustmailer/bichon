@@ -1,13 +1,62 @@
 /// <reference types="vitest" />
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'path'
 import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
+
+/**
+ * Record which commit the SPA bundle was built from.
+ *
+ * The Pro server embeds `web/dist` into its release binary. Without this
+ * file, a stale `dist` can be shipped and there is no way to tell which
+ * source produced the UI. The Pro build script refuses release builds when
+ * the recorded commit does not match the `bichon-vendor` submodule HEAD.
+ */
+function buildMetaPlugin(): Plugin {
+  return {
+    name: 'bichon-build-meta',
+    closeBundle() {
+      const vendorRoot = path.resolve(__dirname, '..')
+      let commit = ''
+      // Fail closed: if git is unavailable, release provenance cannot be
+      // established, and the Pro build will reject the bundle.
+      let dirty = true
+      try {
+        commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: vendorRoot })
+          .toString()
+          .trim()
+        dirty =
+          execFileSync(
+            'git',
+            ['status', '--porcelain', '--untracked-files=no', '--', 'web'],
+            { cwd: vendorRoot },
+          )
+            .toString()
+            .trim().length > 0
+      } catch {
+        // Leave commit empty and dirty=true; the build metadata records that
+        // provenance is unknown instead of guessing.
+      }
+      const meta = {
+        commit,
+        dirty,
+        built_at: new Date().toISOString(),
+        app_version: process.env.npm_package_version ?? null,
+      }
+      const dist = path.resolve(__dirname, 'dist')
+      mkdirSync(dist, { recursive: true })
+      writeFileSync(path.resolve(dist, 'build-meta.json'), JSON.stringify(meta, null, 2) + '\n')
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   base: '',
-  plugins: [react(), TanStackRouterVite()],
+  plugins: [react(), TanStackRouterVite(), buildMetaPlugin()],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {

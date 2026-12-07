@@ -25,7 +25,7 @@ import {
   type SettingsNavItem,
 } from './components/nav-model'
 import { SettingsMobileNav, SettingsRail } from './components/settings-nav'
-import { BadgeCheck, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
+import { BadgeCheck, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -149,6 +149,14 @@ export default function Settings() {
       group: groups.administration,
       wide: true,
       visible: canGlobal('system:root'),
+    },
+    {
+      // Pro-only: Community always checks for updates and has no switch.
+      title: t('settings.sidebar.updates', 'Update checks'),
+      href: '/settings/updates',
+      icon: <RefreshCw size={iconSize} />,
+      group: groups.administration,
+      visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('navigation.license'),

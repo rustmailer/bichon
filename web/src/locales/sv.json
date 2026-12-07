@@ -2912,7 +2912,8 @@
       "profile": "Profil",
       "proxy": "Nätverksproxy",
       "siem": "SIEM",
-      "sso": "Single Sign-On"
+      "sso": "Single Sign-On",
+      "updates": "Uppdateringskontroll"
     },
     "sidebarGroups": {
       "account": "Konto",
@@ -3014,6 +3015,14 @@
     "type": "Typ",
     "updateTheProxyHere": "Uppdatera proxyn här. ",
     "updatedAt": "Uppdaterad",
+    "updates": {
+      "description": "Styr om Bichon kontaktar GitHub för versionsinformation.",
+      "enabledHint": "Förfrågningar går till api.github.com och innehåller inga konto-, e-post- eller installationsdata. Om du stänger av detta slutar även GitHub-stjärnantalet i sidhuvudet att hämtas.",
+      "enabledLabel": "Sök efter nya versioner på GitHub",
+      "offHint": "Uppdateringskontrollen är av. Bichon skickar inga förfrågningar till api.github.com; uppdatera genom att ladda ner en version manuellt.",
+      "saved": "Uppdateringsinställning sparad",
+      "title": "Uppdateringskontroll"
+    },
     "url": "Url",
     "useNewPasswordForNextLogin": "Använd det nya lösenordet vid nästa inloggning.",
     "useProxy": "Använd Proxy",
