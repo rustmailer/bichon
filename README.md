@@ -61,7 +61,7 @@
 - **Attachment search** — attachment metadata in the Community edition; full attachment **content** indexing on Pro.
 - **Embedded storage** — Tantivy for search, bichon-blob for content-addressed blobs and memdb for metadata. Zstd compression, BLAKE3 deduplication, zero external dependencies.
 - **Import & export** — EML, MBOX (including the Gmail variant), Thunderbird profiles and Outlook PST; MBOX export; WebUI upload; bulk restore back to the source IMAP server.
-- **SMTP receiver** — receive mail at delivery time into local accounts, including mail deleted from the source before the first sync. Tenant-wide journaling is Pro/Enterprise.
+- **SMTP receiver** — receive mail at delivery time into local accounts, including mail deleted from the source before the first sync. Tenant-wide journaling is Enterprise.
 - **Message lifecycle** — tags, remote-content blocking, message repair, source-mailbox cleanup, retention and background batch deletion.
 - **Backup & restore** — incremental, content-addressed backups to S3-compatible storage or a local directory, with per-restore-point manifests and retention.
 - **Access control** — RBAC with custom roles, account-level isolation, MFA/TOTP and scoped API tokens.
@@ -69,9 +69,33 @@
 - **Interfaces** — WebUI in 19 languages, OpenAPI 3.0 at `/api-docs`, plus `bichon-cli` and `bichon-admin`.
 - **Deployment** — a single Rust binary or Docker image; no external database, search engine or message queue.
 
+## Editions
+
+Bichon ships in three editions on one shared core. **Community** is the open-source AGPLv3 build — the full archiving engine, not a reduced demo. **Pro** and **Enterprise** add the commercial surfaces on top of it; moving to them is a binary swap against the same data root, not a data migration.
+
+| Feature | Community | Pro | Enterprise |
+|---|:---:|:---:|:---:|
+| **Core archiving** — IMAP sync, full-text search, storage, backup, import/export, WebUI, REST API | ✓ | ✓ | ✓ |
+| Storage accounts | Unlimited | 10 | 100 |
+| Attachment metadata search | ✓ | ✓ | ✓ |
+| PDF / Word attachment full-text search | — | ✓ | ✓ |
+| Tamper-evident audit log | — | ✓ | ✓ |
+| Email integrity checks & compliance export verification | — | ✓ | ✓ |
+| Audit backup, integrity snapshots & restore drills | — | ✓ | ✓ |
+| Cross-account analytics with saved views | — | ✓ | ✓ |
+| OIDC single sign-on | — | ✓ | ✓ |
+| LDAP / Active Directory sign-in | — | ✓ | ✓ |
+| Built-in read-only IMAP server | — | ✓ | ✓ |
+| View accounts (read-only, filter-scoped access) | — | ✓ | ✓ |
+| MCP server for AI assistants | — | ✓ | ✓ |
+| White-label branding | — | ✓ | ✓ |
+| **Compliance suite** — legal hold, retention locks, GDPR erasure, evidence pack, RFC 3161 anchoring, SIEM forwarding, compliance dashboard | — | — | ✓ |
+| Dual-control approvals, break-glass & compliance officer role | — | — | ✓ |
+| SMTP journaling | — | — | ✓ |
+
+The full per-feature comparison is in [Editions](https://bichon.rustmailer.com/docs/editions), and prices are on the [pricing page](https://bichon.rustmailer.com/pricing).
+
 > [!NOTE]
-> **Community vs Pro/Enterprise:** attachment content search, SSO, journaling, the built-in IMAP server, analytics and the compliance workflows are commercial features. See [Editions](https://bichon.rustmailer.com/docs/editions) for the full comparison.
->
 > **Trying Pro or Enterprise?** The commercial binaries are published as GitHub Release assets on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest) (Windows, Linux x64/arm64, macOS), and as the [`rustmailer/bichon-pro`](https://hub.docker.com/r/rustmailer/bichon-pro) and [`rustmailer/bichon-enterprise`](https://hub.docker.com/r/rustmailer/bichon-enterprise) Docker images. Both start a 30-day trial with no license required.
 
 ## Quick Start
