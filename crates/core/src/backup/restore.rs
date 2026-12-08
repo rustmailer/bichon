@@ -73,6 +73,7 @@ pub(crate) const SEGMENTS_DIR: &str = "segments";
 pub(crate) const AUDIT_DIR: &str = "audit";
 pub(crate) const AUDIT_DB_FILE: &str = "audit.db";
 pub(crate) const AUDIT_DELTAS_DIR: &str = "deltas";
+pub(crate) const AUDIT_DETAIL_DIR: &str = "detail";
 pub(crate) const INTEGRITY_DIR: &str = "integrity";
 pub(crate) const TOMBSTONES_DIR: &str = "tombstones";
 pub(crate) const APPROVAL_DETAILS_DIR: &str = "approval-details";
@@ -212,7 +213,11 @@ pub struct RestoreReport {
     pub audit_deltas_replayed: usize,
     /// Deltas preserved verbatim because no replayer was registered (R11).
     pub audit_deltas_copied: usize,
+    /// Per-message audit detail files were restored next to `audit.db`.
+    pub audit_detail_restored: bool,
     pub integrity_restored: bool,
+    /// File-backed integrity failure reports (`integrity/*.csv`) were restored.
+    pub integrity_failures_restored: bool,
     pub timestamp_restored: bool,
     /// Source-UID tombstones were restored, so gap-fill in the restored
     /// archive will not re-download locally deleted messages.
@@ -952,11 +957,31 @@ async fn restore_into(
         }
     }
 
+    // Audit detail files a restored audit row points at. The rows survive
+    // without them, but their per-message detail would be lost.
+    if let Some(obj) = &manifest.objects.audit_detail {
+        let package = work.join("audit-detail.tree.gz");
+        download(engine, obj, &package, report).await?;
+        unpackage_tree(
+            &package,
+            &targets.root.join(AUDIT_DIR).join(AUDIT_DETAIL_DIR),
+        )?;
+        report.audit_detail_restored = true;
+    }
+
     // integrity + timestamp: single-file databases.
     if let Some(obj) = &manifest.objects.integrity {
         let dest = targets.root.join(INTEGRITY_DIR).join(INTEGRITY_DB_FILE);
         download(engine, obj, &dest, report).await?;
         report.integrity_restored = true;
+    }
+    // Integrity failure reports live next to the database. The package merges
+    // into the same directory; `unpackage_tree` never removes existing files.
+    if let Some(obj) = &manifest.objects.integrity_failures {
+        let package = work.join("integrity-failures.tree.gz");
+        download(engine, obj, &package, report).await?;
+        unpackage_tree(&package, &targets.root.join(INTEGRITY_DIR))?;
+        report.integrity_failures_restored = true;
     }
     if let Some(obj) = &manifest.objects.timestamp {
         let dest = targets.root.join(TIMESTAMP_DIR).join(ANCHOR_DB_FILE);
@@ -1036,7 +1061,9 @@ fn manifest_refs(m: &Manifest) -> Vec<(&str, &str, u64)> {
     let mut out = Vec::new();
     for slot in [
         &m.objects.memdb,
+        &m.objects.audit_detail,
         &m.objects.integrity,
+        &m.objects.integrity_failures,
         &m.objects.tombstones,
         &m.objects.approval_details,
         &m.objects.timestamp,
@@ -1210,10 +1237,16 @@ pub fn format_restore_report(report: &RestoreReport) -> String {
                 report.audit_deltas_copied
             ));
         }
+        if report.audit_detail_restored {
+            out.push_str("  audit detail    : yes\n");
+        }
         out.push_str(&format!(
             "  integrity       : {}\n",
             yes(report.integrity_restored)
         ));
+        if report.integrity_failures_restored {
+            out.push_str("  integrity fails : yes\n");
+        }
         out.push_str(&format!(
             "  timestamp anchor: {}\n",
             yes(report.timestamp_restored)
@@ -1295,6 +1328,30 @@ mod tests {
         std::env::temp_dir().join(format!("bichon-restore-test-{}-{name}", std::process::id()))
     }
 
+    /// Upload a relative-path tree package (`package_tree`) and return its
+    /// manifest object reference. Used by the detail/failure-report slots.
+    async fn upload_tree_package(
+        engine: &BackupEngine,
+        root: &Path,
+        name: &str,
+        files: &[(&str, &[u8])],
+    ) -> ObjectRef {
+        let dir = root.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        for (file, data) in files {
+            std::fs::write(dir.join(file), data).unwrap();
+        }
+        let pkg = root.join(format!("{name}.tree.gz"));
+        crate::backup::prepare::package_tree(&dir, &pkg).unwrap();
+        let raw = std::fs::read(&pkg).unwrap();
+        let key = engine.upload_bytes_for_test(&raw).await.unwrap();
+        ObjectRef {
+            key,
+            sha256: hex::encode(ring::digest::digest(&ring::digest::SHA256, &raw).as_ref()),
+            bytes: raw.len() as u64,
+        }
+    }
+
     /// Upload a packaged directory (gzip JSON map) and return its key — the
     /// tantivy slot must be a real package or unpackage_dir fails.
     async fn package_object(
@@ -1368,6 +1425,8 @@ mod tests {
                 cumulative_delta_bytes: 0,
             }),
             integrity: Some(obj.clone()),
+            audit_detail: None,
+            integrity_failures: None,
             timestamp: Some(obj.clone()),
             deployment: None,
             tantivy: vec![TantivyRef {
@@ -1609,7 +1668,25 @@ mod tests {
             .upload_bytes_for_test(b"hello")
             .await
             .expect("upload test object");
-        let manifest = sample_manifest(&engine, &root).await;
+        let mut manifest = sample_manifest(&engine, &root).await;
+        manifest.objects.audit_detail = Some(
+            upload_tree_package(
+                &engine,
+                &root,
+                "audit-detail",
+                &[("batch-1.jsonl", b"{\"a\":1}\n")],
+            )
+            .await,
+        );
+        manifest.objects.integrity_failures = Some(
+            upload_tree_package(
+                &engine,
+                &root,
+                "integrity-failures",
+                &[("integrity-failures-x.csv", b"run_id\nr1\n")],
+            )
+            .await,
+        );
         engine.commit(&manifest).await.unwrap();
 
         // Register the fake replayer for this test.
@@ -1643,6 +1720,8 @@ mod tests {
         assert_eq!(report.audit_deltas_replayed, 2);
         assert_eq!(report.audit_deltas_copied, 0);
         assert!(report.integrity_restored);
+        assert!(report.audit_detail_restored);
+        assert!(report.integrity_failures_restored);
         assert!(report.timestamp_restored);
         assert_eq!(report.tantivy_restored, 1);
 
@@ -1658,6 +1737,14 @@ mod tests {
         assert_eq!(
             std::fs::read(into.join("audit/audit.db")).unwrap(),
             b"hello"
+        );
+        assert_eq!(
+            std::fs::read(into.join("audit/detail/batch-1.jsonl")).unwrap(),
+            b"{\"a\":1}\n"
+        );
+        assert_eq!(
+            std::fs::read(into.join("integrity/integrity-failures-x.csv")).unwrap(),
+            b"run_id\nr1\n"
         );
         // The replayer ran for both deltas + retention.
         let log = std::fs::read_to_string(&marker).unwrap();

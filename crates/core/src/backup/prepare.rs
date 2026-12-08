@@ -759,7 +759,23 @@ fn remove_stale_temp_files(dir: &Path) -> BichonResult<()> {
 /// laid out by account and mailbox, so the flat index format cannot express
 /// it.
 pub fn package_tree(dir: &Path, out: &Path) -> BichonResult<()> {
-    fn collect(dir: &Path, base: &Path, out: &mut Vec<String>) -> BichonResult<()> {
+    package_tree_filtered(dir, out, |_| true)
+}
+
+/// [`package_tree`] with a per-file filter. Only files for which `include`
+/// returns true are written. Names are sorted and timestamps are not recorded,
+/// so an unchanged selection produces a byte-identical package (content
+/// addressing then skips the upload).
+pub fn package_tree_filtered<F>(dir: &Path, out: &Path, include: F) -> BichonResult<()>
+where
+    F: Fn(&Path) -> bool,
+{
+    fn collect(
+        dir: &Path,
+        base: &Path,
+        out: &mut Vec<String>,
+        include: &dyn Fn(&Path) -> bool,
+    ) -> BichonResult<()> {
         let entries = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -779,8 +795,11 @@ pub fn package_tree(dir: &Path, out: &Path) -> BichonResult<()> {
             })?;
             let path = entry.path();
             if entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-                collect(&path, base, out)?;
+                collect(&path, base, out, include)?;
             } else if entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
+                if !include(&path) {
+                    continue;
+                }
                 let relative = path.strip_prefix(base).map_err(|_| {
                     raise_error!(
                         format!("backup: {} is outside {}", path.display(), base.display()),
@@ -812,7 +831,7 @@ pub fn package_tree(dir: &Path, out: &Path) -> BichonResult<()> {
     }
 
     let mut names = Vec::new();
-    collect(dir, dir, &mut names)?;
+    collect(dir, dir, &mut names, &include)?;
     names.sort_unstable();
 
     let file = std::fs::File::create(out).map_err(|e| {
@@ -1017,6 +1036,33 @@ mod tests {
             .unwrap();
         let _ = std::fs::remove_dir_all(&staging);
         let _ = std::fs::remove_dir_all(&dest);
+    }
+
+    /// A filtered package contains the selected files and nothing else;
+    /// dot-prefixed in-progress files are skipped even when their extension
+    /// matches.
+    #[test]
+    fn filtered_tree_package_includes_only_matching_files() {
+        let dir = scratch("tree-filter");
+        let src = dir.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("keep.csv"), b"a\n").unwrap();
+        std::fs::write(src.join("skip.db"), b"b").unwrap();
+        std::fs::write(src.join(".tmp.csv"), b"c").unwrap();
+
+        let package = dir.join("out.tree.gz");
+        package_tree_filtered(&src, &package, |path| {
+            path.extension().and_then(|ext| ext.to_str()) == Some("csv")
+        })
+        .unwrap();
+
+        let dest = dir.join("dest");
+        unpackage_tree(&package, &dest).unwrap();
+        assert!(dest.join("keep.csv").is_file());
+        assert!(!dest.join("skip.db").exists());
+        assert!(!dest.join(".tmp.csv").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

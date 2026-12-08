@@ -114,8 +114,16 @@ pub struct ManifestObjects {
     pub blob_segments: Vec<SegmentRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audit: Option<AuditObjects>,
+    /// Audit detail files (`audit/detail/`) referenced by audit rows. Absent
+    /// in backups written before this artifact existed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audit_detail: Option<ObjectRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub integrity: Option<ObjectRef>,
+    /// Integrity failure reports (`integrity/*.csv`) referenced by integrity
+    /// runs. Absent in backups written before this artifact existed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub integrity_failures: Option<ObjectRef>,
     /// Source-UID tombstones package (`tombstones/`). Absent in backups
     /// written before this artifact existed.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -208,7 +216,9 @@ impl Manifest {
                     obj,
                 });
             }
+            ArtifactKey::AuditDetail => self.objects.audit_detail = Some(obj),
             ArtifactKey::Integrity => self.objects.integrity = Some(obj),
+            ArtifactKey::IntegrityFailures => self.objects.integrity_failures = Some(obj),
             ArtifactKey::Tombstones => self.objects.tombstones = Some(obj),
             ArtifactKey::ApprovalDetails => self.objects.approval_details = Some(obj),
             ArtifactKey::TimestampAnchor => self.objects.timestamp = Some(obj),
@@ -237,7 +247,9 @@ impl Manifest {
         let mut keys = Vec::new();
         for slot in [
             &self.objects.memdb,
+            &self.objects.audit_detail,
             &self.objects.integrity,
+            &self.objects.integrity_failures,
             &self.objects.tombstones,
             &self.objects.approval_details,
             &self.objects.timestamp,
@@ -268,7 +280,9 @@ impl Manifest {
         let mut out = Vec::new();
         for slot in [
             &self.objects.memdb,
+            &self.objects.audit_detail,
             &self.objects.integrity,
+            &self.objects.integrity_failures,
             &self.objects.tombstones,
             &self.objects.approval_details,
             &self.objects.timestamp,
@@ -457,5 +471,47 @@ mod tests {
         });
         let old: Manifest = serde_json::from_value(json).unwrap();
         assert!(old.objects.tombstones.is_none());
+    }
+
+    #[test]
+    fn audit_detail_and_integrity_failures_are_wired_into_the_manifest() {
+        let mut m = Manifest::new("m-detail".to_string(), "manual", None);
+        let detail = artifact(ArtifactKey::AuditDetail, 0x88, 2048);
+        let failures = artifact(ArtifactKey::IntegrityFailures, 0x99, 1024);
+        m.add_artifact(&detail).unwrap();
+        m.add_artifact(&failures).unwrap();
+
+        let detail_slot = m
+            .objects
+            .audit_detail
+            .as_ref()
+            .expect("audit detail slot must be populated");
+        assert_eq!(detail_slot.bytes, 2048);
+        assert_eq!(detail_slot.sha256, hex::encode([0x88u8; 32]));
+        let failure_slot = m
+            .objects
+            .integrity_failures
+            .as_ref()
+            .expect("integrity failures slot must be populated");
+        assert_eq!(failure_slot.bytes, 1024);
+
+        let keys = m.object_keys();
+        assert!(keys.contains(&detail_slot.key.as_str()));
+        assert!(keys.contains(&failure_slot.key.as_str()));
+        let refs = m.object_refs();
+        assert!(refs.iter().any(|(_, bytes)| *bytes == 2048));
+        assert!(refs.iter().any(|(_, bytes)| *bytes == 1024));
+
+        // Older manifests have neither field; they must still deserialize.
+        let old: Manifest = serde_json::from_value(serde_json::json!({
+            "version": MANIFEST_VERSION,
+            "id": "m-old-detail",
+            "created": "2026-01-01T00:00:00.000Z",
+            "trigger": "manual",
+            "objects": {}
+        }))
+        .unwrap();
+        assert!(old.objects.audit_detail.is_none());
+        assert!(old.objects.integrity_failures.is_none());
     }
 }

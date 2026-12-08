@@ -45,8 +45,15 @@ pub enum ArtifactKey {
     AuditBase,
     /// Audit delta covering rows `seq_from < seq <= seq_to`.
     AuditDelta(i64, i64),
+    /// Audit detail files (`audit/detail/<id>.jsonl`) referenced by audit
+    /// rows. Rows survive without them, but their per-message detail is lost.
+    AuditDetail,
     /// Full integrity database copy.
     Integrity,
+    /// Integrity failure reports (`integrity/*.csv`) referenced by integrity
+    /// runs. The database stores the summary; the CSV holds the per-message
+    /// rows for large failure sets.
+    IntegrityFailures,
     /// Full timestamp anchor database copy.
     TimestampAnchor,
     /// Source-UID tombstones (`tombstones/` packaged as one artifact). Without
@@ -75,10 +82,12 @@ impl ArtifactKey {
             ArtifactKey::BlobSegment(_) => "blob",
             ArtifactKey::TantivyEnvelope => "envelope-index",
             ArtifactKey::TantivyAttachment => "attachment-index",
-            ArtifactKey::AuditBase | ArtifactKey::AuditDelta(_, _) => "audit",
+            ArtifactKey::AuditBase
+            | ArtifactKey::AuditDelta(_, _)
+            | ArtifactKey::AuditDetail => "audit",
             ArtifactKey::Tombstones => "tombstones",
             ArtifactKey::ApprovalDetails => "approval-details",
-            ArtifactKey::Integrity => "integrity",
+            ArtifactKey::Integrity | ArtifactKey::IntegrityFailures => "integrity",
             ArtifactKey::TimestampAnchor => "timestamp",
             ArtifactKey::DeploymentIdentity => "deployment",
         }
