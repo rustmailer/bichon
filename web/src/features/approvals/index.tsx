@@ -430,7 +430,10 @@ export default function ApprovalsPage() {
                           <TargetDescription target={req.target} />
                         </TableCell>
                         <TableCell className='max-w-md'>
-                          <span className='line-clamp-2 text-muted-foreground'>
+                          <span
+                            className='line-clamp-2 text-muted-foreground'
+                            title={req.reason || undefined}
+                          >
                             {req.reason || '—'}
                           </span>
                         </TableCell>

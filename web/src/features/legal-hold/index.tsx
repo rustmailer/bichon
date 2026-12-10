@@ -81,6 +81,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { Main } from '@/components/layout/main'
 import { TableSkeleton } from '@/components/table-skeleton'
+import LongText from '@/components/long-text'
 import { DualControlNotice } from '@/features/approvals'
 
 interface ApiErrorLike {
@@ -507,7 +508,7 @@ export default function LegalHoldPage() {
                           </TableCell>
                         )}
                         <TableCell className='font-medium'>
-                          <div className='flex items-center gap-2'>
+                          <div className='flex min-w-0 items-center gap-2'>
                             <Badge
                               variant='outline'
                               className='border-amber-500/40 bg-amber-500/10 text-amber-600'
@@ -527,14 +528,19 @@ export default function LegalHoldPage() {
                                 )}
                               </Badge>
                             )}
-                            <span>{hold.email}</span>
+                            <LongText className='min-w-0' content={hold.email}>
+                              {hold.email}
+                            </LongText>
                           </div>
                         </TableCell>
                         <TableCell className='font-mono text-xs'>
                           {hold.case_ref || '—'}
                         </TableCell>
                         <TableCell className='max-w-md'>
-                          <span className='line-clamp-2 text-muted-foreground'>
+                          <span
+                            className='line-clamp-2 text-muted-foreground'
+                            title={hold.reason || undefined}
+                          >
                             {hold.reason || '—'}
                           </span>
                         </TableCell>

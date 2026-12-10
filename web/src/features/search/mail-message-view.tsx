@@ -553,35 +553,41 @@ export function MailMessageView({
               const { icon, color } = getFileConfig(attachment.file_type);
               const is_message = attachment.is_message;
 
-              return <div key={i} className="flex items-center">
-                <div className="group flex items-center gap-2 p-1 hover:bg-muted/60 rounded transition-colors min-w-0 w-full">
+              return <div key={i} className="flex items-center gap-2">
+                <div className="group flex min-w-0 flex-1 items-center gap-2 p-1 hover:bg-muted/60 rounded transition-colors">
                   <div className={`flex-shrink-0 ${color}`}>
                     {icon}
                   </div>
-                  <div className="flex items-center justify-between min-w-0 flex-1 gap-2">
-                    <button
-                      type="button"
-                      className="truncate text-xs font-medium text-foreground/90 cursor-pointer hover:text-primary hover:underline transition-colors text-left"
-                      title={attachment.filename}
-                      onClick={() =>
-                        setPreviewAttachment({
-                          attachments: nonInlineAttachments.map((a) => ({
-                            content_hash: a.content_hash,
-                            file_type: a.file_type,
-                            filename: a.filename,
-                          })),
-                          index: i,
-                        })
-                      }
-                    >
-                      {attachment.filename}
-                    </button>
+                  <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground/90 cursor-pointer hover:text-primary hover:underline transition-colors"
+                          onClick={() =>
+                            setPreviewAttachment({
+                              attachments: nonInlineAttachments.map((a) => ({
+                                content_hash: a.content_hash,
+                                file_type: a.file_type,
+                                filename: a.filename,
+                              })),
+                              index: i,
+                            })
+                          }
+                        >
+                          {attachment.filename}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-[420px] break-all">
+                        {attachment.filename}
+                      </TooltipContent>
+                    </Tooltip>
                     <span className="flex-shrink-0 text-[9px] font-bold text-muted-foreground/60 bg-muted px-1 py-0.5 rounded uppercase">
                       {attachment.file_type.split('/').pop()}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center space-x-3 ml-auto pr-1">
+                <div className="flex shrink-0 items-center space-x-3 pr-1">
                   {is_message && (
                     <Tooltip>
                       <TooltipTrigger asChild>

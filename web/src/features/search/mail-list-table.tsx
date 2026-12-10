@@ -156,9 +156,7 @@ export function MailListTable({
           className="h-4 w-4 shrink-0"
         />
       ),
-      meta: { className: 'text-left text-sm' },
-      minSize: 25,
-      maxSize: 25,
+      meta: { className: 'text-left text-sm', weight: 0.35 },
     },
     {
       accessorKey: "source",
@@ -227,7 +225,7 @@ export function MailListTable({
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' },
+      meta: { className: 'text-left text-xs', weight: 2.1 },
     },
     {
       accessorKey: "to",
@@ -247,18 +245,25 @@ export function MailListTable({
         return (
           <div className="group relative flex items-center w-full min-w-0 px-2 py-0.5 overflow-hidden">
             <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0 flex-1">
+            <div className="text-xs flex items-center gap-x-1 min-w-0 flex-1 overflow-hidden">
               {visible.map((email, index) => (
-                <span key={index} className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={(e) => handleClick(e, email)}
-                    className="hover:text-primary hover:underline transition-colors truncate max-w-[160px]"
-                  >
-                    {email}
-                  </button>
+                <span key={index} className="flex min-w-0 flex-1 items-center">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => handleClick(e, email)}
+                        className="min-w-0 flex-1 truncate text-left hover:text-primary hover:underline transition-colors"
+                      >
+                        {email}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-[320px] break-all">
+                      {email}
+                    </TooltipContent>
+                  </Tooltip>
                   {index < visible.length - 1 && (
-                    <span className="text-muted-foreground ml-0.5">,</span>
+                    <span className="shrink-0 text-muted-foreground ml-0.5">,</span>
                   )}
                 </span>
               ))}
@@ -293,7 +298,7 @@ export function MailListTable({
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' }
+      meta: { className: 'text-left text-xs', weight: 1.3 }
     },
     {
       accessorKey: "subject",
@@ -306,23 +311,24 @@ export function MailListTable({
               {row.original.subject}
             </LongText>
             {tags.length > 0 && (
-              <div className="flex items-center gap-1 flex-wrap">
+              <LongText
+                content={tags.join(', ')}
+                className="flex items-center gap-1 overflow-hidden"
+              >
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-inset ring-primary/20"
+                    className="inline-flex max-w-[140px] shrink-0 items-center truncate rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-inset ring-primary/20"
                   >
                     {tag}
                   </span>
                 ))}
-              </div>
+              </LongText>
             )}
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' },
-      minSize: 500,
-      maxSize: 500,
+      meta: { className: 'text-left text-xs', weight: 3.2 },
     },
     {
       id: "text_preview",
@@ -354,18 +360,14 @@ export function MailListTable({
           </HoverCard>
         )
       },
-      meta: { className: "text-center text-xs" },
+      meta: { className: "text-center text-xs", weight: 0.8 },
       enableSorting: false,
-      minSize: 100,
-      maxSize: 100,
     },
     {
       id: "attachment_count",
       header: () => <Paperclip size={16} />,
       cell: ({ row }) => <span className='text-xs'>{row.original.regular_attachment_count}</span>,
-      meta: { className: 'text-left text-xs' },
-      minSize: 30,
-      maxSize: 30,
+      meta: { className: 'text-left text-xs', weight: 0.6 },
     },
     {
       accessorKey: 'size',
@@ -373,9 +375,7 @@ export function MailListTable({
         <DataTableColumnHeader column={column} title={t('search.size')} />
       ),
       cell: ({ row }) => <span className='text-xs max-w-[40px]'>{formatBytes(row.original.size)}</span>,
-      meta: { className: 'text-left text-xs' },
-      minSize: 80,
-      maxSize: 80,
+      meta: { className: 'text-left text-xs', weight: 0.9 },
     },
     {
       accessorKey: 'date',
@@ -389,7 +389,7 @@ export function MailListTable({
         return (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className='text-xs whitespace-nowrap'>
+              <span className='block truncate text-xs'>
                 {dateDisplay === 'absolute' ? absolute : relative}
               </span>
             </TooltipTrigger>
@@ -399,17 +399,13 @@ export function MailListTable({
           </Tooltip>
         )
       },
-      meta: { className: 'text-left text-xs' },
-      minSize: 130,
-      maxSize: 130,
+      meta: { className: 'text-left text-xs', weight: 1.4 },
     },
     {
       id: 'actions',
       header: t('users.columns.actions'),
       cell: DataTableRowActions,
-      meta: { className: 'text-center text-xs' },
-      minSize: 60,
-      maxSize: 60,
+      meta: { className: 'text-center text-xs', weight: 0.6 },
     },
   ]
 

@@ -55,7 +55,6 @@ const EmailIframe: React.FC<EmailIframeProps> = ({ emailHtml, height, allowRemot
       ref={iframeRef}
       srcDoc={withCsp(emailHtml, allowRemote)}
       sandbox="allow-same-origin"
-      scrolling="no"
       className="w-full border-none"
       title="Email Content"
       onLoad={onLoad}

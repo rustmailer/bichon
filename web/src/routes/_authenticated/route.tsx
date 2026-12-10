@@ -30,6 +30,16 @@ import { TopNav } from '@/components/layout/top-nav'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { FavoriteAccountProvider } from '@/context/favorite-account-context'
 
+// Radix wraps a viewport's children in a `display: table` div so horizontal
+// scroll areas can size to their content. On the page shell that is wrong: a
+// page whose table is wider than the window (the search results) would grow
+// the wrapper to its intrinsic width, and the vertical-only viewport would clip
+// the right-hand columns instead of letting the table scroll inside itself.
+// Force the wrapper back to a block exactly as wide as the viewport; nested
+// scroll areas keep their own table wrapper and scroll independently.
+const SHELL_VIEWPORT_CLASS =
+  'flex h-full w-full flex-col [&>div]:!block [&>div]:!w-full [&>div]:!min-w-0'
+
 export const Route = createFileRoute('/_authenticated')({
   component: RouteComponent,
 })
@@ -72,7 +82,7 @@ function AuthenticatedShell() {
         <div id='content' className='flex min-h-0 w-full flex-1 flex-col'>
           <ScrollArea
             className='min-h-0 flex-1'
-            viewportClassName='flex h-full w-full flex-col'
+            viewportClassName={SHELL_VIEWPORT_CLASS}
           >
             <Outlet />
           </ScrollArea>
@@ -107,7 +117,7 @@ function AuthenticatedShell() {
       >
         <ScrollArea
           className='min-h-0 flex-1'
-          viewportClassName='flex h-full w-full flex-col'
+          viewportClassName={SHELL_VIEWPORT_CLASS}
         >
           <Outlet />
         </ScrollArea>

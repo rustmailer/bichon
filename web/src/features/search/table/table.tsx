@@ -52,6 +52,8 @@ declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     className: string
+    /** Relative share of the table width; columns are never wider than fit. */
+    weight?: number
   }
 }
 
@@ -99,11 +101,31 @@ export function SearchTable({ columns, data, onRowClick, setSortBy, setSortOrder
     getFacetedUniqueValues: getFacetedUniqueValues(),
   })
 
+  // Fixed layout, with each visible column taking a share of the window
+  // instead of its intrinsic width. Long content truncates inside the cell;
+  // the table itself never scrolls sideways.
+  const visibleColumns = table.getVisibleLeafColumns()
+  const weights = visibleColumns.map(
+    (column) => Math.max(column.columnDef.meta?.weight ?? 1, 0.1)
+  )
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
+
   return (
     <div className="flex flex-1 flex-col gap-0.5">
       {children && (<>{children(table)}</>)}
-      <ScrollArea className='h-[calc(100vh-17rem)] rounded-md border' orientation='both'>
-        <ShadcnTable className='text-xs'>
+      <ScrollArea
+        className='h-[calc(100vh-17rem)] rounded-md border'
+        orientation='both'
+      >
+        <ShadcnTable className='w-full min-w-[860px] table-fixed text-xs lg:min-w-0'>
+          <colgroup>
+            {visibleColumns.map((column, index) => (
+              <col
+                key={column.id}
+                style={{ width: `${(weights[index] / totalWeight) * 100}%` }}
+              />
+            ))}
+          </colgroup>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className='group/row h-6'>
@@ -112,7 +134,7 @@ export function SearchTable({ columns, data, onRowClick, setSortBy, setSortOrder
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
-                      className={cn('h-6 py-0.5', header.column.columnDef.meta?.className ?? '')}
+                      className={cn('h-6 overflow-hidden py-0.5', header.column.columnDef.meta?.className ?? '')}
                     >
                       {header.isPlaceholder
                         ? null
@@ -138,12 +160,7 @@ export function SearchTable({ columns, data, onRowClick, setSortBy, setSortOrder
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cn('py-0.5 px-2', cell.column.columnDef.meta?.className ?? '')}
-                      style={{
-                        width: cell.column.columnDef.size,
-                        minWidth: cell.column.columnDef.minSize,
-                        maxWidth: cell.column.columnDef.maxSize
-                      }}
+                      className={cn('overflow-hidden py-0.5 px-2', cell.column.columnDef.meta?.className ?? '')}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,

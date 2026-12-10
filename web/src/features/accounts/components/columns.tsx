@@ -44,7 +44,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
       cell: ({ row }) => <FavoriteStarAction accountId={row.original.id} />,
       enableSorting: false,
       enableHiding: false,
-      meta: { className: 'w-10 text-center' },
+      meta: { className: 'text-center', weight: 0.4 },
     },
     {
       // Never shown: the toolbar's "Favorites only" toggle filters on it.
@@ -68,7 +68,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
       },
       enableSorting: false,
       enableHiding: false,
-      meta: { className: 'max-w-[100px]' },
+      meta: { className: 'text-xs', weight: 0.9 },
     },
     {
       accessorKey: "account_name",
@@ -78,7 +78,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
       cell: ({ row }) => {
         return <LongText className='text-xs'>{row.original.account_name ?? "n/a"}</LongText>
       },
-      meta: { className: 'max-w-[90px] text-center' },
+      meta: { className: 'text-center', weight: 1.0 },
     },
     {
       accessorKey: "email",
@@ -112,12 +112,12 @@ export function useColumns(): ColumnDef<AccountModel>[] {
                 </Tooltip>
               </TooltipProvider>
             )}
-            <LongText className='text-xs'>{email}</LongText>
+            <LongText className='min-w-0 text-xs'>{email}</LongText>
           </div>
         )
       },
       enableHiding: false,
-      meta: { className: 'max-w-[220px]' },
+      meta: { className: 'text-xs', weight: 2.0 },
     },
     {
       accessorKey: "enabled",
@@ -125,10 +125,8 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader className="justify-center" column={column} title={t('accounts.enabled')} />
       ),
       cell: EnableAction,
-      // No width cap: the toggle is tiny, so this column is sized by its
-      // header. Capping it at 86px left no room for a title plus the sort
-      // caret ("Aktiviert" was ellipsized although the table had space).
-      meta: { className: 'text-center' },
+      // The toggle is tiny; the column only needs room for its sort header.
+      meta: { className: 'text-center', weight: 0.55 },
       enableHiding: false,
     },
     {
@@ -137,7 +135,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader column={column} title={t('accounts.auth')} />
       ),
       cell: OAuth2Action,
-      meta: { className: 'text-center max-w-[86px]' },
+      meta: { className: 'text-center', weight: 0.55 },
       enableHiding: false,
       enableSorting: false
     },
@@ -159,7 +157,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         }
         return <LongText className='text-xs'>{row.original.account_type}</LongText>
       },
-      meta: { className: 'text-center max-w-[60px]' },
+      meta: { className: 'text-center', weight: 0.9 },
       enableHiding: false,
       enableSorting: false
     },
@@ -179,7 +177,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         }
         return <LongText className="text-center  text-xs">{row.original.download_interval_min} min</LongText>
       },
-      meta: { className: 'text-center max-w-[160px]' },
+      meta: { className: 'text-center', weight: 1.0 },
       enableHiding: false,
     },
     {
@@ -188,7 +186,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         <DataTableColumnHeader column={column} title={t('accounts.state')} />
       ),
       cell: RunningStateCellAction,
-      meta: { className: 'text-center' },
+      meta: { className: 'text-center', weight: 1.0 },
       enableHiding: false,
     },
     {
@@ -200,22 +198,16 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         const { created_user_name, created_user_email } = row.original;
         return (
           <div className="flex flex-col items-center leading-[1.1]">
-            <TooltipProvider delayDuration={0}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="text-xs font-medium text-foreground leading-none cursor-default">
-                    {created_user_name}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{created_user_email}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <LongText
+              className="max-w-full text-xs font-medium text-foreground leading-none"
+              content={`${created_user_name} — ${created_user_email}`}
+            >
+              {created_user_name}
+            </LongText>
           </div>
         );
       },
-      meta: { className: 'w-60 text-center' },
+      meta: { className: 'text-center', weight: 1.2 },
       enableHiding: false,
     },
     {
@@ -228,7 +220,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         const date = format(new Date(created_at), 'yyyy-MM-dd HH:mm:ss');
         return <LongText className='max-w-36 text-xs'>{date}</LongText>;
       },
-      meta: { className: 'w-36' },
+      meta: { className: 'text-xs', weight: 1.3 },
       enableHiding: false,
     },
     {
@@ -241,12 +233,13 @@ export function useColumns(): ColumnDef<AccountModel>[] {
         const date = format(new Date(updated_at), 'yyyy-MM-dd HH:mm:ss');
         return <LongText className='max-w-36 text-xs'>{date}</LongText>;
       },
-      meta: { className: 'w-36' },
+      meta: { className: 'text-xs', weight: 1.3 },
       enableHiding: false,
     },
     {
       id: 'actions',
       cell: DataTableRowActions,
+      meta: { className: 'text-center', weight: 0.45 },
     },
   ]
 }

@@ -42,6 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataTablePagination } from '@/components/data-table-pagination'
+import { cn } from '@/lib/utils'
 import { loadPageSize } from '@/lib/pagination'
 import { DataTableToolbar } from './data-table-toolbar'
 import { useTranslation } from 'react-i18next'
@@ -52,6 +53,8 @@ declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     className: string
+    /** Relative share of the table width; columns are never wider than fit. */
+    weight?: number
   }
 }
 
@@ -128,11 +131,25 @@ export function AccountTable({ columns, data }: DataTableProps) {
     getFacetedUniqueValues: getFacetedUniqueValues(),
   })
 
+  const visibleColumns = table.getVisibleLeafColumns()
+  const weights = visibleColumns.map(
+    (column) => Math.max(column.columnDef.meta?.weight ?? 1, 0.1)
+  )
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
+
   return (
     <div className='space-y-4'>
       <DataTableToolbar table={table} />
-      <div className='rounded-md border'>
-        <Table>
+      <div className='overflow-x-auto rounded-md border'>
+        <Table className='w-full min-w-[900px] table-fixed lg:min-w-0'>
+          <colgroup>
+            {visibleColumns.map((column, index) => (
+              <col
+                key={column.id}
+                style={{ width: `${(weights[index] / totalWeight) * 100}%` }}
+              />
+            ))}
+          </colgroup>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className='group/row'>
@@ -141,7 +158,7 @@ export function AccountTable({ columns, data }: DataTableProps) {
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
-                      className={header.column.columnDef.meta?.className ?? ''}
+                      className={cn('overflow-hidden', header.column.columnDef.meta?.className)}
                     >
                       {header.isPlaceholder
                         ? null
@@ -166,7 +183,7 @@ export function AccountTable({ columns, data }: DataTableProps) {
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cell.column.columnDef.meta?.className ?? ''}
+                      className={cn('overflow-hidden', cell.column.columnDef.meta?.className)}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,

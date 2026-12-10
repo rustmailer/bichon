@@ -102,7 +102,7 @@ export function AttachmentListTable({
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' }
+      meta: { className: 'text-left text-xs', weight: 2.2 }
     },
     {
       accessorKey: "subject",
@@ -132,9 +132,7 @@ export function AttachmentListTable({
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' },
-      minSize: 380,
-      maxSize: 380,
+      meta: { className: 'text-left text-xs', weight: 3.0 },
     },
     {
       accessorKey: "name",
@@ -178,7 +176,7 @@ export function AttachmentListTable({
           </div>
         );
       },
-      meta: { className: 'text-left text-xs' },
+      meta: { className: 'text-left text-xs', weight: 2.8 },
     },
     {
       accessorKey: 'content_type',
@@ -194,9 +192,7 @@ export function AttachmentListTable({
           </span>
         );
       },
-      meta: { className: 'text-left text-xs' },
-      minSize: 80,
-      maxSize: 80,
+      meta: { className: 'text-left text-xs', weight: 0.8 },
     },
     {
       accessorKey: 'size',
@@ -204,9 +200,7 @@ export function AttachmentListTable({
         <DataTableColumnHeader column={column} title={t('attachment.size')} />
       ),
       cell: ({ row }) => <span className='text-xs max-w-[40px]'>{formatBytes(row.original.size)}</span>,
-      meta: { className: 'text-left text-xs' },
-      minSize: 80,
-      maxSize: 80,
+      meta: { className: 'text-left text-xs', weight: 0.9 },
     },
     {
       accessorKey: 'date',
@@ -220,7 +214,7 @@ export function AttachmentListTable({
         return (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className='text-xs whitespace-nowrap'>
+              <span className='block truncate text-xs'>
                 {dateDisplay === 'absolute' ? absolute : relative}
               </span>
             </TooltipTrigger>
@@ -230,17 +224,13 @@ export function AttachmentListTable({
           </Tooltip>
         )
       },
-      meta: { className: 'text-left text-xs' },
-      minSize: 130,
-      maxSize: 130,
+      meta: { className: 'text-left text-xs', weight: 1.5 },
     },
     {
       id: 'actions',
       header: t('users.columns.actions'),
       cell: DataTableRowActions,
-      meta: { className: 'text-left text-xs' },
-      minSize: 60,
-      maxSize: 60,
+      meta: { className: 'text-left text-xs', weight: 0.65 },
     },
   ]
 
