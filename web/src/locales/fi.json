@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "Virhe",
     "alertWarning": "Varoitus",
+    "dismissNotification": "Hylkää ilmoitus",
     "notifications": "Järjestelmäilmoitukset"
   },
   "systemConfig": {

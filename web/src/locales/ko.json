@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "오류",
     "alertWarning": "경고",
+    "dismissNotification": "알림 닫기",
     "notifications": "시스템 알림"
   },
   "systemConfig": {

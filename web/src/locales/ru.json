@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "Ошибка",
     "alertWarning": "Предупреждение",
+    "dismissNotification": "Отклонить уведомление",
     "notifications": "Системные уведомления"
   },
   "systemConfig": {

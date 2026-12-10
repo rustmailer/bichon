@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "错误",
     "alertWarning": "警告",
+    "dismissNotification": "忽略通知",
     "notifications": "系统通知"
   },
   "systemConfig": {

@@ -15,13 +15,14 @@
 //
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BellIcon, Loader2, ExternalLinkIcon } from 'lucide-react'
+import { BellIcon, Loader2, ExternalLinkIcon, XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { get_notifications, SystemAlert } from '@/api/system/api'
+import { useCurrentUser } from '@/hooks/use-current-user'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,6 +42,42 @@ interface Release {
   published_at: string
   body: string
   html_url: string
+}
+
+/**
+ * Release tags acknowledged per user, remembered per browser so the badge does
+ * not survive a reload. Keyed by user id: on a shared browser one account's
+ * acknowledgement must not hide the notice from another, and the record
+ * survives sign-out (see `KEPT_STORAGE_KEYS`) so the same account keeps it. A
+ * later release has a different tag and shows again.
+ */
+type DismissedReleases = Record<string, string>
+
+const DISMISSED_RELEASES_KEY = 'bichon_dismissed_releases'
+
+function readDismissedReleases(): DismissedReleases {
+  try {
+    const raw = localStorage.getItem(DISMISSED_RELEASES_KEY)
+    if (!raw) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {}
+    }
+    return parsed as DismissedReleases
+  } catch {
+    // Unreadable or blocked storage (private mode, quota) — nothing dismissed.
+    return {}
+  }
+}
+
+function writeDismissedRelease(userId: number, tagName: string) {
+  const dismissed = readDismissedReleases()
+  dismissed[String(userId)] = tagName
+  try {
+    localStorage.setItem(DISMISSED_RELEASES_KEY, JSON.stringify(dismissed))
+  } catch {
+    // Best effort: the badge returns on reload if storage is unavailable.
+  }
 }
 
 interface BaseNotification {
@@ -70,13 +107,38 @@ export function NotificationPopover() {
   })
 
   const { t } = useTranslation()
+  const { user, isPending: userPending } = useCurrentUser()
+  const [dismissedReleases, setDismissedReleases] = useState<DismissedReleases>(
+    readDismissedReleases
+  )
+
+  const dismissedRelease = user
+    ? (dismissedReleases[String(user.id)] ?? null)
+    : null
+
+  const dismissRelease = (tagName: string) => {
+    if (!user) return
+    writeDismissedRelease(user.id, tagName)
+    setDismissedReleases((current) => ({
+      ...current,
+      [String(user.id)]: tagName,
+    }))
+  }
 
   const activeNotifications = useMemo((): ActiveNotification[] => {
     if (!data) return []
 
     const notifications: ActiveNotification[] = []
 
-    if (data.release.is_newer && data.release.latest) {
+    // Hold the release notice until the account is known: otherwise an
+    // already-dismissed notice would flash for a frame before `/current-user`
+    // resolves. System alerts are account-independent and show immediately.
+    if (
+      !userPending &&
+      data.release.is_newer &&
+      data.release.latest &&
+      data.release.latest.tag_name !== dismissedRelease
+    ) {
       notifications.push({
         type: 'new-release',
         data: {
@@ -93,7 +155,7 @@ export function NotificationPopover() {
       })
     }
     return notifications
-  }, [data])
+  }, [data, dismissedRelease, userPending])
 
   const showNotificationBadge = activeNotifications.length > 0
 
@@ -155,7 +217,12 @@ export function NotificationPopover() {
                   {notification.type === 'system-alert' ? (
                     <SystemAlertView data={notification.data} />
                   ) : (
-                    <ReleaseNotificationView data={notification.data} />
+                    <ReleaseNotificationView
+                      data={notification.data}
+                      onDismiss={() =>
+                        dismissRelease(notification.data.tag_name)
+                      }
+                    />
                   )}
                 </div>
               ))}
@@ -167,15 +234,36 @@ export function NotificationPopover() {
   )
 }
 
-function ReleaseNotificationView({ data }: { data: Release }) {
+function ReleaseNotificationView({
+  data,
+  onDismiss,
+}: {
+  data: Release
+  onDismiss: () => void
+}) {
+  const { t } = useTranslation()
   return (
     <div className='space-y-4'>
       <div className='space-y-2'>
-        <div className='flex items-center justify-between'>
+        <div className='flex items-center justify-between gap-2'>
           <h3 className='text-sm font-semibold'>{data.tag_name}</h3>
-          <span className='text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full'>
-            New Release
-          </span>
+          <div className='flex shrink-0 items-center gap-1'>
+            <span className='text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full'>
+              New Release
+            </span>
+            <Button
+              variant='ghost'
+              size='icon'
+              className='h-6 w-6 text-muted-foreground hover:text-foreground'
+              aria-label={t(
+                'system.dismissNotification',
+                'Dismiss notification'
+              )}
+              onClick={onDismiss}
+            >
+              <XIcon className='h-3.5 w-3.5' />
+            </Button>
+          </div>
         </div>
         <p className='text-xs text-muted-foreground'>
           Released {data.published_at}
@@ -192,6 +280,9 @@ function ReleaseNotificationView({ data }: { data: Release }) {
             href={data.html_url}
             target='_blank'
             rel='noopener noreferrer'
+            // Dismiss the notification once the user has chosen to read the
+            // release notes; a future release carries a different tag.
+            onClick={onDismiss}
             className='text-xs text-primary hover:underline inline-flex items-center'
           >
             View full release notes{' '}

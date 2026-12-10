@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "エラー",
     "alertWarning": "警告",
+    "dismissNotification": "通知を閉じる",
     "notifications": "システム通知"
   },
   "systemConfig": {

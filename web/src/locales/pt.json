@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "Erro",
     "alertWarning": "Aviso",
+    "dismissNotification": "Ignorar notificação",
     "notifications": "Notificações do sistema"
   },
   "systemConfig": {

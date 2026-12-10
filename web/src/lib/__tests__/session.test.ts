@@ -27,15 +27,19 @@ describe('clearSessionState', () => {
     expect(localStorage.getItem('mailbox_account')).toBeNull()
   })
 
-  it('keeps browser-level language and theme personalization', () => {
+  it('keeps browser-level language, theme and release-dismissal personalization', () => {
     localStorage.setItem('i18nextLng', 'de')
     localStorage.setItem('vite-ui-theme', 'dark')
     localStorage.setItem('vite-ui-theme-follow-system', 'false')
+    localStorage.setItem('bichon_dismissed_releases', '{"7":"9.9.9"}')
 
     clearSessionStorage()
 
     expect(localStorage.getItem('i18nextLng')).toBe('de')
     expect(localStorage.getItem('vite-ui-theme')).toBe('dark')
     expect(localStorage.getItem('vite-ui-theme-follow-system')).toBe('false')
+    expect(localStorage.getItem('bichon_dismissed_releases')).toBe(
+      '{"7":"9.9.9"}'
+    )
   })
 })

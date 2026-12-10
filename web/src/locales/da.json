@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "Fejl",
     "alertWarning": "Advarsel",
+    "dismissNotification": "Afvis meddelelse",
     "notifications": "Systemmeddelelser"
   },
   "systemConfig": {

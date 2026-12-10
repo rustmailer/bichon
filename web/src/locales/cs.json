@@ -3044,6 +3044,7 @@
   "system": {
     "alertError": "Chyba",
     "alertWarning": "Upozornění",
+    "dismissNotification": "Zavřít oznámení",
     "notifications": "Systémová oznámení"
   },
   "systemConfig": {
