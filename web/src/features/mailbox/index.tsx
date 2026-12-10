@@ -78,8 +78,26 @@ export default function MailboxView() {
   const textQuery = (search.text ?? '').trim()
 
   const canShowSidebar = useMinWidth(768)
-  // Three fixed-ish columns need real estate: sidebar + list + reader.
-  const canShowReader = useMinWidth(1152)
+  // The three-column layout (folder tree + list + reader) must fit the space
+  // the page actually has, not the window: with the app sidebar expanded the
+  // content column can be ~250px narrower, and a viewport-width check showed
+  // the reader while its right edge (and quick actions) was clipped. Measure
+  // the row instead; when it cannot fit, selecting a message opens the drawer
+  // that already exists for narrow windows.
+  const wideColumns = useMinWidth(1280)
+  const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
+  const [rowWidth, setRowWidth] = React.useState(0)
+  React.useLayoutEffect(() => {
+    if (!rowEl) return
+    const update = () => setRowWidth(rowEl.getBoundingClientRect().width)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(rowEl)
+    return () => observer.disconnect()
+  }, [rowEl])
+  // `xl` widens the tree and list (320 + 460); below it they are 280 + 400.
+  // The reader needs 360 and the row has two 12px gaps.
+  const canShowReader = rowWidth >= (wideColumns ? 1164 : 1064)
 
   const { minimalList = [], isLoading: accountsLoading } = useMinimalAccountList()
 
@@ -384,7 +402,10 @@ export default function MailboxView() {
               {t('mailboxView.noAccounts')}
             </div>
           ) : (
-            <div className="mx-auto flex h-[calc(100dvh-7rem)] min-h-[420px] w-full gap-3">
+            <div
+              ref={setRowEl}
+              className="mx-auto flex h-[calc(100dvh-7rem)] min-h-[420px] w-full gap-3"
+            >
               {canShowSidebar && (
                 <FolderTree
                   accounts={accounts}
