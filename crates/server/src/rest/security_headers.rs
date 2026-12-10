@@ -20,8 +20,8 @@
 //!
 //! These headers are a browser-side backstop, not a replacement for input
 //! handling: they bound what a successfully injected snippet can do and stop
-//! the application from being framed, downgraded, or leaking URLs through
-//! `Referer`.
+//! the application from being framed by another origin, downgraded, or leaking
+//! URLs through `Referer`.
 //!
 //! Two policies are applied:
 //!
@@ -50,6 +50,12 @@ use bichon_core::settings::cli::SETTINGS;
 /// `img-src`/`media-src` include `http:`/`https:` on purpose: the email body
 /// is rendered in a `srcdoc` iframe, which inherits this policy, and the
 /// per-message "show remote content" opt-in would otherwise be dead.
+///
+/// `frame-ancestors` stays `'none'` here; the SPA entry document relaxes just
+/// that directive to `'self'` in [`index_csp`], because the attachment preview
+/// renders a PDF from a `blob:` URL in an iframe and Safari enforces the
+/// creator's `frame-ancestors` on that blob document. API responses and every
+/// other document keep the strict `'none'`.
 pub const APP_CSP: &str = "default-src 'self'; \
      script-src 'self'; \
      style-src 'self' 'unsafe-inline'; \
@@ -231,12 +237,21 @@ pub fn new_nonce() -> String {
 }
 
 /// The application CSP with a per-response nonce added to `script-src`.
+///
+/// The entry document also relaxes `frame-ancestors` to `'self'`: Safari
+/// applies the creator's `frame-ancestors` to the `blob:` PDF rendered in the
+/// attachment preview iframe, and `'none'` makes it refuse that document.
+/// `'self'` permits the app to frame its own preview while still refusing any
+/// other origin. Chrome is more lenient, which is why this only failed in
+/// Safari.
 pub fn index_csp(nonce: &str) -> String {
-    APP_CSP.replacen(
-        "script-src 'self'",
-        &format!("script-src 'self' 'nonce-{nonce}'"),
-        1,
-    )
+    APP_CSP
+        .replacen(
+            "script-src 'self'",
+            &format!("script-src 'self' 'nonce-{nonce}'"),
+            1,
+        )
+        .replacen("frame-ancestors 'none'", "frame-ancestors 'self'", 1)
 }
 
 #[cfg(test)]
@@ -262,6 +277,18 @@ mod tests {
             .get(header::CONTENT_SECURITY_POLICY)
             .and_then(|value| value.to_str().ok())
             .expect("CSP header")
+    }
+
+    /// Safari applies the creator's `frame-ancestors` to a `blob:` PDF opened
+    /// in the preview iframe. `'none'` refuses it, so the SPA entry document
+    /// uses `'self'`; API responses and every other document stay strict.
+    #[test]
+    fn only_the_entry_document_relaxes_frame_ancestors_for_blob_previews() {
+        assert!(APP_CSP.contains("frame-ancestors 'none'"));
+        let index = index_csp("abc123");
+        assert!(index.contains("frame-ancestors 'self'"));
+        assert!(!index.contains("frame-ancestors 'none'"));
+        assert!(index.contains("frame-src 'self' blob:"));
     }
 
     #[test]
