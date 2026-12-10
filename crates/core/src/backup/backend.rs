@@ -123,8 +123,8 @@ pub struct EngineBackend {
 impl EngineBackend {
     /// Build the backend from the effective configuration (WebUI overrides).
     /// Errors when the target is not fully configured, or — for a local
-    /// target — when the directory is gone or no longer on the volume it was
-    /// configured on.
+    /// target — when the directory is gone or no longer the target that was
+    /// configured (its identity marker is missing or different).
     pub fn from_settings() -> BichonResult<Self> {
         let target = config::target()?;
         let store = target.build_store()?;

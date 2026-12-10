@@ -339,8 +339,10 @@ async fn backup_config_get_ok_for_admin_and_masks_secrets() {
         "secrets must never be serialized: {raw}"
     );
     assert!(
-        raw.get("password").is_none() && raw.get("local_dir_volume").is_none(),
-        "unexpected fields in the config view (the volume fingerprint is an internal \
+        raw.get("password").is_none()
+            && raw.get("local_dir_volume").is_none()
+            && raw.get("local_dir_id").is_none(),
+        "unexpected fields in the config view (the target fingerprint is an internal \
          invariant, not API surface): {raw}"
     );
 

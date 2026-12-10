@@ -109,16 +109,30 @@ pub async fn fetch_notifications() -> BichonResult<Notifications> {
     })
 }
 
-/// Alerts derived from local state. Currently the non-fatal warnings reported
-/// by the most recent backup run (editions flag e.g. a database that has grown
-/// large enough to slow backups). The default administrator password is
-/// enforced at login instead of shown here.
+/// Alerts derived from local state: the warnings and the error (a refused or
+/// failed run) reported by the most recent backup run. Warnings flag e.g. a
+/// database that has grown large enough to slow backups. The default
+/// administrator password is enforced at login instead of shown here.
 fn system_alerts() -> Vec<SystemAlert> {
-    warnings_to_alerts(
-        crate::backup::manager::BACKUP_MANAGER
-            .state()
-            .last_warnings,
-    )
+    let state = crate::backup::manager::BACKUP_MANAGER.state();
+    backup_alerts(state.last_warnings, state.last_error)
+}
+
+/// Map the most recent backup run to bell alerts. Warnings are advisory;
+/// an error means the run was refused or failed, which the operator must see
+/// even if they never open the backup page (a mount-point guard can otherwise
+/// leave the archive without a backup for weeks).
+fn backup_alerts(warnings: Vec<String>, error: Option<String>) -> Vec<SystemAlert> {
+    let mut alerts = warnings_to_alerts(warnings);
+    if let Some(message) = error {
+        alerts.push(SystemAlert {
+            kind: "backup".to_string(),
+            severity: "error".to_string(),
+            title: "Backup failed".to_string(),
+            message,
+        });
+    }
+    alerts
 }
 
 /// Map backup-run warnings to notification alerts. Pure so it is testable
@@ -185,7 +199,7 @@ async fn check_new_release(owner: &str, repo: &str, current_version: &str) -> Re
 
 #[cfg(test)]
 mod test {
-    use super::warnings_to_alerts;
+    use super::{backup_alerts, warnings_to_alerts};
 
     #[test]
     fn backup_warnings_map_to_backup_alerts() {
@@ -200,6 +214,26 @@ mod test {
     #[test]
     fn empty_warnings_produce_no_alerts() {
         assert!(warnings_to_alerts(vec![]).is_empty());
+    }
+
+    #[test]
+    fn a_backup_error_becomes_an_error_alert() {
+        let alerts = backup_alerts(vec![], Some("local directory /backup is missing".into()));
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(alerts[0].kind, "backup");
+        assert_eq!(alerts[0].severity, "error");
+        assert!(alerts[0].message.contains("/backup"));
+    }
+
+    #[test]
+    fn warnings_and_an_error_can_coexist() {
+        let alerts = backup_alerts(
+            vec!["audit database is 2048 MB".into()],
+            Some("backup refused".into()),
+        );
+        assert_eq!(alerts.len(), 2);
+        assert!(alerts.iter().any(|a| a.severity == "warning"));
+        assert!(alerts.iter().any(|a| a.severity == "error"));
     }
 
     #[tokio::test]

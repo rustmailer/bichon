@@ -402,10 +402,18 @@ impl SystemApi {
         path = "/notifications",
         operation_id = "get_notifications"
     )]
-    async fn get_notifications(&self, _context: WrappedContext) -> ApiResult<Json<Notifications>> {
-        let notification = fetch_notifications()
+    async fn get_notifications(&self, context: WrappedContext) -> ApiResult<Json<Notifications>> {
+        let mut notification = fetch_notifications()
             .await
             .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        // Backup alerts include target paths and mount problems; they belong
+        // to the operators who can open the Backup page, not to every
+        // authenticated user who can see the bell.
+        if !context.has_permission(None, Permission::ROOT)
+            && !context.has_permission(None, Permission::BACKUP_MANAGE)
+        {
+            notification.alerts.retain(|alert| alert.kind != "backup");
+        }
         Ok(Json(notification))
     }
 

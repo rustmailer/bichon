@@ -37,13 +37,13 @@
 //! Both targets are configured here, but only the selected one is resolved
 //! into a store — [`target`] is the single entry point for that, and the
 //! place the local target's runtime guards live (data-root disjointness and
-//! the volume fingerprint).
+//! the target-identity marker).
 //!
 //! Historical `backup.*` `system_config` overrides are migrated on first
 //! load ([`migrate_legacy`]). Secrets never round-trip through the API in
 //! plaintext (the WebUI sees only `*_set` flags).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -72,6 +72,18 @@ pub const DEFAULT_SCHEDULE: &str = "0 0 3 * * *";
 
 /// Default prefix; the design-doc layout lives under `<prefix>/v1/`.
 pub const DEFAULT_PREFIX: &str = "bichon-backup";
+
+/// Marker file written into the local target directory. It carries a random
+/// id that the configuration records, so the identity of the target survives
+/// reboots even when the kernel device number does not.
+///
+/// Kept at the root of `local_dir` (not inside the backup tree) so changing
+/// the prefix does not invalidate it, and outside `<prefix>/v1/` so the store
+/// and retention never see it as a backup object.
+pub const TARGET_MARKER_FILE: &str = ".bichon-backup-target";
+
+const TARGET_MARKER_MAGIC: &str = "bichon-backup-target/v1";
+const TARGET_MARKER_MAX_ID_LEN: usize = 128;
 
 /// One-shot "rebase the audit chain on the next run" request, set by the
 /// Pro WebUI's rebase button (`backup.rebase`). A transient flag, so it stays
@@ -149,20 +161,31 @@ pub struct BackupConfig {
     /// the filesystem's `st_dev` on Unix (`None` on Windows — see
     /// [`capture_local_dir_volume`]).
     ///
-    /// This is the only reliable way to tell "the volume that was configured"
-    /// from "an empty directory of the same name on whatever filesystem sits
-    /// below it". A path is not evidence that its volume is there: a mount
-    /// point that is not mounted — a second disk that failed to mount, a USB
-    /// disk that was not plugged in, an NFS/SMB share that is down — is still
-    /// an ordinary empty directory, still exists, and still canonicalizes. The
-    /// same path therefore reports a *different* `st_dev` before and after the
-    /// volume goes away, and comparing the two is what stops a run from
+    /// A path is not evidence that its volume is mounted: a mount point that
+    /// is not mounted — a second disk that failed to mount, a USB disk that
+    /// was not plugged in, an NFS/SMB share that is down — is still an
+    /// ordinary empty directory, still exists, and still canonicalizes. The
+    /// same path therefore reports a *different* `st_dev` before and after
+    /// the volume goes away, and comparing the two is what stops a run from
     /// quietly filling the underlying filesystem instead.
     ///
-    /// Captured at save time and compared before every run; never refreshed at
-    /// run time, since a run only proceeds when the fingerprint already
-    /// matches.
+    /// It is **not** a stable identity across reboots for FUSE (mergerfs,
+    /// sshfs, rclone), NFS/SMB and device-mapper volumes, where the kernel
+    /// assigns a new device number. The run-time identity is therefore the
+    /// marker id in [`Self::local_dir_id`]; this value remains as a repair and
+    /// migration hint (restore a deleted marker when the device still
+    /// matches, and migrate documents written before the marker existed).
     pub local_dir_volume: Option<u64>,
+    /// Random id stored in [`TARGET_MARKER_FILE`] under `local_dir` when the
+    /// target is configured. A run proceeds only when the marker on disk
+    /// carries this id, which is what distinguishes "the configured volume"
+    /// from "an empty directory of the same name below an unmounted mount
+    /// point" without relying on the unstable `st_dev`.
+    ///
+    /// `None` in documents written before the marker existed; those migrate on
+    /// the first run (and any explicit save writes a marker).
+    #[serde(default)]
+    pub local_dir_id: Option<String>,
 }
 
 impl Default for BackupConfig {
@@ -180,6 +203,7 @@ impl Default for BackupConfig {
             s3_secret_key: None,
             local_dir: None,
             local_dir_volume: None,
+            local_dir_id: None,
         }
     }
 }
@@ -480,22 +504,112 @@ pub fn capture_local_dir_volume(dir: &Path) -> Option<u64> {
     }
 }
 
+/// Path of the target-identity marker for `dir`.
+fn target_marker_path(dir: &Path) -> PathBuf {
+    dir.join(TARGET_MARKER_FILE)
+}
+
+/// The id in the marker file, if it exists and is well-formed.
+///
+/// A malformed or truncated marker reads as `None`: callers then treat the
+/// target as unidentified and fall back to the legacy checks instead of
+/// trusting arbitrary content left in the directory.
+fn read_target_marker(dir: &Path) -> Option<String> {
+    let path = target_marker_path(dir);
+    // The marker is two short lines; refuse to read an unrelated large file
+    // that happens to carry the name.
+    if std::fs::metadata(&path).ok()?.len() > 4096 {
+        return None;
+    }
+    let raw = std::fs::read_to_string(path).ok()?;
+    let mut lines = raw.lines();
+    if lines.next()?.trim() != TARGET_MARKER_MAGIC {
+        return None;
+    }
+    let id = lines.next()?.trim();
+    if id.is_empty() || id.len() > TARGET_MARKER_MAX_ID_LEN {
+        return None;
+    }
+    Some(id.to_string())
+}
+
+/// Create or replace the marker in `dir`. Fails loudly: without a marker the
+/// guard cannot distinguish the configured target from an empty directory, so
+/// a save that claims to have configured one must not silently succeed.
+fn write_target_marker(dir: &Path, id: &str) -> BichonResult<()> {
+    std::fs::create_dir_all(dir).map_err(|e| {
+        raise_error!(
+            format!(
+                "backup: cannot create the local directory {}: {e}",
+                dir.display()
+            ),
+            ErrorCode::InternalError
+        )
+    })?;
+    let path = target_marker_path(dir);
+    let body = format!("{TARGET_MARKER_MAGIC}\n{id}\n");
+    std::fs::write(&path, body).map_err(|e| {
+        raise_error!(
+            format!(
+                "backup: cannot write the target marker {}: {e}. The local backup \
+                 directory must be writable.",
+                path.display()
+            ),
+            ErrorCode::InternalError
+        )
+    })
+}
+
+/// Best-effort write of a migrated marker id into the stored configuration.
+///
+/// Migration happens while a run is starting; a rejected write (for example
+/// the memdb gate during another backup) must not block the run. The marker
+/// file on disk is authoritative for this run either way, and the next access
+/// repeats the migration.
+fn persist_target_id(cfg: &BackupConfig, id: &str, volume: Option<u64>) {
+    let mut updated = cfg.clone();
+    updated.local_dir_id = Some(id.to_string());
+    updated.local_dir_volume = volume;
+    if let Err(e) = save(&updated) {
+        tracing::warn!(
+            "backup: could not persist the local target marker id ({e}); \
+             the marker file still identifies the target"
+        );
+    }
+}
+
 /// Serialize, encrypt the two credentials and persist the document, then
 /// refresh the cache. Rejects with `429` while a backup window is open (the
 /// memdb write gate is paused).
 pub fn save(cfg: &BackupConfig) -> BichonResult<()> {
     validate(cfg)?;
-    // Re-fingerprint the local target on every save rather than only when the
+    // Re-identify the local target on every save rather than only when the
     // path changes. That makes a save the operator's way to *confirm* the
-    // current mount: if a previous save recorded the wrong volume (configured
-    // before the volume was mounted), re-saving after mounting fixes it in one
-    // step, which is exactly what the mismatch error tells them to do.
+    // current mount: if a previous save recorded the wrong directory
+    // (configured before the volume was mounted), re-saving after mounting
+    // fixes the marker in one step, which is exactly what the mismatch error
+    // tells them to do.
     let mut cfg = cfg.clone();
     if cfg.target_type == BackupTargetType::Local {
-        cfg.local_dir_volume = cfg
-            .local_dir
-            .as_deref()
-            .and_then(|dir| capture_local_dir_volume(Path::new(dir)));
+        let dir = cfg.local_dir.as_deref().unwrap_or("").to_string();
+        let path = Path::new(&dir);
+        // A save is the operator's explicit confirmation of whatever is
+        // currently at this path. An existing marker is adopted rather than
+        // overwritten — it may belong to the same target after a directory
+        // move, and clobbering it would break another configuration that
+        // shares the path. With no marker, repair the stored id (the marker
+        // was deleted) or mint one for a fresh target.
+        let id = read_target_marker(path).unwrap_or_else(|| {
+            cfg.local_dir_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
+        });
+        write_target_marker(path, &id)?;
+        cfg.local_dir_id = Some(id);
+        cfg.local_dir_volume = capture_local_dir_volume(path);
     }
     let json = serde_json::to_string(&cfg).map_err(|e| {
         raise_error!(
@@ -693,6 +807,19 @@ pub fn local_dir_volume() -> Option<u64> {
     load().local_dir_volume
 }
 
+/// The marker id recorded for the local target, if any.
+pub fn local_dir_id() -> Option<String> {
+    load().local_dir_id
+}
+
+/// Install a config directly into the cache, bypassing `save`'s
+/// re-fingerprinting. Tests need this to simulate a reboot that changed
+/// `st_dev` (or a legacy document without an id).
+#[cfg(test)]
+fn install_cached_for_test(cfg: BackupConfig) {
+    *CACHED.write().unwrap() = Some(Arc::new(cfg));
+}
+
 // ── effective target ───────────────────────────────────────────────────────
 
 /// A stable identifier for the backup chain the current configuration writes
@@ -735,11 +862,16 @@ pub fn destination() -> String {
 ///
 /// For a local target this is where the two checks that cannot live in
 /// [`validate`] happen: the directory must be disjoint from the live data
-/// root, and it must still resolve to the same volume it did when it was
-/// saved. The second is what catches a volume that has gone away — a mount
-/// point whose volume is not mounted (a second disk, a USB disk, an NFS/SMB
-/// share) is still an ordinary directory, so without it a run would quietly
-/// write backups onto whatever filesystem sits below.
+/// root, and it must still be the target that was configured. The second is
+/// what catches a volume that has gone away — a mount point whose volume is
+/// not mounted (a second disk, a USB disk, an NFS/SMB share) is still an
+/// ordinary directory, so without it a run would quietly write backups onto
+/// whatever filesystem sits below.
+///
+/// Identity comes from the marker file, not from `st_dev`: the device number
+/// is not stable across reboots on FUSE, NFS/SMB and device-mapper volumes.
+/// `st_dev` is still consulted to repair a deleted marker and to migrate
+/// documents written before the marker existed.
 ///
 /// Called on every run (the manager rebuilds its backend each time), so these
 /// checks re-run before every backup rather than once at configuration time.
@@ -767,21 +899,87 @@ pub fn target() -> BichonResult<BackupTarget> {
                 ));
             }
             validate_local_target(&cfg, Some(&crate::settings::dir::DATA_DIR_MANAGER.root_dir))?;
-            if let (Some(expected), Some(actual)) = (
-                cfg.local_dir_volume,
-                capture_local_dir_volume(&path),
-            ) {
-                if expected != actual {
+
+            let actual_volume = capture_local_dir_volume(&path);
+            let marker = read_target_marker(&path);
+            let stored_id = cfg
+                .local_dir_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|id| !id.is_empty());
+
+            match (stored_id, marker) {
+                // The marker is the identity: a matching id is enough even
+                // when the kernel device number changed across a reboot.
+                (Some(expected), Some(found)) if expected == found => {}
+                (Some(expected), Some(found)) => {
                     return Err(raise_error!(
                         format!(
-                            "backup: local directory {dir} is on a different volume than when \
-                             it was configured. The volume it was set up on is probably not \
-                             mounted, so the path now resolves to an ordinary directory on \
-                             the filesystem below it. Mount the volume and re-save the \
-                             configuration (or clear local_dir) before backing up."
+                            "backup: local directory {dir} contains a target marker for a \
+                             different backup target ({found}, configured as {expected}). \
+                             Mount the original volume and re-save the backup settings \
+                             (or clear local_dir) before backing up."
                         ),
                         ErrorCode::InvalidParameter
                     ));
+                }
+                // The marker disappeared but the device number still matches:
+                // the volume is the same, so restore the marker instead of
+                // refusing a legitimate target.
+                (Some(expected), None) => {
+                    if cfg.local_dir_volume.is_some() && cfg.local_dir_volume == actual_volume {
+                        write_target_marker(&path, expected)?;
+                    } else {
+                        return Err(raise_error!(
+                            format!(
+                                "backup: local directory {dir} is missing the target marker {} \
+                                 and is no longer on the volume it was configured on. The \
+                                 volume is probably not mounted, so the path now resolves to \
+                                 an ordinary directory below it. Mount the volume and re-save \
+                                 the configuration (or clear local_dir) before backing up.",
+                                target_marker_path(&path).display()
+                            ),
+                            ErrorCode::InvalidParameter
+                        ));
+                    }
+                }
+                // A document written before the marker existed, or one whose
+                // marker was written by an earlier migration: adopt it.
+                (None, Some(found)) => {
+                    persist_target_id(&cfg, &found, actual_volume);
+                }
+                // No id anywhere. Keep the old st_dev behaviour, but accept a
+                // mismatch when the backup repository is already there — that
+                // is the common reboot case for FUSE/NFS/LVM, where the volume
+                // is mounted and intact but its device number changed. Then
+                // write the marker so this never happens again.
+                (None, None) => {
+                    let volume_ok = match (cfg.local_dir_volume, actual_volume) {
+                        (Some(expected), Some(actual)) => expected == actual,
+                        // No fingerprint on this platform (Windows) or the
+                        // path became readable now; the old behaviour was to
+                        // skip the comparison, so preserve it.
+                        _ => true,
+                    };
+                    let repository_present = path.join(&cfg.prefix).join(LAYOUT_DIR).is_dir();
+                    if volume_ok || repository_present {
+                        let id = uuid::Uuid::new_v4().to_string();
+                        write_target_marker(&path, &id)?;
+                        persist_target_id(&cfg, &id, actual_volume);
+                    } else {
+                        return Err(raise_error!(
+                            format!(
+                                "backup: local directory {dir} is on a different volume than \
+                                 when it was configured, and no Bichon backup repository or \
+                                 target marker was found there. The volume it was set up on is \
+                                 probably not mounted, so the path now resolves to an ordinary \
+                                 directory on the filesystem below it. Mount the volume and \
+                                 re-save the configuration (or clear local_dir) before backing \
+                                 up."
+                            ),
+                            ErrorCode::InvalidParameter
+                        ));
+                    }
                 }
             }
             Ok(BackupTarget::Local(path))
@@ -1447,13 +1645,16 @@ mod tests {
         assert_eq!(legacy.target_type, BackupTargetType::S3);
         assert!(legacy.local_dir.is_none());
         assert!(legacy.local_dir_volume.is_none());
+        assert!(legacy.local_dir_id.is_none());
 
-        // And a local document round-trips, including the fingerprint.
+        // And a local document round-trips, including the marker id and the
+        // legacy device fingerprint.
         let dir = temp_dir("roundtrip-local");
         let cfg = BackupConfig {
             target_type: BackupTargetType::Local,
             local_dir: Some(dir.display().to_string()),
             local_dir_volume: capture_local_dir_volume(&dir),
+            local_dir_id: Some("01234567-89ab-cdef-0123-456789abcdef".to_string()),
             ..Default::default()
         };
         let json = serde_json::to_string(&cfg).unwrap();
@@ -1529,5 +1730,229 @@ mod tests {
         assert_ne!(destination(), local_destination);
 
         cleanup();
+    }
+
+    // ── local target identity marker ──────────────────────────────────────
+
+    fn local_cfg(dir: &Path) -> BackupConfig {
+        BackupConfig {
+            target_type: BackupTargetType::Local,
+            local_dir: Some(dir.display().to_string()),
+            prefix: "archive".to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn target_marker_roundtrips_and_rejects_garbage() {
+        let dir = temp_dir("marker-roundtrip");
+        assert!(read_target_marker(&dir).is_none());
+
+        write_target_marker(&dir, "id-1").unwrap();
+        assert_eq!(read_target_marker(&dir).as_deref(), Some("id-1"));
+
+        // Wrong magic: never trust an unrelated file with that name.
+        std::fs::write(target_marker_path(&dir), "not-a-marker\nid-1\n").unwrap();
+        assert!(read_target_marker(&dir).is_none());
+
+        // Empty id.
+        std::fs::write(
+            target_marker_path(&dir),
+            format!("{TARGET_MARKER_MAGIC}\n\n"),
+        )
+        .unwrap();
+        assert!(read_target_marker(&dir).is_none());
+
+        // An unrelated oversized file with the marker name is ignored.
+        std::fs::write(
+            target_marker_path(&dir),
+            format!("{TARGET_MARKER_MAGIC}\n{}\n", "x".repeat(5000)),
+        )
+        .unwrap();
+        assert!(read_target_marker(&dir).is_none());
+
+        // A save can replace the id.
+        write_target_marker(&dir, "id-2").unwrap();
+        assert_eq!(read_target_marker(&dir).as_deref(), Some("id-2"));
+    }
+
+    #[tokio::test]
+    async fn save_writes_the_marker_and_repairs_it_for_the_stored_id() {
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+        init_test_env();
+        cleanup();
+
+        let dir = temp_dir("marker-save");
+        save(&local_cfg(&dir)).unwrap();
+        let saved = load();
+        let id = saved.local_dir_id.clone().expect("save must record an id");
+        assert_eq!(read_target_marker(&dir).as_deref(), Some(id.as_str()));
+        assert_eq!(saved.local_dir_volume, capture_local_dir_volume(&dir));
+
+        // Deleting the marker and saving again restores it with the same id.
+        std::fs::remove_file(target_marker_path(&dir)).unwrap();
+        save(&saved).unwrap();
+        assert_eq!(read_target_marker(&dir).as_deref(), Some(id.as_str()));
+
+        // A marker written before the id was stored is adopted instead of
+        // being replaced with a fresh id.
+        std::fs::write(
+            target_marker_path(&dir),
+            format!("{TARGET_MARKER_MAGIC}\nlegacy-marker-id\n"),
+        )
+        .unwrap();
+        let mut legacy = local_cfg(&dir);
+        legacy.local_dir_id = None;
+        save(&legacy).unwrap();
+        assert_eq!(
+            load().local_dir_id.as_deref(),
+            Some("legacy-marker-id"),
+            "an existing marker is the target's identity"
+        );
+
+        // An existing marker is the target's identity: an explicit save adopts
+        // it rather than overwriting it (the path may be shared by another
+        // configuration, and the marker must keep identifying the directory).
+        let mut explicit = local_cfg(&dir);
+        explicit.local_dir_id = Some("explicit-id".to_string());
+        save(&explicit).unwrap();
+        assert_eq!(read_target_marker(&dir).as_deref(), Some("legacy-marker-id"));
+        assert_eq!(load().local_dir_id.as_deref(), Some("legacy-marker-id"));
+
+        cleanup();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// A reboot that changes `st_dev` (mergerfs/NFS/LVM) must not refuse a
+    /// target whose marker still matches.
+    #[tokio::test]
+    async fn target_accepts_a_changed_device_when_the_marker_matches() {
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+        init_test_env();
+        cleanup();
+
+        let dir = temp_dir("target-marker-match");
+        save(&local_cfg(&dir)).unwrap();
+        let saved = load();
+        let id = saved.local_dir_id.clone().expect("id recorded");
+        assert_eq!(read_target_marker(&dir).as_deref(), Some(id.as_str()));
+
+        // Simulate the reboot: same directory and marker, different st_dev.
+        let mut rebooted = saved.clone();
+        rebooted.local_dir_volume = Some(u64::MAX);
+        install_cached_for_test(rebooted);
+        assert!(
+            matches!(target().unwrap(), BackupTarget::Local(p) if p == dir),
+            "a matching marker must win over an unstable st_dev"
+        );
+
+        cleanup();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn target_refuses_a_missing_or_foreign_marker() {
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+        init_test_env();
+        cleanup();
+
+        let dir = temp_dir("target-marker-missing");
+        save(&local_cfg(&dir)).unwrap();
+        let saved = load();
+
+        // Marker gone and the device changed: the volume is probably not
+        // mounted, so refuse instead of writing to the filesystem below.
+        std::fs::remove_file(target_marker_path(&dir)).unwrap();
+        let mut rebooted = saved.clone();
+        rebooted.local_dir_volume = Some(u64::MAX);
+        install_cached_for_test(rebooted);
+        assert!(target().is_err(), "missing marker on a different device");
+
+        // Marker gone but the device still matches: the marker was deleted;
+        // restore it rather than refusing a legitimate target. Windows has no
+        // device fingerprint, so there is nothing to compare and the missing
+        // marker stays a refusal.
+        install_cached_for_test(saved.clone());
+        if cfg!(unix) {
+            assert!(target().is_ok());
+            assert!(read_target_marker(&dir).is_some(), "marker repaired");
+        } else {
+            assert!(target().is_err());
+            write_target_marker(&dir, saved.local_dir_id.as_deref().unwrap()).unwrap();
+        }
+
+        // A marker belonging to another target is a hard refusal.
+        std::fs::write(
+            target_marker_path(&dir),
+            format!("{TARGET_MARKER_MAGIC}\nsome-other-target\n"),
+        )
+        .unwrap();
+        assert!(target().is_err(), "foreign marker must be refused");
+
+        cleanup();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn legacy_target_migrates_when_the_device_matches_or_the_repository_exists() {
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+        init_test_env();
+        cleanup();
+
+        // Legacy document: no id, no marker, but the device still matches.
+        let dir = temp_dir("target-legacy");
+        let legacy = BackupConfig {
+            local_dir_volume: capture_local_dir_volume(&dir),
+            ..local_cfg(&dir)
+        };
+        install_cached_for_test(legacy);
+        target().expect("matching legacy fingerprint must be accepted");
+        let migrated = read_target_marker(&dir).expect("migration writes a marker");
+        assert_eq!(local_dir_id().as_deref(), Some(migrated.as_str()));
+
+        // An older/restored document without the id but a marker on disk:
+        // adopt the marker instead of minting a new identity.
+        let mut restored = local_cfg(&dir);
+        restored.local_dir_volume = capture_local_dir_volume(&dir);
+        install_cached_for_test(restored);
+        target().expect("existing marker identifies the target");
+        assert_eq!(local_dir_id().as_deref(), Some(migrated.as_str()));
+
+        // Marker deleted, and the device no longer matches — but the backup
+        // repository is present, which is the post-reboot FUSE/NFS case.
+        std::fs::remove_file(target_marker_path(&dir)).unwrap();
+        std::fs::create_dir_all(dir.join("archive").join(LAYOUT_DIR)).unwrap();
+        let legacy = BackupConfig {
+            local_dir_volume: Some(u64::MAX),
+            ..local_cfg(&dir)
+        };
+        install_cached_for_test(legacy);
+        target().expect("an intact repository identifies the target");
+        assert!(read_target_marker(&dir).is_some());
+
+        cleanup();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn legacy_target_is_refused_on_a_changed_device_without_a_repository() {
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+        init_test_env();
+        cleanup();
+
+        let dir = temp_dir("target-legacy-refuse");
+        let legacy = BackupConfig {
+            local_dir_volume: Some(u64::MAX),
+            ..local_cfg(&dir)
+        };
+        install_cached_for_test(legacy);
+        assert!(
+            target().is_err(),
+            "an empty directory on a different device is the unmounted-mount case"
+        );
+
+        cleanup();
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
