@@ -17,7 +17,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import {
   Popover,
@@ -46,32 +46,58 @@ export default function LongText({
   content,
 }: Props) {
   const detail = content ?? children
-  const ref = useRef<HTMLDivElement>(null)
+  // Two refs because the overflow branch renders a desktop tooltip trigger and
+  // a mobile popover trigger at the same time; only one of them has a layout
+  // box (`display:none` on the other), so measurement must pick the visible
+  // one instead of assuming the last mounted ref is the right element.
+  const desktopRef = useRef<HTMLDivElement>(null)
+  const mobileRef = useRef<HTMLDivElement>(null)
   const [isOverflown, setIsOverflown] = useState(false)
 
-  useEffect(() => {
-    if (checkOverflow(ref.current)) {
-      setIsOverflown(true)
-      return
-    }
-
-    setIsOverflown(false)
+  const measure = useCallback(() => {
+    const visible = [desktopRef.current, mobileRef.current].find(
+      (element) =>
+        element !== null &&
+        (element.offsetWidth > 0 || element.offsetHeight > 0)
+    )
+    setIsOverflown(checkOverflow(visible ?? null))
   }, [])
+
+  // Content can arrive after mount (search results) and the column can be
+  // narrowed later (window resize, column picker). Both change the answer.
+  useLayoutEffect(() => {
+    measure()
+  }, [measure, children])
+
+  useEffect(() => {
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => window.removeEventListener('resize', measure)
+    }
+    const observer = new ResizeObserver(measure)
+    for (const element of [desktopRef.current, mobileRef.current]) {
+      if (element) observer.observe(element)
+    }
+    return () => observer.disconnect()
+    // Re-attach when the branch changes: the visible trigger is a different
+    // element before and after `isOverflown` flips.
+  }, [measure, isOverflown])
 
   if (!isOverflown)
     return (
-      <div ref={ref} className={cn('truncate', className)}>
+      <div ref={desktopRef} className={cn('truncate', className)}>
         {children}
       </div>
     )
 
   return (
     <>
-      <div className='hidden sm:block'>
+      <div className='hidden min-w-0 w-full sm:block'>
         <TooltipProvider delayDuration={0}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <div ref={ref} className={cn('truncate', className)}>
+              <div ref={desktopRef} className={cn('truncate', className)}>
                 {children}
               </div>
             </TooltipTrigger>
@@ -81,10 +107,10 @@ export default function LongText({
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div className='sm:hidden'>
+      <div className='min-w-0 w-full sm:hidden'>
         <Popover>
           <PopoverTrigger asChild>
-            <div ref={ref} className={cn('truncate', className)}>
+            <div ref={mobileRef} className={cn('truncate', className)}>
               {children}
             </div>
           </PopoverTrigger>
