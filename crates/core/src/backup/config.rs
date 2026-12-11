@@ -752,6 +752,16 @@ pub fn schedule() -> String {
     load().schedule
 }
 
+/// UTC millis the configuration document was last written, `None` when
+/// nothing is stored. The overdue check uses this to date "backups are
+/// expected from here" before any run has succeeded.
+pub fn saved_at() -> Option<i64> {
+    find_impl::<BackupConfigEntry>(DB_MANAGER.db(), ENTRY_KEY)
+        .ok()
+        .flatten()
+        .map(|entry| entry.updated_at)
+}
+
 pub fn s3_endpoint() -> Option<String> {
     load().s3_endpoint
 }

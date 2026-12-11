@@ -182,7 +182,7 @@ fn add_skip(map: &mut BTreeMap<String, u64>, reason: &str) {
 
 fn backup_snapshot() -> (bool, Option<i64>, bool) {
     let configured = backup_config::enabled();
-    let last_success_at = BACKUP_MANAGER.state().last_success_at;
+    let last_success_at = BACKUP_MANAGER.last_success_at();
     let is_recent = configured
         && last_success_at
             .map(|at| utc_now!() - at <= 7 * DAY_MS)
@@ -198,7 +198,7 @@ fn backup_warning() -> Option<String> {
                 .to_string(),
         );
     }
-    match BACKUP_MANAGER.state().last_success_at {
+    match BACKUP_MANAGER.last_success_at() {
         Some(at) if utc_now!() - at <= 7 * DAY_MS => None,
         Some(at) => Some(format!(
             "Last successful backup was {} day(s) ago.",

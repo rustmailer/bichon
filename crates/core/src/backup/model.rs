@@ -119,11 +119,18 @@ impl BackupRecord {
     /// as belonging to any destination: those runs predate target switching,
     /// so they can only have come from the single target configured at the
     /// time.
+    /// The whole retained history is scanned, not just the newest few: a run
+    /// of failures (or runs against another target) must not hide the last
+    /// success — that is exactly when "when did backups last work?" matters
+    /// most. The history is capped at [`Self::HISTORY_LIMIT`] records, so the
+    /// scan stays tiny.
     pub fn last_success_for(destination: &str) -> Option<BackupRecord> {
-        Self::list_recent(20).into_iter().find(|r| {
-            r.status == BackupRunStatus::Success
-                && r.target.as_deref().is_none_or(|t| t == destination)
-        })
+        Self::list_recent(Self::HISTORY_LIMIT)
+            .into_iter()
+            .find(|r| {
+                r.status == BackupRunStatus::Success
+                    && r.target.as_deref().is_none_or(|t| t == destination)
+            })
     }
 
     /// Delete run records beyond the most recent `limit` (newest first by

@@ -1106,6 +1106,7 @@
     "objectsLabel": "Objekte",
     "objectsTitle": "Objekte",
     "otherTarget": "anderes Ziel",
+    "overdueSince": "Überfällig seit {{date}}",
     "phase": "Phase",
     "prevPage": "Vorherige Seite",
     "rebase": "Audit-Kette neu aufsetzen",

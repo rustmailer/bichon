@@ -1106,6 +1106,7 @@
     "objectsLabel": "objektů",
     "objectsTitle": "Objekty",
     "otherTarget": "jiný cíl",
+    "overdueSince": "Po termínu od {{date}}",
     "phase": "Fáze",
     "prevPage": "Předchozí stránka",
     "rebase": "Přebudovat auditní řetězec",

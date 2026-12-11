@@ -32,6 +32,10 @@ export interface BackupStatusView {
   last_skipped_objects: number | null
   schedule: string
   next_run_at: string | null
+  /** UTC millis of the missed scheduled run once the schedule has gone past
+   *  its slot (plus a grace period) without a success; `null` while on
+   *  schedule, with no schedule, or while a run is in progress. */
+  overdue_at: number | null
   /** The backup chain runs currently write to — target plus prefix, e.g.
    *  `s3://host/bucket/prefix` or `/mnt/backup/prefix`. After a target change
    *  the records below belong to the previous destination, so this is how the

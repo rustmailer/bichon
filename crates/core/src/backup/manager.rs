@@ -141,6 +141,74 @@ impl BackupManager {
             .unwrap_or_default()
     }
 
+    /// UTC millis of the last successful run against the currently configured
+    /// destination, surviving a restart.
+    ///
+    /// [`ManagerState::last_success_at`] only covers the process lifetime: it
+    /// starts empty, so the status card and the overdue check would report
+    /// "never" until the next run. The persisted history has the real answer,
+    /// so fall back to it. Scoped to the destination like
+    /// [`BackupRecord::last_success_for`]: a success on a target we no longer
+    /// write to is not a success for the current target.
+    pub fn last_success_at(&self) -> Option<i64> {
+        self.state().last_success_at.or_else(|| {
+            BackupRecord::last_success_for(&config::destination())
+                .and_then(|record| record.finished_at)
+        })
+    }
+
+    /// Error of the most recent run, surviving a restart.
+    ///
+    /// [`ManagerState::last_error`] lives only in memory, so after a restart
+    /// the notification bell and the status card showed nothing even though
+    /// the failed run — and its error — is persisted in the run history.
+    /// A success since then clears the error, which is why this reads the
+    /// newest *run record*: the separate [`crate::backup::errors`] log keeps
+    /// the newest failures regardless of the successful runs in between.
+    pub fn last_error(&self) -> Option<String> {
+        if let Some(error) = self.state().last_error {
+            return Some(error);
+        }
+        let latest = BackupRecord::list_recent(1).into_iter().next()?;
+        (latest.status == BackupRunStatus::Failed)
+            .then(|| latest.error.unwrap_or_else(|| "backup failed".to_string()))
+    }
+
+    /// Persist a run that was rejected before it could start (for example the
+    /// local target's marker check failing).
+    ///
+    /// [`request_run`] fails synchronously so a manual trigger can report the
+    /// target problem to the caller. The scheduled path has no caller to tell:
+    /// without this the refusal only reached the server log and the operator
+    /// never saw the bell — the exact failure mode from #467.
+    pub fn record_rejected(&self, trigger: &str, message: &str) {
+        let at = utc_now!();
+        let destination = config::destination();
+        let record = BackupRecord {
+            id: uuid::Uuid::new_v4().to_string(),
+            trigger: trigger.to_string(),
+            started_at: at,
+            finished_at: Some(at),
+            status: BackupRunStatus::Failed,
+            phase: "preflight".to_string(),
+            error: Some(message.to_string()),
+            snapshot_id: None,
+            summary: None,
+            warnings: vec![],
+            target: Some(destination.clone()),
+        };
+        write_record(&record);
+        errors::record(
+            BackupErrorKind::Failed,
+            trigger,
+            Some(&record.id),
+            "preflight",
+            message,
+            Some(&destination),
+        );
+        self.patch_state(|s| s.last_error = Some(message.to_string()));
+    }
+
     /// Run the state machine synchronously, serialized by `run_lock`. Tests
     /// drive this directly with a fake [`BackupBackend`]; the public
     /// [`request_run`] wraps it in a background task.
@@ -1119,6 +1187,198 @@ mod tests {
         // Leave the shared collection as this test found it.
         for r in BackupRecord::list_recent(usize::MAX) {
             col.delete(r.key()).unwrap();
+        }
+    }
+
+    /// The status must answer "when did the last backup succeed?" after a
+    /// restart too, when the in-memory state starts empty: the persisted run
+    /// history is the fallback.
+    #[tokio::test]
+    async fn last_success_survives_a_restart() {
+        init_test_env();
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+
+        let col = DB_MANAGER.db().collection(BackupRecord::collection());
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+
+        // A fresh manager has no in-memory success — exactly the state after
+        // a restart.
+        let manager = BackupManager::new();
+        assert_eq!(manager.last_success_at(), None);
+
+        let destination = crate::backup::config::destination();
+        write_record(&BackupRecord {
+            id: "persisted".to_string(),
+            trigger: "schedule".to_string(),
+            started_at: 1_000,
+            finished_at: Some(1_234),
+            status: BackupRunStatus::Success,
+            phase: "finalize".to_string(),
+            error: None,
+            snapshot_id: Some("m-persisted".to_string()),
+            summary: None,
+            warnings: vec![],
+            target: Some(destination),
+        });
+        assert_eq!(
+            manager.last_success_at(),
+            Some(1_234),
+            "the persisted run must answer when the in-memory state is empty"
+        );
+
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+    }
+
+    /// The last success must not be hidden behind a run of failures: after a
+    /// long outage the operator needs to know when backups last worked.
+    #[tokio::test]
+    async fn last_success_is_found_behind_many_failed_runs() {
+        init_test_env();
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+
+        let col = DB_MANAGER.db().collection(BackupRecord::collection());
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+
+        let destination = crate::backup::config::destination();
+        let record = |id: &str, at: i64, status| BackupRecord {
+            id: id.to_string(),
+            trigger: "schedule".to_string(),
+            started_at: at,
+            finished_at: Some(at),
+            status,
+            phase: "finalize".to_string(),
+            error: None,
+            snapshot_id: None,
+            summary: None,
+            warnings: vec![],
+            target: Some(destination.clone()),
+        };
+        write_record(&record("success", 1_000, BackupRunStatus::Success));
+        for i in 0..25 {
+            write_record(&record(
+                &format!("failed-{i}"),
+                2_000 + i,
+                BackupRunStatus::Failed,
+            ));
+        }
+
+        let found = BackupRecord::last_success_for(&destination)
+            .expect("a success older than the newest runs must still be found");
+        assert_eq!(found.id, "success");
+
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+    }
+
+    /// The bell and the status card must keep reporting the last failure after
+    /// a restart: the in-memory copy is gone, but the run history has it, and
+    /// a later success clears it.
+    #[tokio::test]
+    async fn last_error_survives_a_restart() {
+        init_test_env();
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+
+        let col = DB_MANAGER.db().collection(BackupRecord::collection());
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+
+        let manager = BackupManager::new();
+        assert_eq!(manager.last_error(), None);
+
+        let destination = crate::backup::config::destination();
+        let record = |id: &str, at: i64, status, error: Option<&str>| BackupRecord {
+            id: id.to_string(),
+            trigger: "schedule".to_string(),
+            started_at: at,
+            finished_at: Some(at),
+            status,
+            phase: "preflight".to_string(),
+            error: error.map(str::to_string),
+            snapshot_id: None,
+            summary: None,
+            warnings: vec![],
+            target: Some(destination.clone()),
+        };
+        write_record(&record(
+            "failed",
+            1_000,
+            BackupRunStatus::Failed,
+            Some("local directory /backup is missing"),
+        ));
+        assert_eq!(
+            manager.last_error().as_deref(),
+            Some("local directory /backup is missing"),
+            "the persisted failure must answer when the in-memory state is empty"
+        );
+
+        // A later success clears it, exactly like a live process.
+        write_record(&record("success", 2_000, BackupRunStatus::Success, None));
+        assert_eq!(manager.last_error(), None);
+
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+    }
+
+    /// A scheduled run rejected before it starts (e.g. the target guard) must
+    /// still reach the operator: it is persisted as a failed run and in the
+    /// error log, and survives a restart like any other failure.
+    #[tokio::test]
+    async fn a_rejected_scheduled_run_reaches_the_bell() {
+        init_test_env();
+        let _run_guard = crate::backup::BACKUP_STATE_TESTS.lock().await;
+
+        let col = DB_MANAGER.db().collection(BackupRecord::collection());
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+        let err_col = DB_MANAGER
+            .db()
+            .collection(crate::backup::errors::BackupErrorEntry::collection());
+        for e in errors::list_recent(usize::MAX) {
+            err_col.delete(e.key()).unwrap();
+        }
+
+        let manager = BackupManager::new();
+        manager.record_rejected("schedule", "local directory is missing its target marker");
+
+        assert_eq!(
+            manager.last_error().as_deref(),
+            Some("local directory is missing its target marker")
+        );
+        let records = BackupRecord::list_recent(1);
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].status, BackupRunStatus::Failed);
+        assert_eq!(records[0].trigger, "schedule");
+        assert_eq!(records[0].phase, "preflight");
+        assert_eq!(
+            records[0].error.as_deref(),
+            Some("local directory is missing its target marker")
+        );
+        assert!(errors::list_recent(1)
+            .iter()
+            .any(|e| e.message == "local directory is missing its target marker"));
+
+        // A fresh manager stands in for a restart: the record is the source.
+        let after_restart = BackupManager::new();
+        assert_eq!(
+            after_restart.last_error().as_deref(),
+            Some("local directory is missing its target marker")
+        );
+
+        for r in BackupRecord::list_recent(usize::MAX) {
+            col.delete(r.key()).unwrap();
+        }
+        for e in errors::list_recent(usize::MAX) {
+            err_col.delete(e.key()).unwrap();
         }
     }
 

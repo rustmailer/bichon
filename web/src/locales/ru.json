@@ -1106,6 +1106,7 @@
     "objectsLabel": "объектов",
     "objectsTitle": "Объекты",
     "otherTarget": "другое назначение",
+    "overdueSince": "Просрочено с {{date}}",
     "phase": "Этап",
     "prevPage": "Предыдущая страница",
     "rebase": "Пересоздать цепочку аудита",

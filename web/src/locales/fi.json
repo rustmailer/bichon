@@ -1106,6 +1106,7 @@
     "objectsLabel": "objektia",
     "objectsTitle": "Objektit",
     "otherTarget": "eri kohde",
+    "overdueSince": "Myöhässä {{date}} lähtien",
     "phase": "Vaihe",
     "prevPage": "Edellinen sivu",
     "rebase": "Nollaa auditointiketju",

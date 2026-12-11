@@ -1106,6 +1106,7 @@
     "objectsLabel": "개 객체",
     "objectsTitle": "객체",
     "otherTarget": "다른 대상",
+    "overdueSince": "{{date}}부터 기한 초과",
     "phase": "단계",
     "prevPage": "이전 페이지",
     "rebase": "감사 체인 재설정",

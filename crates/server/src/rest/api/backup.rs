@@ -82,6 +82,10 @@ struct BackupStatusView {
     schedule: String,
     /// RFC 3339 of the next scheduled occurrence (or `None` if invalid).
     next_run_at: Option<String>,
+    /// UTC millis of the missed scheduled run once the schedule has gone past
+    /// its slot (plus grace) without a success; `None` while on schedule, when
+    /// no schedule is set, or while a run is in progress.
+    overdue_at: Option<i64>,
     /// Which backend runs write to (`s3` / `local`), and where it points.
     /// After a target change the history below belongs to the *previous*
     /// target, so this is how the status card answers "where are my backups
@@ -489,14 +493,15 @@ fn status_view() -> BackupStatusView {
         phase: st.phase,
         started_at: st.started_at,
         current_record_id: st.current_record_id,
-        last_success_at: st.last_success_at,
-        last_error: st.last_error,
+        last_success_at: BACKUP_MANAGER.last_success_at(),
+        last_error: BACKUP_MANAGER.last_error(),
         last_manifest_id,
         last_uploaded_bytes: last_uploaded,
         last_new_objects: last_new,
         last_skipped_objects: last_skipped,
         schedule: config::schedule(),
         next_run_at: schedule::next_run(&config::schedule()),
+        overdue_at: schedule::overdue().map(|overdue| overdue.due_at),
         target: config::destination(),
     }
 }

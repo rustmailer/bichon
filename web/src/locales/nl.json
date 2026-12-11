@@ -1106,6 +1106,7 @@
     "objectsLabel": "objecten",
     "objectsTitle": "Objecten",
     "otherTarget": "ander doel",
+    "overdueSince": "Achterstallig sinds {{date}}",
     "phase": "Fase",
     "prevPage": "Vorige pagina",
     "rebase": "Auditketen opnieuw baseren",

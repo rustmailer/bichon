@@ -17,6 +17,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 //use poem_openapi::Object;
+use chrono::{TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{bichon_version, error::BichonResult};
@@ -110,12 +111,57 @@ pub async fn fetch_notifications() -> BichonResult<Notifications> {
 }
 
 /// Alerts derived from local state: the warnings and the error (a refused or
-/// failed run) reported by the most recent backup run. Warnings flag e.g. a
-/// database that has grown large enough to slow backups. The default
-/// administrator password is enforced at login instead of shown here.
+/// failed run) reported by the most recent backup run, plus the overdue check
+/// for scheduled backups. Warnings flag e.g. a database that has grown large
+/// enough to slow backups. The default administrator password is enforced at
+/// login instead of shown here.
 fn system_alerts() -> Vec<SystemAlert> {
     let state = crate::backup::manager::BACKUP_MANAGER.state();
-    backup_alerts(state.last_warnings, state.last_error)
+    let mut alerts = backup_alerts(
+        state.last_warnings,
+        crate::backup::manager::BACKUP_MANAGER.last_error(),
+    );
+    // A failed run already produced an error above; the overdue check skips
+    // that case. It exists for the case no failure was ever reported — the
+    // process was down, or the scheduler never fired.
+    if let Some(overdue) = crate::backup::schedule::overdue() {
+        alerts.push(overdue_alert(&overdue));
+    }
+    alerts
+}
+
+/// Map a missed scheduled run to a bell alert. Pure so it is testable without
+/// touching the process-global config or manager.
+fn overdue_alert(overdue: &crate::backup::schedule::OverdueBackup) -> SystemAlert {
+    let due = Utc.timestamp_millis_opt(overdue.due_at).single();
+    let last = overdue
+        .last_success_at
+        .and_then(|at| Utc.timestamp_millis_opt(at).single());
+    let message = match (last, due) {
+        (Some(last), Some(due)) => format!(
+            "No successful backup since {}. The '{}' schedule was due at {} UTC; \
+             check that the service is running and the target is reachable, then \
+             run a backup.",
+            last.format("%Y-%m-%d %H:%M"),
+            overdue.schedule,
+            due.format("%Y-%m-%d %H:%M")
+        ),
+        (None, Some(due)) => format!(
+            "No successful backup has been recorded since backups were configured. \
+             The '{}' schedule was due at {} UTC; check the target and run a backup.",
+            overdue.schedule,
+            due.format("%Y-%m-%d %H:%M")
+        ),
+        _ => "A scheduled backup has not completed successfully. Check the service \
+              and the target, then run a backup."
+            .to_string(),
+    };
+    SystemAlert {
+        kind: "backup".to_string(),
+        severity: "error".to_string(),
+        title: "Backup overdue".to_string(),
+        message,
+    }
 }
 
 /// Map the most recent backup run to bell alerts. Warnings are advisory;
@@ -199,7 +245,8 @@ async fn check_new_release(owner: &str, repo: &str, current_version: &str) -> Re
 
 #[cfg(test)]
 mod test {
-    use super::{backup_alerts, warnings_to_alerts};
+    use super::{backup_alerts, overdue_alert, warnings_to_alerts};
+    use crate::backup::schedule::OverdueBackup;
 
     #[test]
     fn backup_warnings_map_to_backup_alerts() {
@@ -234,6 +281,34 @@ mod test {
         assert_eq!(alerts.len(), 2);
         assert!(alerts.iter().any(|a| a.severity == "warning"));
         assert!(alerts.iter().any(|a| a.severity == "error"));
+    }
+
+    #[test]
+    fn an_overdue_schedule_becomes_an_error_alert() {
+        let overdue = OverdueBackup {
+            due_at: 1_767_236_400_000,              // 2026-01-01 03:00 UTC
+            last_success_at: Some(1_767_146_400_000), // 2025-12-31 02:00 UTC
+            schedule: "0 0 3 * * *".to_string(),
+        };
+        let alert = overdue_alert(&overdue);
+        assert_eq!(alert.kind, "backup");
+        assert_eq!(alert.severity, "error");
+        assert_eq!(alert.title, "Backup overdue");
+        assert!(alert.message.contains("0 0 3 * * *"));
+        assert!(alert.message.contains("No successful backup since"));
+    }
+
+    #[test]
+    fn an_overdue_schedule_with_no_success_is_reported_as_such() {
+        let overdue = OverdueBackup {
+            due_at: 1_767_229_200_000,
+            last_success_at: None,
+            schedule: "0 0 3 * * *".to_string(),
+        };
+        let alert = overdue_alert(&overdue);
+        assert!(alert
+            .message
+            .contains("No successful backup has been recorded"));
     }
 
     #[tokio::test]

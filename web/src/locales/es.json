@@ -1106,6 +1106,7 @@
     "objectsLabel": "objetos",
     "objectsTitle": "Objetos",
     "otherTarget": "otro destino",
+    "overdueSince": "Atrasado desde {{date}}",
     "phase": "Fase",
     "prevPage": "Página anterior",
     "rebase": "Reiniciar la cadena de auditoría",

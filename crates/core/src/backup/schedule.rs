@@ -82,7 +82,11 @@ async fn scheduler_tick() -> BichonResult<()> {
     if should_trigger_schedule(&schedule_str, last) {
         LAST_TRIGGER_AT.store(utc_now!(), Ordering::Release);
         if let Err(e) = manager::request_run(BackupTrigger::Schedule) {
-            warn!("backup: scheduled run rejected: {e:?}");
+            // The scheduled path has no caller to report to: record the
+            // refusal as a failed run so the bell and the error log show it.
+            let message = format!("backup: scheduled run rejected: {e}");
+            warn!("{message}");
+            manager::BACKUP_MANAGER.record_rejected("schedule", &message);
         }
     }
     Ok(())
@@ -124,6 +128,75 @@ fn should_trigger_schedule(schedule_str: &str, last_trigger_at: i64) -> bool {
 pub fn next_run(schedule_str: &str) -> Option<String> {
     let schedule = Schedule::from_str(schedule_str).ok()?;
     schedule.after(&Utc::now()).next().map(|dt| dt.to_rfc3339())
+}
+
+/// Grace after a scheduled occurrence before a missing success counts as
+/// overdue. Long enough for a run that starts on time and takes hours; short
+/// enough that a daily schedule still raises the alarm the same day.
+pub const OVERDUE_GRACE_MS: i64 = 6 * 60 * 60 * 1000;
+
+/// A scheduled run that should have produced a successful backup but did not.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OverdueBackup {
+    /// UTC millis of the first scheduled occurrence after the last success
+    /// (or after the configuration was saved) that went by without one.
+    pub due_at: i64,
+    /// UTC millis of the last successful run, `None` if none was ever
+    /// recorded for the current target.
+    pub last_success_at: Option<i64>,
+    /// The cron expression in force, for the alert text.
+    pub schedule: String,
+}
+
+/// The scheduled occurrence missing a success, if `now` is past it plus
+/// [`OVERDUE_GRACE_MS`].
+///
+/// `anchor_millis` is the later of the last success and the configuration
+/// save (see [`overdue`]). The first occurrence after the anchor is the first
+/// run that should have succeeded.
+fn overdue_due_at(schedule_str: &str, anchor_millis: i64, now_millis: i64) -> Option<i64> {
+    let schedule = Schedule::from_str(schedule_str.trim()).ok()?;
+    let anchor = Utc.timestamp_millis_opt(anchor_millis).single()?;
+    let due_millis = schedule.after(&anchor).next()?.timestamp_millis();
+    (now_millis >= due_millis.saturating_add(OVERDUE_GRACE_MS)).then_some(due_millis)
+}
+
+/// Overdue state for the configured schedule, if the operator should be told.
+///
+/// Suppressed while a run is in progress (a long run legitimately delays the
+/// next success) and when the most recent run already failed — that failure
+/// alert covers the same ground, and it is read back from the persisted run
+/// history after a restart. This then fires when no failure was ever
+/// recorded: the scheduler never fired, or the process was down after a
+/// successful run — exactly the "no backup for two weeks and nothing warned
+/// me" case.
+pub fn overdue() -> Option<OverdueBackup> {
+    if !config::enabled() {
+        return None;
+    }
+    if manager::BACKUP_MANAGER.state().running
+        || manager::BACKUP_MANAGER.last_error().is_some()
+    {
+        return None;
+    }
+    let schedule = config::schedule();
+    let last_success_at = manager::BACKUP_MANAGER.last_success_at();
+    // The expectation starts at the later of the last success and the last
+    // save: with no success yet that dates it from configuration (no alert on
+    // a fresh install), and a schedule change — even to a less frequent one —
+    // does not instantly look overdue against an old success.
+    let anchor = match (last_success_at, config::saved_at()) {
+        (Some(success), Some(saved)) => Some(success.max(saved)),
+        (Some(success), None) => Some(success),
+        (None, Some(saved)) => Some(saved),
+        (None, None) => None,
+    }?;
+    let due_at = overdue_due_at(&schedule, anchor, utc_now!())?;
+    Some(OverdueBackup {
+        due_at,
+        last_success_at,
+        schedule,
+    })
 }
 
 #[cfg(test)]
@@ -180,5 +253,62 @@ mod tests {
     fn empty_schedule_means_manual_only() {
         assert!(!should_trigger_schedule("", utc_now!()));
         assert!(!should_trigger_schedule("   ", utc_now!()));
+    }
+
+    #[test]
+    fn overdue_fires_only_after_the_grace() {
+        // Success at 02:00 with a daily 03:00 schedule → the next run is due
+        // at 03:00 and counts as missed once the grace has elapsed.
+        let anchor = Utc
+            .with_ymd_and_hms(2026, 1, 1, 2, 0, 0)
+            .unwrap()
+            .timestamp_millis();
+        let due = Utc
+            .with_ymd_and_hms(2026, 1, 1, 3, 0, 0)
+            .unwrap()
+            .timestamp_millis();
+        assert_eq!(
+            overdue_due_at("0 0 3 * * *", anchor, due + OVERDUE_GRACE_MS - 1),
+            None
+        );
+        assert_eq!(
+            overdue_due_at("0 0 3 * * *", anchor, due + OVERDUE_GRACE_MS),
+            Some(due)
+        );
+    }
+
+    #[test]
+    fn a_success_after_the_slot_moves_the_due_date_forward() {
+        // Success at 03:10, after today's 03:00 slot: today's run happened, so
+        // the first expectable miss is tomorrow's slot, not today's.
+        let anchor = Utc
+            .with_ymd_and_hms(2026, 1, 1, 3, 10, 0)
+            .unwrap()
+            .timestamp_millis();
+        let tomorrow = Utc
+            .with_ymd_and_hms(2026, 1, 2, 3, 0, 0)
+            .unwrap()
+            .timestamp_millis();
+        let noon = Utc
+            .with_ymd_and_hms(2026, 1, 1, 12, 0, 0)
+            .unwrap()
+            .timestamp_millis();
+        assert_eq!(overdue_due_at("0 0 3 * * *", anchor, noon), None);
+        assert_eq!(
+            overdue_due_at("0 0 3 * * *", anchor, tomorrow + OVERDUE_GRACE_MS),
+            Some(tomorrow)
+        );
+    }
+
+    #[test]
+    fn manual_or_invalid_schedule_is_never_overdue() {
+        let anchor = Utc
+            .with_ymd_and_hms(2026, 1, 1, 0, 0, 0)
+            .unwrap()
+            .timestamp_millis();
+        let a_year_later = anchor + 365 * 24 * 60 * 60 * 1000;
+        assert_eq!(overdue_due_at("", anchor, a_year_later), None);
+        assert_eq!(overdue_due_at("   ", anchor, a_year_later), None);
+        assert_eq!(overdue_due_at("not a cron", anchor, a_year_later), None);
     }
 }

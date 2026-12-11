@@ -1106,6 +1106,7 @@
     "objectsLabel": "كائنات",
     "objectsTitle": "الكائنات",
     "otherTarget": "هدف مختلف",
+    "overdueSince": "متأخر منذ {{date}}",
     "phase": "المرحلة",
     "prevPage": "الصفحة السابقة",
     "rebase": "إعادة تأسيس سلسلة التدقيق",

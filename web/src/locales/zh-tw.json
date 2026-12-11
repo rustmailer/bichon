@@ -1106,6 +1106,7 @@
     "objectsLabel": "個物件",
     "objectsTitle": "物件",
     "otherTarget": "其他目標",
+    "overdueSince": "自 {{date}} 起已逾期",
     "phase": "階段",
     "prevPage": "上一頁",
     "rebase": "重建稽核鏈",

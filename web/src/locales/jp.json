@@ -1106,6 +1106,7 @@
     "objectsLabel": "個のオブジェクト",
     "objectsTitle": "オブジェクト",
     "otherTarget": "別のターゲット",
+    "overdueSince": "{{date}} から期限超過",
     "phase": "フェーズ",
     "prevPage": "前のページ",
     "rebase": "監査チェーンを再設定",

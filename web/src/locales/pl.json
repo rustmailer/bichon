@@ -1106,6 +1106,7 @@
     "objectsLabel": "obiektów",
     "objectsTitle": "Obiekty",
     "otherTarget": "inny cel",
+    "overdueSince": "Zaległe od {{date}}",
     "phase": "Etap",
     "prevPage": "Poprzednia strona",
     "rebase": "Zresetuj łańcuch audytu",

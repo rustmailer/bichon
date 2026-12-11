@@ -1106,6 +1106,7 @@
     "objectsLabel": "objekter",
     "objectsTitle": "Objekter",
     "otherTarget": "andet mål",
+    "overdueSince": "Forsinket siden {{date}}",
     "phase": "Fase",
     "prevPage": "Forrige side",
     "rebase": "Nulstil revisionskæde",
