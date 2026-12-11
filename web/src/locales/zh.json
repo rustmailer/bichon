@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "匹配附件名称、邮件主题和发件人",
     "all_fields_desc_pro": "匹配附件名称、内容、主题和发件人",
+    "contentSearchPro": "Pro 版还能搜索 PDF 和 Word 附件内的文字",
     "date": "日期",
     "download": "下载",
     "downloading": "正在下载...",

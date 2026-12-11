@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Corrisponde al nome dell'allegato, all'oggetto e al mittente",
     "all_fields_desc_pro": "Corrisponde a nome, contenuto, oggetto e mittente",
+    "contentSearchPro": "Pro cerca anche all'interno degli allegati PDF e Word",
     "date": "Data",
     "download": "Scarica",
     "downloading": "Download in corso...",

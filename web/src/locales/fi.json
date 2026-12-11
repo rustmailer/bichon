@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Täsmää liitteen nimeen, aiheeseen ja lähettäjään",
     "all_fields_desc_pro": "Hakee liitteen nimestä, sisällöstä, aiheesta ja lähettäjästä",
+    "contentSearchPro": "Pro hakee myös PDF- ja Word-liitteiden sisällöstä",
     "date": "Päivämäärä",
     "download": "Lataa",
     "downloading": "Ladataan...",

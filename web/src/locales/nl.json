@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Komt overeen met bijlagennaam, onderwerp en afzender",
     "all_fields_desc_pro": "Komt overeen met naam, inhoud, onderwerp en afzender",
+    "contentSearchPro": "Pro doorzoekt ook de inhoud van PDF- en Word-bijlagen",
     "date": "Datum",
     "download": "Downloaden",
     "downloading": "Downloaden...",

@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Поиск по имени вложения, теме и отправителю",
     "all_fields_desc_pro": "Поиск по имени, содержимому, теме и отправителю",
+    "contentSearchPro": "Pro также ищет по содержимому вложений PDF и Word",
     "date": "Дата",
     "download": "Скачать",
     "downloading": "Загрузка...",

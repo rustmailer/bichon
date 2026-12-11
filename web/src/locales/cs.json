@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Hledá v názvu přílohy, předmětu a odesílateli",
     "all_fields_desc_pro": "Hledá v názvu přílohy, obsahu, předmětu a odesílateli",
+    "contentSearchPro": "Pro prohledává také obsah příloh PDF a Word",
     "date": "Datum",
     "download": "Stáhnout",
     "downloading": "Stahování...",

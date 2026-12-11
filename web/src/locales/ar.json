@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "مطابقة اسم المرفق، موضوع الرسالة، والمرسل",
     "all_fields_desc_pro": "يطابق اسم المرفق ومحتواه وموضوعه والمرسل",
+    "contentSearchPro": "يبحث Pro أيضًا داخل مرفقات PDF وWord",
     "date": "التاريخ",
     "download": "تنزيل",
     "downloading": "جاري التنزيل...",

@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "添付ファイル名、件名、送信者を照合",
     "all_fields_desc_pro": "添付ファイル名、内容、件名、送信者に一致",
+    "contentSearchPro": "Pro 版では PDF と Word 添付ファイル内のテキストも検索できます",
     "date": "日付",
     "download": "ダウンロード",
     "downloading": "ダウンロード中...",

@@ -32,6 +32,7 @@ describe('clearSessionState', () => {
     localStorage.setItem('vite-ui-theme', 'dark')
     localStorage.setItem('vite-ui-theme-follow-system', 'false')
     localStorage.setItem('bichon_dismissed_releases', '{"7":"9.9.9"}')
+    localStorage.setItem('bichon_attachment_pro_hint_dismissed', '1')
 
     clearSessionStorage()
 
@@ -40,6 +41,9 @@ describe('clearSessionState', () => {
     expect(localStorage.getItem('vite-ui-theme-follow-system')).toBe('false')
     expect(localStorage.getItem('bichon_dismissed_releases')).toBe(
       '{"7":"9.9.9"}'
+    )
+    expect(localStorage.getItem('bichon_attachment_pro_hint_dismissed')).toBe(
+      '1'
     )
   })
 })

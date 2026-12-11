@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Matcher vedhæftet filnavn, emne og afsender",
     "all_fields_desc_pro": "Matcher navn, indhold, emne og afsender",
+    "contentSearchPro": "Pro søger også i indholdet af PDF- og Word-vedhæftninger",
     "date": "Dato",
     "download": "Download",
     "downloading": "Downloader...",

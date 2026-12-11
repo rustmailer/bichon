@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Coincide con el nombre del adjunto, asunto y remitente",
     "all_fields_desc_pro": "Coincide con nombre, contenido, asunto y remitente",
+    "contentSearchPro": "Pro también busca dentro de los adjuntos PDF y Word",
     "date": "Fecha",
     "download": "Descargar",
     "downloading": "Descargando...",

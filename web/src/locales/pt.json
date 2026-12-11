@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Corresponde ao nome do anexo, assunto e remetente",
     "all_fields_desc_pro": "Corresponde ao nome, conteúdo, assunto e remetente",
+    "contentSearchPro": "O Pro também pesquisa dentro dos anexos PDF e Word",
     "date": "Data",
     "download": "Baixar",
     "downloading": "Baixando...",

@@ -892,6 +892,7 @@
   "attachment": {
     "all_fields_desc": "Matchar bilagenamn, ämne och avsändare",
     "all_fields_desc_pro": "Matchar namn, innehåll, ämne och avsändare",
+    "contentSearchPro": "Pro söker även i innehållet i PDF- och Word-bilagor",
     "date": "Datum",
     "download": "Ladda ner",
     "downloading": "Laddar ner...",
