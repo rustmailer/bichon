@@ -71,12 +71,14 @@ pub struct DashboardStats {
 
 impl DashboardStats {
     pub async fn get(context: ClientContext) -> BichonResult<Self> {
-        // Unrestricted for a caller who administers every account *or* may read
-        // every account — the two globals the other account-level endpoints
-        // accept. `access::aggregate_accounts` only knows the second one, so
-        // the first is decided here.
-        let has_all_accounts = context.has_permission(None, Permission::ACCOUNT_MANAGE_ALL)
-            || context.has_permission(None, Permission::DATA_READ_ALL);
+        // Operational totals are unrestricted for a caller who administers
+        // every account *or* may read every account — the two globals the
+        // other account-level endpoints accept. The content-bearing lists
+        // (subjects, attachment names) below are restricted to readers: an
+        // administrator without `data:read:all` must not see them (#451).
+        let can_read_all = context.has_permission(None, Permission::DATA_READ_ALL);
+        let has_all_accounts =
+            context.has_permission(None, Permission::ACCOUNT_MANAGE_ALL) || can_read_all;
         // Views are expanded: a view owns no documents, so aggregating over its
         // id alone reported an empty archive to every viewer. Every figure
         // below is account-level — none of them can evaluate a view source's
@@ -87,12 +89,19 @@ impl DashboardStats {
         } else {
             crate::account::access::aggregate_accounts(&context)?
         };
+        let content_ids: Option<HashSet<u64>> = match (&authorized_ids, can_read_all) {
+            (None, true) => None,
+            // Administers every account but cannot read their mail: the
+            // top lists fall back to the accounts the caller may actually read.
+            (None, false) => crate::account::access::aggregate_accounts(&context)?,
+            (Some(ids), _) => Some(ids.clone()),
+        };
 
         let mut stat = ENVELOPE_MANAGER.get_dashboard_stats(&authorized_ids)?;
 
-        stat.top_largest_emails = ENVELOPE_MANAGER.top_10_largest_emails(&authorized_ids)?;
+        stat.top_largest_emails = ENVELOPE_MANAGER.top_10_largest_emails(&content_ids)?;
         stat.top_largest_attachments =
-            ATTACHMENT_MANAGER.top_10_largest_attachments(&authorized_ids)?;
+            ATTACHMENT_MANAGER.top_10_largest_attachments(&content_ids)?;
 
         stat.account_count = if has_all_accounts {
             AccountModel::count()?

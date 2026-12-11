@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     net::IpAddr,
 };
 
@@ -83,12 +83,43 @@ impl ClientContext {
         false
     }
 
+    /// Permissions `system:root` deliberately does **not** imply.
+    ///
+    /// Root used to pass every check, which made "system administrator" and
+    /// "can read every mailbox" the same thing and left no way to run a
+    /// server without reading other users' mail (#451). These are the
+    /// mail-content permissions: read, download, export, delete and metadata
+    /// edits. The built-in Admin role lists every one of them explicitly, so
+    /// administrators are unaffected; the split only lets a custom role be a
+    /// system administrator without mail access.
+    ///
+    /// `data:import:batch` and `data:smtp:ingest` are intentionally absent:
+    /// writing into a mailbox is not reading it.
+    const ROOT_WITHHELD: &'static [&'static str] = &[
+        Permission::DATA_READ,
+        Permission::DATA_MANAGE,
+        Permission::DATA_RAW_DOWNLOAD,
+        Permission::DATA_DELETE,
+        Permission::DATA_EXPORT_BATCH,
+        Permission::DATA_READ_ALL,
+        Permission::DATA_MANAGE_ALL,
+        Permission::DATA_RAW_DOWNLOAD_ALL,
+        Permission::DATA_DELETE_ALL,
+        Permission::DATA_EXPORT_BATCH_ALL,
+    ];
+
+    /// Whether `system:root` still satisfies `permission` without the role
+    /// listing it explicitly.
+    fn root_grants(permission: &str) -> bool {
+        !Self::ROOT_WITHHELD.contains(&permission)
+    }
+
     pub fn check_has_permission(
         user: &UserModel,
         account_id: Option<u64>,
         permission: &str,
     ) -> bool {
-        if user.is_admin() {
+        if user.is_admin() && Self::root_grants(permission) {
             return true;
         }
 
@@ -96,11 +127,108 @@ impl ClientContext {
     }
 
     pub fn has_permission(&self, account_id: Option<u64>, permission: &str) -> bool {
-        if self.user.is_admin() {
+        if self.user.is_admin() && Self::root_grants(permission) {
             return true;
         }
 
         Self::permissions_allow(&self.user, account_id, permission)
+    }
+
+    /// Refuse a grant that exceeds what the caller holds.
+    ///
+    /// Role and user management are themselves a privilege-escalation path:
+    /// without this check a privacy administrator (root without mail access)
+    /// could mint a role containing `data:read:all` and assign it to
+    /// themselves. Global role templates are checked against the caller's
+    /// global permissions, including the `:all` → scoped implications.
+    pub fn ensure_can_grant_permissions(
+        &self,
+        permissions: &BTreeSet<String>,
+    ) -> BichonResult<()> {
+        if let Some(permission) =
+            Self::first_ungrantable(permissions.iter(), |p| self.has_permission(None, p))
+        {
+            return Err(raise_error!(
+                format!(
+                    "You cannot grant permission '{permission}' because you do not hold it yourself."
+                ),
+                ErrorCode::Forbidden
+            ));
+        }
+        Ok(())
+    }
+
+    /// [`ensure_can_grant_permissions`] for an account-scoped role
+    /// assignment: the caller must hold every permission on **that account**.
+    ///
+    /// `account:manage` needs the extra check because it implies `data:read`
+    /// on the account (see `check_account_logic`). A caller who only
+    /// administers accounts globally (`account:manage:all`, or root) holds
+    /// `account:manage` there without holding `data:read`, so handing out
+    /// manage would have silently granted the read it implies.
+    pub fn ensure_can_grant_account_permissions(
+        &self,
+        account_id: u64,
+        permissions: &BTreeSet<String>,
+    ) -> BichonResult<()> {
+        if let Some(permission) = Self::first_ungrantable(permissions.iter(), |p| {
+            self.has_permission(Some(account_id), p)
+        }) {
+            return Err(raise_error!(
+                format!(
+                    "You cannot grant permission '{permission}' on account {account_id} \
+                     because you do not hold it on that account."
+                ),
+                ErrorCode::Forbidden
+            ));
+        }
+        if permissions.contains(Permission::ACCOUNT_MANAGE)
+            && !self.has_permission(Some(account_id), Permission::DATA_READ)
+        {
+            return Err(raise_error!(
+                format!(
+                    "You cannot grant 'account:manage' on account {account_id}: it implies \
+                     reading that account's mail, which you do not hold."
+                ),
+                ErrorCode::Forbidden
+            ));
+        }
+        Ok(())
+    }
+
+    /// Check every role in a list of **global** role ids against the caller's
+    /// own permissions. Missing ids are ignored — payload validation already
+    /// rejects those before this runs.
+    pub fn ensure_can_grant_global_roles(&self, role_ids: &[u64]) -> BichonResult<()> {
+        for role_id in role_ids {
+            if let Some(role) = UserRole::find(*role_id)? {
+                self.ensure_can_grant_permissions(&role.permissions)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Check every `(account, role)` grant in an account access map.
+    pub fn ensure_can_grant_account_roles(
+        &self,
+        map: &BTreeMap<u64, u64>,
+    ) -> BichonResult<()> {
+        for (account_id, role_id) in map {
+            if let Some(role) = UserRole::find(*role_id)? {
+                self.ensure_can_grant_account_permissions(*account_id, &role.permissions)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn first_ungrantable<'a>(
+        permissions: impl IntoIterator<Item = &'a String>,
+        can_grant: impl Fn(&str) -> bool,
+    ) -> Option<&'a str> {
+        permissions
+            .into_iter()
+            .map(String::as_str)
+            .find(|permission| !can_grant(permission))
     }
 
     fn check_global_logic(global: &HashSet<String>, perm: &str) -> bool {
@@ -202,5 +330,92 @@ mod tests {
             &globals(&[]),
             Permission::DATA_MANAGE,
         ));
+    }
+
+    /// Root is a system-administration grant, not a mail-reading grant
+    /// (#451): a role holding only `system:root` must list the data
+    /// permission explicitly to read, download, export, delete or edit mail.
+    #[test]
+    fn root_does_not_imply_mail_content_permissions() {
+        for permission in [
+            Permission::DATA_READ,
+            Permission::DATA_MANAGE,
+            Permission::DATA_RAW_DOWNLOAD,
+            Permission::DATA_DELETE,
+            Permission::DATA_EXPORT_BATCH,
+            Permission::DATA_READ_ALL,
+            Permission::DATA_MANAGE_ALL,
+            Permission::DATA_RAW_DOWNLOAD_ALL,
+            Permission::DATA_DELETE_ALL,
+            Permission::DATA_EXPORT_BATCH_ALL,
+        ] {
+            assert!(
+                !ClientContext::root_grants(permission),
+                "root must not imply '{permission}'"
+            );
+        }
+    }
+
+    /// Administration, backup management and mailbox *writes* stay implied by
+    /// root, so a custom root-only role keeps its old powers everywhere except
+    /// mail content.
+    #[test]
+    fn root_still_implies_administration_and_mailbox_writes() {
+        for permission in [
+            Permission::ROOT,
+            Permission::USER_MANAGE,
+            Permission::TOKEN_MANAGE,
+            Permission::ACCOUNT_MANAGE,
+            Permission::ACCOUNT_MANAGE_ALL,
+            Permission::BACKUP_MANAGE,
+            Permission::DATA_IMPORT_BATCH,
+            Permission::DATA_SMTP_INGEST,
+            Permission::LEGAL_HOLD,
+        ] {
+            assert!(
+                ClientContext::root_grants(permission),
+                "root must keep implying '{permission}'"
+            );
+        }
+    }
+
+    /// The compatibility guarantee: the built-in Admin role lists every
+    /// withheld permission itself, so the default administrator and every
+    /// user holding that role are unaffected by the split. The role's
+    /// permissions are immutable (role.rs), so this cannot drift.
+    #[test]
+    fn the_builtin_admin_role_still_passes_every_withheld_permission() {
+        use crate::users::role::BuiltinRole;
+
+        let admin = BuiltinRole::Admin.get_permissions();
+        let admin_globals: HashSet<String> = admin.iter().map(|p| p.to_string()).collect();
+        for permission in ClientContext::ROOT_WITHHELD {
+            assert!(
+                admin.contains(permission)
+                    || ClientContext::check_global_logic(&admin_globals, permission),
+                "the built-in Admin role must keep passing '{permission}'"
+            );
+        }
+    }
+
+    /// The escalation guard: a role's permission list is reduced to the first
+    /// entry the caller cannot grant, which is what the API rejects on.
+    #[test]
+    fn a_grant_is_limited_to_the_callers_own_permissions() {
+        let permissions: BTreeSet<String> = ["system:root", "data:read:all"]
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+
+        assert_eq!(
+            ClientContext::first_ungrantable(permissions.iter(), |p| p == Permission::ROOT),
+            Some(Permission::DATA_READ_ALL),
+            "a privacy administrator must not be able to grant data:read:all"
+        );
+        assert_eq!(
+            ClientContext::first_ungrantable(permissions.iter(), |_| true),
+            None,
+            "a full administrator can grant everything they list"
+        );
     }
 }

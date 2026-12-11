@@ -113,6 +113,13 @@ impl BatchAccountRoleRequest {
     }
 
     pub fn do_assign(self, context: &ClientContext) -> BichonResult<()> {
+        let target_role = UserRole::find(self.role_id)?.ok_or_else(|| {
+            raise_error!(
+                format!("Role ID {} not found", self.role_id),
+                ErrorCode::ResourceNotFound
+            )
+        })?;
+
         for account_id in &self.account_ids {
             // Get the user's specific access for this account
             let assigned_role_id =
@@ -146,8 +153,10 @@ impl BatchAccountRoleRequest {
                 ));
             }
 
-            // Optional: Ensure manager isn't giving away perms they don't have
-            // This is where you'd compare target_role.permissions vs manager's perms
+            // A manager may only hand out what they hold on that account;
+            // otherwise they could use a role template to grant themselves
+            // (or someone else) a permission they lack (#451 follow-up).
+            context.ensure_can_grant_account_permissions(*account_id, &target_role.permissions)?;
         }
 
         Self::grant_batch_account_access(self.account_ids, self.user_ids, self.role_id)

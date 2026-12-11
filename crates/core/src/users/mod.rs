@@ -338,6 +338,14 @@ impl BichonUserV2 {
         }
     }
 
+    /// True when the user holds `system:root`.
+    ///
+    /// This identifies an administrator; it is **not** a "may do anything"
+    /// test. Since #451, root no longer implies the mail-content permissions
+    /// (`ClientContext::ROOT_WITHHELD`), so authorization decisions must use
+    /// `ClientContext::has_permission`, which applies that split. Callers
+    /// using this for UI/business decisions (listing all accounts, job
+    /// visibility) are unaffected: those are administration, not mail reads.
     pub fn is_admin(&self) -> bool {
         self.get_all_permissions().contains(Permission::ROOT)
     }
