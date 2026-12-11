@@ -47,6 +47,7 @@ import {
   RadioGroupItem,
 } from '@/components/ui/radio-group'
 import { cn } from '@/lib/utils'
+import { getPermissionCategories } from '@/lib/permission-categories'
 import { useTranslation } from 'react-i18next'
 import { useEdition } from '@/hooks/use-edition'
 import { getRoleFormSchema, type RoleFormValues } from './schema'
@@ -57,58 +58,11 @@ interface Props {
   onOpenChange: (open: boolean) => void
 }
 
-function getCategoryMap(isEnterprise: boolean): Record<'Global' | 'Account', { titleKey: string; keys: string[] }[]> {
-  const global: { titleKey: string; keys: string[] }[] = [
-    {
-      titleKey: 'roles.categories.identity',
-      keys: ['system:access', 'system:root', 'system:metrics', 'user:manage', 'user:view', 'token:manage', 'account:create'],
-    },
-    {
-      titleKey: 'roles.categories.global_data',
-      keys: [
-        'account:manage:all',
-        'data:read:all',
-        'data:manage:all',
-        'data:raw:download:all',
-        'data:delete:all',
-        'data:export:batch:all',
-      ],
-    },
-  ]
-  if (isEnterprise) {
-    global.push({
-      titleKey: 'roles.categories.compliance',
-      keys: ['legal:hold', 'timestamp:manage', 'compliance:audit', 'approval:decide'],
-    })
-  }
-  return {
-    Global: global,
-    Account: [
-      {
-        titleKey: 'roles.categories.account_resource',
-        keys: [
-          'account:manage',
-          'account:read_details',
-          'data:read',
-          'data:manage',
-          'data:raw:download',
-          'data:delete',
-          'data:export:batch',
-          'data:import:batch',
-          'data:smtp:ingest',
-        ],
-      },
-    ],
-  }
-}
-
 export function RoleActionDialog({ currentRow, open, onOpenChange }: Props) {
   const isEdit = !!currentRow
   const queryClient = useQueryClient()
   const { t } = useTranslation()
   const { isEnterprise } = useEdition()
-
-  const categoryMap = getCategoryMap(isEnterprise)
 
   const roleFormSchema = getRoleFormSchema(t)
 
@@ -294,7 +248,7 @@ export function RoleActionDialog({ currentRow, open, onOpenChange }: Props) {
                             : 'grid-cols-1'
                         )}
                       >
-                        {categoryMap[selectedType].map((cat) => (
+                        {getPermissionCategories(selectedType, isEnterprise).map((cat) => (
                           <div key={cat.titleKey} className="space-y-4">
                             <h3 className="text-[11px] font-black text-muted-foreground/70 uppercase tracking-widest">
                               {t(cat.titleKey)}

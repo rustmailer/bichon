@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Aprobar o rechazar solicitudes de doble control (Enterprise)"
     },
+    "backup": {
+      "manage": "Ejecutar copias de seguridad y explorar sus datos"
+    },
     "category": {
       "account": "Permisos de cuenta",
       "compliance": "Cumplimiento (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Acceso a recursos de cuenta",
       "compliance": "Cumplimiento (Enterprise)",
       "global_data": "Acceso a datos globales",
-      "identity": "Identidad y Gestión"
+      "identity": "Identidad y Gestión",
+      "operations": "Operaciones"
     },
     "columns": {
       "actions": "Acciones",

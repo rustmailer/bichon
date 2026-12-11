@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Hyväksy tai hylkää kaksinkertaisen valvonnan pyynnöt (Enterprise)"
     },
+    "backup": {
+      "manage": "Varmuuskopioiden käynnistys ja selaus"
+    },
     "category": {
       "account": "Tilin käyttöoikeudet",
       "compliance": "Vaatimustenmukaisuus (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Tilin resurssien hallinta",
       "compliance": "Vaatimustenmukaisuus (Enterprise)",
       "global_data": "Globaali pääsy tietoon",
-      "identity": "Identiteetti & Hallinta"
+      "identity": "Identiteetti & Hallinta",
+      "operations": "Ylläpito"
     },
     "columns": {
       "actions": "Toiminnot",

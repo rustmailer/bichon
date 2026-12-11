@@ -26,6 +26,7 @@ import {
 import { getPermissions, UserRole } from '@/api/users/api'
 import { CheckCircle, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getPermissionCategories } from '@/lib/permission-categories'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -47,38 +48,9 @@ export function PermissionsDialog({ currentRow, open, onOpenChange }: Props) {
 
   const roleType = currentRow?.role_type;
 
-  const globalCategories = [
-    {
-      titleKey: "roles.categories.identity",
-      keys: ["system:access", "system:root", "user:manage", "user:view", "token:manage", "account:create"]
-    },
-    {
-      titleKey: "roles.categories.global_data",
-      keys: ["account:manage:all", "data:read:all", "data:manage:all", "data:raw:download:all", "data:delete:all", "data:export:batch:all"]
-    }
-  ];
-  if (isEnterprise) {
-    globalCategories.push({
-      titleKey: "roles.categories.compliance",
-      keys: ["legal:hold", "timestamp:manage", "compliance:audit", "approval:decide"]
-    })
-  }
-
-  const allCategories = {
-    global: globalCategories,
-    account: [
-      {
-        titleKey: "roles.categories.account_resource",
-        keys: ["account:manage", "account:read_details", "data:read", "data:manage", "data:raw:download", "data:delete", "data:export:batch", "data:import:batch", "data:smtp:ingest"]
-      }
-    ]
-  };
-
-  const categories = roleType === 'Global'
-    ? allCategories.global
-    : roleType === 'Account'
-      ? allCategories.account
-      : [];
+  const categories = roleType === 'Global' || roleType === 'Account'
+    ? getPermissionCategories(roleType, isEnterprise)
+    : [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

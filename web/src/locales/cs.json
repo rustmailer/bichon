@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Schvalovat nebo zamítat požadavky dvojí kontroly (Enterprise)"
     },
+    "backup": {
+      "manage": "Spouštění záloh a procházení dat záloh"
+    },
     "category": {
       "account": "Oprávnění k účtům",
       "compliance": "Compliance (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Přístup k prostředkům účtů",
       "compliance": "Compliance (Enterprise)",
       "global_data": "Přístup ke globálním datům",
-      "identity": "Identity a správa"
+      "identity": "Identity a správa",
+      "operations": "Provoz"
     },
     "columns": {
       "actions": "Akce",

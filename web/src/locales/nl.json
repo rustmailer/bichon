@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Dual-controlverzoeken goedkeuren of afwijzen (Enterprise)"
     },
+    "backup": {
+      "manage": "Back-ups starten en back-upgegevens bekijken"
+    },
     "category": {
       "account": "Accountmachtigingen",
       "compliance": "Compliance (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Accountresource toegang",
       "compliance": "Compliance (Enterprise)",
       "global_data": "Globale datatoegang",
-      "identity": "Identiteit & Beheer"
+      "identity": "Identiteit & Beheer",
+      "operations": "Beheer"
     },
     "columns": {
       "actions": "Acties",

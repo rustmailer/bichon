@@ -27,6 +27,7 @@ import {
 import { getPermissions, User } from '@/api/users/api'
 import { CheckCircle, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getPermissionCategories } from '@/lib/permission-categories'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useTranslation } from 'react-i18next'
@@ -41,60 +42,6 @@ interface Props {
   accountId?: number
 }
 
-
-function getGlobalCategories(t: (key: string) => string, isEnterprise: boolean) {
-  const categories = [
-    {
-      title: t('permission.category.system_identity'),
-      keys: [
-        'system:access',
-        'system:root',
-        'system:metrics',
-        'user:manage',
-        'user:view',
-        'token:manage',
-        'account:create',
-      ],
-    },
-    {
-      title: t('permission.category.global_data'),
-      keys: [
-        'account:manage:all',
-        'data:read:all',
-        'data:manage:all',
-        'data:raw:download:all',
-        'data:delete:all',
-        'data:export:batch:all',
-      ],
-    },
-  ]
-  if (isEnterprise) {
-    categories.push({
-      title: t('permission.category.compliance'),
-      keys: ['legal:hold', 'timestamp:manage', 'compliance:audit', 'approval:decide'],
-    })
-  }
-  return categories
-}
-
-function getAccountCategories(t: (key: string) => string) {
-  return [
-    {
-      title: t('permission.category.account'),
-      keys: [
-        'account:manage',
-        'account:read_details',
-        'data:read',
-        'data:manage',
-        'data:raw:download',
-        'data:delete',
-        'data:export:batch',
-        'data:import:batch',
-        'data:smtp:ingest',
-      ],
-    },
-  ]
-}
 
 export function PermissionsDialog({
   currentRow,
@@ -128,10 +75,10 @@ export function PermissionsDialog({
     return new Map(list.map((p) => [p.value, p]))
   }, [t, isEnterprise])
 
-  const categories =
-    mode === 'global'
-      ? getGlobalCategories(t, isEnterprise)
-      : getAccountCategories(t)
+  const categories = getPermissionCategories(
+    mode === 'global' ? 'Global' : 'Account',
+    isEnterprise,
+  )
 
   const title =
     mode === 'global'
@@ -161,9 +108,9 @@ export function PermissionsDialog({
         <div className="flex-1 overflow-y-auto py-4">
           <div className="flex flex-col gap-6 px-1">
             {categories.map((cat) => (
-              <div key={cat.title} className="flex flex-col">
+              <div key={cat.titleKey} className="flex flex-col">
                 <h3 className="text-[11px] font-bold text-muted-foreground border-l-2 border-primary pl-2 mb-3 uppercase tracking-widest">
-                  {cat.title}
+                  {t(cat.titleKey)}
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

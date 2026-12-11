@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Approve or Reject Dual-Control Requests (Enterprise)"
     },
+    "backup": {
+      "manage": "Trigger Backups and Browse Backup Data"
+    },
     "category": {
       "account": "Account Permissions",
       "compliance": "Compliance (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Account Resource Access",
       "compliance": "Compliance (Enterprise)",
       "global_data": "Global Data Access",
-      "identity": "Identity & Management"
+      "identity": "Identity & Management",
+      "operations": "Operations"
     },
     "columns": {
       "actions": "Actions",

@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "二重管理リクエストの承認または却下（Enterprise）"
     },
+    "backup": {
+      "manage": "バックアップの実行とバックアップデータの閲覧"
+    },
     "category": {
       "account": "アカウント権限",
       "compliance": "コンプライアンス（Enterprise）",
@@ -2246,7 +2249,8 @@
       "account_resource": "アカウントリソースアクセス",
       "compliance": "コンプライアンス（Enterprise）",
       "global_data": "グローバルデータアクセス",
-      "identity": "ID と管理"
+      "identity": "ID と管理",
+      "operations": "運用"
     },
     "columns": {
       "actions": "操作",

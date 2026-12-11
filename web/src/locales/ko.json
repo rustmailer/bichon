@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "이중 통제 요청 승인 또는 거부(Enterprise)"
     },
+    "backup": {
+      "manage": "백업 실행 및 백업 데이터 열람"
+    },
     "category": {
       "account": "계정 권한",
       "compliance": "컴플라이언스 (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "계정 리소스 액세스",
       "compliance": "컴플라이언스 (Enterprise)",
       "global_data": "글로벌 데이터 액세스",
-      "identity": "ID 및 관리"
+      "identity": "ID 및 관리",
+      "operations": "운영"
     },
     "columns": {
       "actions": "작업",

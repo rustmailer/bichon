@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "审批双人控制请求（企业版）"
     },
+    "backup": {
+      "manage": "触发备份并浏览备份数据"
+    },
     "category": {
       "account": "账户权限",
       "compliance": "合规（企业版）",
@@ -2246,7 +2249,8 @@
       "account_resource": "账户资源访问",
       "compliance": "合规（企业版）",
       "global_data": "全局数据访问",
-      "identity": "身份与管理"
+      "identity": "身份与管理",
+      "operations": "运维"
     },
     "columns": {
       "actions": "操作",

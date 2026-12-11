@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Godkänn eller avvisa begäranden om dubbel kontroll (Enterprise)"
     },
+    "backup": {
+      "manage": "Starta säkerhetskopior och bläddra i säkerhetskopiedata"
+    },
     "category": {
       "account": "Kontobehörigheter",
       "compliance": "Efterlevnad (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Kontoresursåtkomst",
       "compliance": "Efterlevnad (Enterprise)",
       "global_data": "Global dataåtkomst",
-      "identity": "Identitet och hantering"
+      "identity": "Identitet och hantering",
+      "operations": "Drift"
     },
     "columns": {
       "actions": "Åtgärder",

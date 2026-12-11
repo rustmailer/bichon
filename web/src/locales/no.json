@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Godkjenn eller avvis forespørsler om dobbeltkontroll (Enterprise)"
     },
+    "backup": {
+      "manage": "Start sikkerhetskopiering og bla gjennom sikkerhetskopidata"
+    },
     "category": {
       "account": "Kontotillatelser",
       "compliance": "Etterlevelse (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Kontoresurs-tilgang",
       "compliance": "Etterlevelse (Enterprise)",
       "global_data": "Global datatilgang",
-      "identity": "Identitet og administrasjon"
+      "identity": "Identitet og administrasjon",
+      "operations": "Drift"
     },
     "columns": {
       "actions": "Handlinger",

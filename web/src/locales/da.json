@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Godkend eller afvis anmodninger om dobbeltkontrol (Enterprise)"
     },
+    "backup": {
+      "manage": "Start backup og gennemsyn af backupdata"
+    },
     "category": {
       "account": "Kontotilladelser",
       "compliance": "Compliance (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Kontoresource adgang",
       "compliance": "Compliance (Enterprise)",
       "global_data": "Global dataadgang",
-      "identity": "Identitet & Administration"
+      "identity": "Identitet & Administration",
+      "operations": "Drift"
     },
     "columns": {
       "actions": "Handlinger",

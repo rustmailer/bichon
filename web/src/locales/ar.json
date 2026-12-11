@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "الموافقة على طلبات التحكم المزدوج أو رفضها (Enterprise)"
     },
+    "backup": {
+      "manage": "تشغيل النسخ الاحتياطي وتصفح بيانات النسخ الاحتياطي"
+    },
     "category": {
       "account": "أذونات الحساب",
       "compliance": "الامتثال (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "الوصول إلى موارد الحساب",
       "compliance": "الامتثال (Enterprise)",
       "global_data": "الوصول إلى البيانات العالمية",
-      "identity": "الهوية والإدارة"
+      "identity": "الهوية والإدارة",
+      "operations": "العمليات"
     },
     "columns": {
       "actions": "الإجراءات",

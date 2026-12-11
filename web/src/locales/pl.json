@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Zatwierdzanie lub odrzucanie wniosków o podwójną kontrolę (Enterprise)"
     },
+    "backup": {
+      "manage": "Uruchamianie kopii zapasowych i przeglądanie danych kopii"
+    },
     "category": {
       "account": "Uprawnienia konta",
       "compliance": "Zgodność (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Zasoby konta",
       "compliance": "Zgodność (Enterprise)",
       "global_data": "Dostęp do danych globalnych",
-      "identity": "Tożsamość i Zarządzanie"
+      "identity": "Tożsamość i Zarządzanie",
+      "operations": "Operacje"
     },
     "columns": {
       "actions": "Akcje",

@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "Dual-Control-Anfragen genehmigen oder ablehnen (Enterprise)"
     },
+    "backup": {
+      "manage": "Backups auslösen und Backup-Daten durchsuchen"
+    },
     "category": {
       "account": "Kontoberechtigungen",
       "compliance": "Compliance (Enterprise)",
@@ -2246,7 +2249,8 @@
       "account_resource": "Kontoressourcen-Zugriff",
       "compliance": "Compliance (Enterprise)",
       "global_data": "Globaler Datenzugriff",
-      "identity": "Identität & Verwaltung"
+      "identity": "Identität & Verwaltung",
+      "operations": "Betrieb"
     },
     "columns": {
       "actions": "Aktionen",

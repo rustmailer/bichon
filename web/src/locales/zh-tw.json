@@ -2108,6 +2108,9 @@
     "approval": {
       "decide": "審批雙人控制請求（企業版）"
     },
+    "backup": {
+      "manage": "觸發備份並瀏覽備份資料"
+    },
     "category": {
       "account": "帳戶權限",
       "compliance": "合規（企業版）",
@@ -2246,7 +2249,8 @@
       "account_resource": "帳戶資源存取",
       "compliance": "合規（企業版）",
       "global_data": "全域數據存取",
-      "identity": "身份與管理"
+      "identity": "身份與管理",
+      "operations": "維運"
     },
     "columns": {
       "actions": "操作",
