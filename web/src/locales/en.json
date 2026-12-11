@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Delete Assigned Emails",
       "delete_all": "Delete Emails from All Accounts",
-      "export_batch": "Batch Export Assigned Data",
-      "export_batch_all": "Batch Export All Data",
+      "export_batch": "Batch Export / Restore Assigned Data",
+      "export_batch_all": "Batch Export / Restore All Data",
       "import_batch": "Batch Import Email Data",
       "manage": "Manage Assigned Email Metadata",
       "manage_all": "Manage All Email Metadata",

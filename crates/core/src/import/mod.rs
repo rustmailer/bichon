@@ -261,6 +261,12 @@ pub struct ImportProgress {
 static PROGRESS_STORE: std::sync::LazyLock<RwLock<HashMap<String, ImportProgress>>> =
     std::sync::LazyLock::new(|| RwLock::new(HashMap::new()));
 
+/// User that started each import, so progress polling is bound to its owner.
+/// Kept beside the progress map rather than inside [`ImportProgress`]: the
+/// owner is an authorization detail, not part of the progress the UI shows.
+static PROGRESS_OWNERS: std::sync::LazyLock<RwLock<HashMap<String, u64>>> =
+    std::sync::LazyLock::new(|| RwLock::new(HashMap::new()));
+
 pub fn get_import_progress(import_id: &str) -> Option<ImportProgress> {
     PROGRESS_STORE.read().ok()?.get(import_id).cloned()
 }
@@ -269,6 +275,18 @@ pub fn update_progress(import_id: &str, progress: ImportProgress) {
     if let Ok(mut store) = PROGRESS_STORE.write() {
         store.insert(import_id.to_string(), progress);
     }
+}
+
+/// Record which user owns an import, for the progress-polling check.
+pub fn claim_progress_owner(import_id: &str, user_id: u64) {
+    if let Ok(mut owners) = PROGRESS_OWNERS.write() {
+        owners.insert(import_id.to_string(), user_id);
+    }
+}
+
+/// The user that started `import_id`, if it was claimed.
+pub fn progress_owner(import_id: &str) -> Option<u64> {
+    PROGRESS_OWNERS.read().ok()?.get(import_id).copied()
 }
 
 /// Check free disk space (in bytes) on the temp directory's filesystem.

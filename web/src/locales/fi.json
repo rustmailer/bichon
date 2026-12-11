@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Määritettyjen sähköpostien poistaminen",
       "delete_all": "Kaikkien tilien sähköpostien poistaminen",
-      "export_batch": "Tietojen erävienti",
-      "export_batch_all": "Kaikkien tietojen erävienti",
+      "export_batch": "Määritettyjen tietojen erä vienti/palautus",
+      "export_batch_all": "Kaikkien tietojen erä vienti/palautus",
       "import_batch": "Sähköpostitietojen erätuonti",
       "manage": "Määritetyn sähköpostimetadatan hallinta",
       "manage_all": "Kaiken sähköpostimetadatan hallinta",

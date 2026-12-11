@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Slette tildelte e-mails",
       "delete_all": "Slette e-mails fra alle konti",
-      "export_batch": "Batch-eksportere tildelte data",
-      "export_batch_all": "Batch-eksportere alle data",
+      "export_batch": "Batch-eksport/gendannelse af tildelte data",
+      "export_batch_all": "Batch-eksport/gendannelse af alle data",
       "import_batch": "Batch-importere e-maildata",
       "manage": "Administrere tildelte e-mailmetadata",
       "manage_all": "Administrere al e-mailmetadata",

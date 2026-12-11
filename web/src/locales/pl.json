@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Usuwanie przypisanych wiadomości e-mail",
       "delete_all": "Usuwanie wiadomości e-mail ze wszystkich kont",
-      "export_batch": "Eksport zbiorczy przypisanych danych",
-      "export_batch_all": "Eksport zbiorczy wszystkich danych",
+      "export_batch": "Zbiorczy eksport/przywracanie przypisanych danych",
+      "export_batch_all": "Zbiorczy eksport/przywracanie wszystkich danych",
       "import_batch": "Import zbiorczy danych e-mail",
       "manage": "Zarządzanie przypisanymi metadanymi e-mail",
       "manage_all": "Zarządzanie wszystkimi metadanymi e-mail",

@@ -23,10 +23,10 @@ use bichon_core::{
     error::code::ErrorCode,
     ext::event_bus::{emit, Event},
     import::{
-        check_temp_disk_space, detect_text_file, get_import_progress,
+        check_temp_disk_space, claim_progress_owner, detect_text_file, get_import_progress,
         history::{save_import_history, MAX_HISTORY_PER_USER},
-        process_uploaded_file, update_progress, BatchEmlRequest, BatchEmlResult, FileFormat,
-        ImportEmls, ImportHistory, ImportProgress, ImportStatus, MAX_WEB_EML_BYTES,
+        process_uploaded_file, progress_owner, update_progress, BatchEmlRequest, BatchEmlResult,
+        FileFormat, ImportEmls, ImportHistory, ImportProgress, ImportStatus, MAX_WEB_EML_BYTES,
     },
     raise_error,
     settings::{dir::DATA_DIR_MANAGER, runtime},
@@ -207,6 +207,7 @@ impl ImportApi {
                 .unwrap_or_default()
                 .as_nanos()
         );
+        claim_progress_owner(&import_id, context.user.id);
         let temp_path = DATA_DIR_MANAGER
             .temp_dir
             .join(format!("import_{}.tmp", import_id));
@@ -303,10 +304,14 @@ impl ImportApi {
         import_id: Path<String>,
         context: WrappedContext,
     ) -> ApiResult<Json<ImportProgress>> {
-        let _ = context; // progress queries don't need per-account auth
+        // Progress belongs to the user who started the import. A missing id
+        // and someone else's id answer identically, so the endpoint cannot be
+        // used to probe for other users' imports.
         match get_import_progress(&import_id.0) {
-            Some(progress) => Ok(Json(progress)),
-            None => Err(raise_error!(
+            Some(progress) if progress_owner(&import_id.0) == Some(context.user.id) => {
+                Ok(Json(progress))
+            }
+            _ => Err(raise_error!(
                 format!("Import {} not found.", import_id.0),
                 ErrorCode::ResourceNotFound
             ))?,

@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Supprimer les e-mails attribués",
       "delete_all": "Supprimer les e-mails de tous les comptes",
-      "export_batch": "Exporter les données attribuées par lot",
-      "export_batch_all": "Exporter toutes les données par lot",
+      "export_batch": "Exporter/restaurer par lot les données attribuées",
+      "export_batch_all": "Exporter/restaurer par lot toutes les données",
       "import_batch": "Importer des données e-mail par lot",
       "manage": "Gérer les métadonnées e-mail attribuées",
       "manage_all": "Gérer toutes les métadonnées e-mail",

@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "할당된 이메일 삭제",
       "delete_all": "모든 계정의 이메일 삭제",
-      "export_batch": "할당 데이터 일괄 내보내기",
-      "export_batch_all": "모든 데이터 일괄 내보내기",
+      "export_batch": "할당된 데이터 일괄 내보내기/복원",
+      "export_batch_all": "모든 데이터 일괄 내보내기/복원",
       "import_batch": "이메일 데이터 일괄 가져오기",
       "manage": "할당된 이메일 메타데이터 관리",
       "manage_all": "모든 이메일 메타데이터 관리",

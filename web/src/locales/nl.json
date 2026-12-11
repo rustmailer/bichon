@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Toegewezen e-mails verwijderen",
       "delete_all": "E-mails van alle accounts verwijderen",
-      "export_batch": "Toegewezen gegevens batchgewijs exporteren",
-      "export_batch_all": "Alle gegevens batchgewijs exporteren",
+      "export_batch": "Toegewezen gegevens in batches exporteren/herstellen",
+      "export_batch_all": "Alle gegevens in batches exporteren/herstellen",
       "import_batch": "E-mailgegevens batchgewijs importeren",
       "manage": "Toegewezen e-mailmetadata beheren",
       "manage_all": "Alle e-mailmetadata beheren",

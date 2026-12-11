@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Ta bort tilldelade e-postmeddelanden",
       "delete_all": "Ta bort e-postmeddelanden från alla konton",
-      "export_batch": "Batch-exportera tilldelad data",
-      "export_batch_all": "Batch-exportera all data",
+      "export_batch": "Batch-export/återställning av tilldelade data",
+      "export_batch_all": "Batch-export/återställning av alla data",
       "import_batch": "Batch-importera e-postdata",
       "manage": "Hantera tilldelad e-postmetadata",
       "manage_all": "Hantera all e-postmetadata",

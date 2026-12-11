@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Mazat přiřazené e-maily",
       "delete_all": "Mazat e-maily ze všech účtů",
-      "export_batch": "Hromadně exportovat přiřazená data",
-      "export_batch_all": "Hromadně exportovat všechna data",
+      "export_batch": "Hromadný export/obnovení přiřazených dat",
+      "export_batch_all": "Hromadný export/obnovení všech dat",
       "import_batch": "Hromadně importovat e-mailová data",
       "manage": "Spravovat metadata přiřazených e-mailů",
       "manage_all": "Spravovat metadata všech e-mailů",

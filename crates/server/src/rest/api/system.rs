@@ -435,12 +435,21 @@ impl SystemApi {
         Ok(Json(stats))
     }
 
-    /// Get the full list of proxy configurations.
+    /// Get the list of proxy configurations.
+    ///
+    /// The list is visible to every authenticated user so a delegated account
+    /// creator can pick a proxy, but proxy URLs may embed `user:password@`.
+    /// Non-root callers receive the URL with the userinfo redacted; root keeps
+    /// the full value for the settings page.
     #[oai(method = "get", path = "/list-proxy", operation_id = "list_proxy")]
-    async fn list_proxy(&self, _context: WrappedContext) -> ApiResult<Json<Vec<Proxy>>> {
-        //The proxy list is visible to all users.
-        let proxies = Proxy::list_all()
+    async fn list_proxy(&self, context: WrappedContext) -> ApiResult<Json<Vec<Proxy>>> {
+        let mut proxies = Proxy::list_all()
             .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        if !context.has_permission(None, Permission::ROOT) {
+            for proxy in &mut proxies {
+                proxy.url = redact_proxy_credentials(&proxy.url);
+            }
+        }
         Ok(Json(proxies))
     }
 
@@ -589,6 +598,32 @@ impl SystemApi {
     }
 }
 
+/// Replace the userinfo of a proxy URL with `***`, leaving the scheme, host,
+/// port and path intact. Returns the input unchanged when there is no
+/// userinfo.
+fn redact_proxy_credentials(url: &str) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return url.to_string();
+    };
+    let authority_start = scheme_end + 3;
+    let authority_end = url[authority_start..]
+        .find('/')
+        .map(|i| authority_start + i)
+        .unwrap_or(url.len());
+    let authority = &url[authority_start..authority_end];
+    // The last '@' separates userinfo from host; a percent-encoded '@' inside
+    // the userinfo must not split at the wrong place.
+    let Some(at) = authority.rfind('@') else {
+        return url.to_string();
+    };
+    format!(
+        "{}***{}{}",
+        &url[..authority_start],
+        &authority[at..],
+        &url[authority_end..]
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -596,6 +631,28 @@ mod tests {
 
     fn ip(value: &str) -> IpAddr {
         value.parse().unwrap()
+    }
+
+    #[test]
+    fn proxy_credentials_are_redacted_for_non_root_callers() {
+        assert_eq!(
+            redact_proxy_credentials("http://user:secret@proxy.example:8080"),
+            "http://***@proxy.example:8080"
+        );
+        assert_eq!(
+            redact_proxy_credentials("socks5://user:secret@10.0.0.2:1080/path"),
+            "socks5://***@10.0.0.2:1080/path"
+        );
+        // A password containing a percent-encoded '@' must not split early.
+        assert_eq!(
+            redact_proxy_credentials("http://user:p%40ss@host:3128"),
+            "http://***@host:3128"
+        );
+        // No userinfo: unchanged.
+        assert_eq!(
+            redact_proxy_credentials("socks5://127.0.0.1:1080"),
+            "socks5://127.0.0.1:1080"
+        );
     }
 
     #[test]

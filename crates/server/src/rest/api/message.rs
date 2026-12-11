@@ -580,7 +580,12 @@ impl MessageApi {
         Ok(Json(reports))
     }
 
-    /// Restore an email to an account's IMAP server.
+    /// Restore archived emails to an account's source IMAP server.
+    ///
+    /// This pushes a batch of archived messages back out of the archive, the
+    /// same disclosure surface as a batch export, which is why it requires
+    /// `data:export:batch` rather than a delete/manage permission. The
+    /// permission label now reads "Batch Export / Restore" to match.
     #[oai(
         path = "/restore-messages/:account_id",
         method = "post",

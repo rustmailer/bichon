@@ -134,6 +134,17 @@ impl ClientContext {
         Self::permissions_allow(&self.user, account_id, permission)
     }
 
+    /// Like [`has_permission`], but **without** the root bypass: the
+    /// permission must be present in the caller's roles (directly, or through
+    /// the `:all` implication).
+    ///
+    /// Used where a root-only privacy administrator must not be treated as
+    /// holding a mail-content permission it does not list — for example
+    /// deciding whether audit payloads may include subjects.
+    pub fn has_explicit_permission(&self, account_id: Option<u64>, permission: &str) -> bool {
+        Self::permissions_allow(&self.user, account_id, permission)
+    }
+
     /// Refuse a grant that exceeds what the caller holds.
     ///
     /// Role and user management are themselves a privilege-escalation path:

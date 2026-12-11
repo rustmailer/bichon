@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Eliminar correos asignados",
       "delete_all": "Eliminar correos de todas las cuentas",
-      "export_batch": "Exportar datos asignados por lotes",
-      "export_batch_all": "Exportar todos los datos por lotes",
+      "export_batch": "Exportar/restaurar por lotes los datos asignados",
+      "export_batch_all": "Exportar/restaurar por lotes todos los datos",
       "import_batch": "Importar datos de correo por lotes",
       "manage": "Gestionar metadatos de correo asignados",
       "manage_all": "Gestionar todos los metadatos de correo",

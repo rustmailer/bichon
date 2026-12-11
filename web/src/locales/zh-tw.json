@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "刪除指派帳戶的郵件",
       "delete_all": "刪除所有帳戶的郵件",
-      "export_batch": "批次匯出指派帳戶的資料",
-      "export_batch_all": "批次匯出所有資料",
+      "export_batch": "批次匯出/還原已授權資料",
+      "export_batch_all": "批次匯出/還原所有資料",
       "import_batch": "批次匯入郵件資料",
       "manage": "管理指派帳戶的郵件中繼資料",
       "manage_all": "管理所有郵件中繼資料",

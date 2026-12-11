@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Slette tildelte e-poster",
       "delete_all": "Slette e-poster fra alle kontoer",
-      "export_batch": "Batch-eksportere tildelte data",
-      "export_batch_all": "Batch-eksportere alle data",
+      "export_batch": "Batch-eksport/gjenoppretting av tildelte data",
+      "export_batch_all": "Batch-eksport/gjenoppretting av alle data",
       "import_batch": "Batch-importere e-postdata",
       "manage": "Administrere tildelte e-postmetadata",
       "manage_all": "Administrere all e-postmetadata",

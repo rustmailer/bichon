@@ -2123,8 +2123,8 @@
     "data": {
       "delete": "Zugewiesene E-Mails löschen",
       "delete_all": "E-Mails aller Konten löschen",
-      "export_batch": "Zugewiesene Daten stapelweise exportieren",
-      "export_batch_all": "Alle Daten stapelweise exportieren",
+      "export_batch": "Zugewiesene Daten exportieren/wiederherstellen (Stapel)",
+      "export_batch_all": "Alle Daten exportieren/wiederherstellen (Stapel)",
       "import_batch": "E-Mail-Daten stapelweise importieren",
       "manage": "Zugewiesene E-Mail-Metadaten verwalten",
       "manage_all": "Alle E-Mail-Metadaten verwalten",
