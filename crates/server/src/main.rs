@@ -17,10 +17,23 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 use bichon_core::error::BichonResult;
-use mimalloc::MiMalloc;
 
+// glibc malloc and mimalloc keep memory freed by import, sync and indexing
+// threads, so RSS stays near its peak (#459). jemalloc with background purging
+// hands that memory back to the OS a few seconds after use. jemalloc does not
+// build on MSVC, so Windows keeps mimalloc.
+#[cfg(target_env = "msvc")]
 #[global_allocator]
-static GLOBAL: MiMalloc = MiMalloc;
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+#[cfg(not(target_env = "msvc"))]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
+#[cfg(not(target_env = "msvc"))]
+#[allow(non_upper_case_globals)]
+#[export_name = "_rjem_malloc_conf"]
+pub static malloc_conf: &[u8] = b"background_thread:true,dirty_decay_ms:5000,muzzy_decay_ms:5000\0";
 
 #[tokio::main]
 async fn main() -> BichonResult<()> {
