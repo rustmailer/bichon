@@ -22,6 +22,11 @@ use bichon_core::error::BichonResult;
 // threads, so RSS stays near its peak (#459). jemalloc with background purging
 // hands that memory back to the OS a few seconds after use. jemalloc does not
 // build on MSVC, so Windows keeps mimalloc.
+//
+// aarch64 Linux release builds set JEMALLOC_SYS_WITH_LG_PAGE=14 at compile
+// time. That gives jemalloc a 16 KiB internal page, which also works on 4K
+// aarch64 kernels; a 4K build aborts on 16K-page kernels such as Raspberry Pi
+// OS. See crates/server/Cargo.toml and the release workflow.
 #[cfg(target_env = "msvc")]
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;

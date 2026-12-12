@@ -81,6 +81,14 @@ jobs:
 
       - name: Build aarch64 Rust backend
         if: matrix.target == 'aarch64-unknown-linux-gnu'
+        env:
+          # jemalloc must be compiled with a 16 KiB page so the same binary
+          # runs on 16K-page kernels (Raspberry Pi OS). 14 is log2(16384);
+          # it also works on 4K-page aarch64 kernels.
+          JEMALLOC_SYS_WITH_LG_PAGE: "14"
+          # cross only forwards selected variables into its container by
+          # default; pass this one explicitly to the build container.
+          CROSS_CONTAINER_OPTS: "--env JEMALLOC_SYS_WITH_LG_PAGE=14"
         run: |
           cargo install cross --force
           cross build --release --target=${{ matrix.target }}

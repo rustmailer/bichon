@@ -45,6 +45,12 @@ zip = { version = "8.6", default-features = false, features = ["deflate"] }
 # jemalloc returns freed memory to the OS; glibc malloc and mimalloc keep RSS
 # near its import/sync peak (#459). jemalloc does not build on MSVC, so Windows
 # keeps mimalloc.
+#
+# aarch64 Linux release builds MUST set JEMALLOC_SYS_WITH_LG_PAGE=14 (log2 of
+# a 16 KiB page). jemalloc then also runs on 4K aarch64 kernels, but a 4K
+# build aborts on 16K kernels such as Raspberry Pi OS. x86_64 keeps the 4K
+# default. The release workflow passes the variable into the `cross` build
+# container with CROSS_CONTAINER_OPTS.
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = { version = "0.6", features = ["background_threads"] }
 
