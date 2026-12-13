@@ -163,7 +163,7 @@ export function MailThreadDialog({ open, onOpenChange }: MailThreadDialogProps) 
                                   {msg.to.join(', ')}
                                 </span>
                               </div>
-                              <div className="text-[10px] font-mono font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
+                              <div className="text-[10px] font-mono font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-sm shrink-0">
                                 <span className="sm:hidden">
                                   {isNaN(date.getTime()) ? '' : format(date, 'HH:mm')}
                                 </span>

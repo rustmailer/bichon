@@ -283,7 +283,7 @@ function RunCard({ run, isLatest }: { run: RemoteCleanupRun; isLatest: boolean }
       </div>
 
       {run.message && (
-        <div className='mt-2 flex items-start gap-1.5 rounded bg-amber-500/10 p-2 text-amber-700'>
+        <div className='mt-2 flex items-start gap-1.5 rounded-sm bg-amber-500/10 p-2 text-amber-700'>
           <AlertTriangle className='mt-0.5 h-3 w-3 shrink-0' />
           <span>{run.message}</span>
         </div>
@@ -291,7 +291,7 @@ function RunCard({ run, isLatest }: { run: RemoteCleanupRun; isLatest: boolean }
 
       <div className='mt-2 space-y-1.5'>
         {Object.entries(run.folders).map(([name, stats]) => (
-          <div key={name} className='rounded bg-muted/40 p-2'>
+          <div key={name} className='rounded-sm bg-muted/40 p-2'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <span className='font-semibold'>{name}</span>
               {/* Successes and failures only: routine skips (too recent, gone

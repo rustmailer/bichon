@@ -275,7 +275,7 @@ function DeletionHistoryPanel({ enabled }: { enabled: boolean }) {
                 {t('history.filter', 'Filter')}
               </summary>
               <ScrollArea
-                className='mt-1 rounded bg-muted/40'
+                className='mt-1 rounded-sm bg-muted/40'
                 viewportClassName='max-h-32'
               >
                 <pre className='whitespace-pre-wrap break-all p-2 text-[10px]'>

@@ -356,7 +356,7 @@ export function UserActionDialog({ currentRow, open, onOpenChange }: Props) {
                   </div>
 
                   {isSystemAdmin ? (
-                    <div className="flex-1 border-2 border-dashed rounded-xl flex flex-col items-center justify-center bg-primary/[0.02] p-6">
+                    <div className="flex-1 border-2 border-dashed rounded-lg flex flex-col items-center justify-center bg-primary/[0.02] p-6">
                       <Shield className="h-12 w-12 text-primary/40 mb-3" />
                       <p className="font-semibold text-primary/80">{t('users.actions.states.full_access')}</p>
                       <p className="text-sm text-muted-foreground text-center max-w-sm mt-1">
@@ -367,7 +367,7 @@ export function UserActionDialog({ currentRow, open, onOpenChange }: Props) {
                     <ScrollArea className="flex-1 -mx-2 px-2">
                       <div className="space-y-3 pb-4">
                         {fields.map((item, index) => (
-                          <div key={item.id} className="flex items-start gap-3 p-3 border rounded-xl bg-card shadow-sm hover:border-primary/30 transition-colors">
+                          <div key={item.id} className="flex items-start gap-3 p-3 border rounded-lg bg-card shadow-sm hover:border-primary/30 transition-colors">
                             <FormField control={form.control} name={`account_access_entries.${index}.accountId`} render={({ field }) => (
                               <FormItem className="flex-1">
                                 <AccountSearchSelect
@@ -394,7 +394,7 @@ export function UserActionDialog({ currentRow, open, onOpenChange }: Props) {
                           </div>
                         ))}
                         {fields.length === 0 && (
-                          <div className="h-40 border-2 border-dashed rounded-xl flex flex-col items-center justify-center text-muted-foreground">
+                          <div className="h-40 border-2 border-dashed rounded-lg flex flex-col items-center justify-center text-muted-foreground">
                             <Mail className="h-8 w-8 mb-2 opacity-20" />
                             <p className="text-xs">{t('users.actions.states.no_accounts')}</p>
                           </div>

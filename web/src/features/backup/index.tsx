@@ -530,7 +530,7 @@ export default function BackupPage() {
                       </div>
                       {status?.schedule && (
                         <div className='truncate' title={status.schedule}>
-                          <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
+                          <code className='rounded-sm bg-muted px-1.5 py-0.5 text-xs'>
                             {status.schedule}
                           </code>
                         </div>
@@ -568,7 +568,7 @@ export default function BackupPage() {
                       <div className='truncate text-sm'>
                         {status?.last_manifest_id ? (
                           <code
-                            className='rounded bg-muted px-1.5 py-0.5 text-xs'
+                            className='rounded-sm bg-muted px-1.5 py-0.5 text-xs'
                             title={status.last_manifest_id}
                           >
                             {status.last_manifest_id}
@@ -770,7 +770,7 @@ export default function BackupPage() {
                             <TableCell>
                               {record.summary?.manifest_id ? (
                                 <div>
-                                  <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
+                                  <code className='rounded-sm bg-muted px-1.5 py-0.5 text-xs'>
                                     {record.summary.manifest_id}
                                   </code>
                                   <div className='mt-0.5 text-xs text-muted-foreground'>

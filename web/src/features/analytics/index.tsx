@@ -517,7 +517,7 @@ function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={
-              'rounded px-2.5 py-1 text-xs font-medium transition-colors ' +
+              'rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ' +
               (active
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-foreground') +
@@ -1192,7 +1192,7 @@ export default function AnalyticsPage() {
                             type='button'
                             title={t('analytics.deleteView', 'Delete view')}
                             onClick={() => deleteViewMutation.mutate(view.id)}
-                            className='rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100'
+                            className='rounded-sm p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100'
                           >
                             <Trash2 className='h-3.5 w-3.5' />
                           </button>
@@ -1273,7 +1273,7 @@ export default function AnalyticsPage() {
                     onClick={() =>
                       patchFilters({ textDraft: '', text: '' })
                     }
-                    className='absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground'
+                    className='absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground'
                   >
                     <X className='h-3.5 w-3.5' />
                   </button>
@@ -1488,7 +1488,7 @@ export default function AnalyticsPage() {
                               return (
                                 <label
                                   key={metric}
-                                  className='flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-accent'
+                                  className='flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs hover:bg-accent'
                                 >
                                   <Checkbox
                                     checked={checked}

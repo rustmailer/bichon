@@ -211,7 +211,7 @@ export function FolderTree({
         type="button"
         onClick={() => onSelectMailbox(undefined)}
         className={cn(
-          'mx-2 mt-2 flex items-center rounded px-2 py-1 text-left text-xs transition-colors hover:bg-accent',
+          'mx-2 mt-2 flex items-center rounded-sm px-2 py-1 text-left text-xs transition-colors hover:bg-accent',
           mailboxId === undefined && 'bg-primary/10 text-primary'
         )}
       >
@@ -227,7 +227,7 @@ export function FolderTree({
               {Array.from({ length: 8 }).map((_, index) => (
                 <div
                   key={index}
-                  className="h-4 animate-pulse rounded bg-muted"
+                  className="h-4 animate-pulse rounded-sm bg-muted"
                 />
               ))}
             </div>
@@ -266,7 +266,7 @@ export function FolderTree({
                 },
                 '& .MuiTreeItem-content': {
                   paddingY: '2px',
-                  borderRadius: '0.25rem',
+                  borderRadius: 'calc(var(--radius) - 4px)',
                 },
                 '& .MuiTreeItem-iconContainer': {
                   width: '18px',

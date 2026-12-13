@@ -37,7 +37,7 @@ export default function SignIn() {
 
   return (
     <AuthLayout>
-      <Card className='overflow-hidden rounded-2xl border-border/60 shadow-xl shadow-black/5 dark:shadow-black/20'>
+      <Card className='overflow-hidden rounded-lg border-border/60 shadow-xl shadow-black/5 dark:shadow-black/20'>
         <CardHeader className='space-y-2 p-8 pb-6'>
           <CardTitle className='text-2xl tracking-tight'>
             {changeTicket

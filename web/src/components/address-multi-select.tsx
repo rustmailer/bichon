@@ -130,7 +130,7 @@ export function AddressMultiSelect({
             visibleChips.map((address) => (
               <span
                 key={address}
-                className='inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs'
+                className='inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs'
               >
                 {address}
                 <span
@@ -149,7 +149,7 @@ export function AddressMultiSelect({
             ))
           )}
           {hiddenCount > 0 && (
-            <span className='inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary'>
+            <span className='inline-flex items-center rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary'>
               +{hiddenCount}
             </span>
           )}

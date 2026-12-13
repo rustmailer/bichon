@@ -206,7 +206,7 @@ function ProofPanel({ proof }: { proof: EmailProof }) {
             <Label className='text-muted-foreground'>
               {t('timestampAnchor.leafHash', 'Leaf hash')}
             </Label>
-            <div className='break-all rounded border bg-muted/40 p-2 font-mono'>
+            <div className='break-all rounded-sm border bg-muted/40 p-2 font-mono'>
               {proof.leaf_hash}
             </div>
           </div>
@@ -214,7 +214,7 @@ function ProofPanel({ proof }: { proof: EmailProof }) {
             <Label className='text-muted-foreground'>
               {t('timestampAnchor.ingestAt', 'Ingested at')}
             </Label>
-            <div className='rounded border bg-muted/40 p-2'>
+            <div className='rounded-sm border bg-muted/40 p-2'>
               {formatTime(proof.ingest_at)}
               {proof.deleted_at
                 ? ` · ${t('timestampAnchor.deletedAt', 'deleted')} ${formatTime(proof.deleted_at)}`
@@ -235,14 +235,14 @@ function ProofPanel({ proof }: { proof: EmailProof }) {
           </CollapsibleTrigger>
           <CollapsibleContent className='mt-2 space-y-1'>
             {proof.merkle_path.length === 0 ? (
-              <div className='rounded border bg-muted/40 p-2 font-mono text-muted-foreground'>
+              <div className='rounded-sm border bg-muted/40 p-2 font-mono text-muted-foreground'>
                 {t('timestampAnchor.singleLeaf', 'Single-leaf tree — no siblings.')}
               </div>
             ) : (
               proof.merkle_path.map((step, i) => (
                 <div
                   key={i}
-                  className='flex items-start gap-2 rounded border bg-muted/40 p-2 font-mono'
+                  className='flex items-start gap-2 rounded-sm border bg-muted/40 p-2 font-mono'
                 >
                   <Badge variant='secondary' className='mt-0.5 shrink-0'>
                     {step.side === 'left' ? '←' : '→'} {step.side}
@@ -257,7 +257,7 @@ function ProofPanel({ proof }: { proof: EmailProof }) {
         <div className='flex flex-wrap items-center gap-2 pt-1'>
           {proof.anchored && (
             <>
-              <span className='rounded border bg-muted/40 px-2 py-1 font-mono text-muted-foreground'>
+              <span className='rounded-sm border bg-muted/40 px-2 py-1 font-mono text-muted-foreground'>
                 {t('timestampAnchor.anchorRoot', 'root')}{' '}
                 {shortHash(proof.root_hash ?? '')}
               </span>
@@ -424,7 +424,7 @@ export default function TimestampAnchorPage() {
               {isLoading && !anchors ? (
                 <TableSkeleton rows={5} />
               ) : (anchors ?? []).length === 0 ? (
-                <div className='rounded border p-6 text-center text-muted-foreground'>
+                <div className='rounded-sm border p-6 text-center text-muted-foreground'>
                   {t(
                     'timestampAnchor.noAnchors',
                     'No anchors yet. Run “Anchor now” to create the first one.'

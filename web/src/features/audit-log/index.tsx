@@ -494,7 +494,7 @@ export default function AuditLog() {
                             </TableCell>
                             <TableCell className='text-xs'>{rec.user}</TableCell>
                             <TableCell>
-                              <span className='rounded bg-muted px-1.5 py-0.5 text-xs'>
+                              <span className='rounded-sm bg-muted px-1.5 py-0.5 text-xs'>
                                 {eventTypeLabel(t, rec.event_type)}
                               </span>
                             </TableCell>
@@ -531,7 +531,7 @@ export default function AuditLog() {
                                     </div>
                                   )}
                                   {hasPayload && (
-                                    <pre className='max-h-40 overflow-auto rounded border bg-background p-2 text-xs'>
+                                    <pre className='max-h-40 overflow-auto rounded-sm border bg-background p-2 text-xs'>
                                       {JSON.stringify(rec.payload, null, 2)}
                                     </pre>
                                   )}

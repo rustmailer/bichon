@@ -354,7 +354,7 @@ export function MailboxPopover() {
                                 {activeIsLoading ? (
                                     <div className="p-4 space-y-4">
                                         {[1, 2, 3, 4, 5].map(i => (
-                                            <div key={i} className="h-3 bg-muted animate-pulse rounded w-full" />
+                                            <div key={i} className="h-3 bg-muted animate-pulse rounded-sm w-full" />
                                         ))}
                                     </div>
                                 ) : activeAccountId ? (

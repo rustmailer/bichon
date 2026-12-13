@@ -256,7 +256,7 @@ export function SavedSearchesPanel({ kind, filter, onApply }: SavedSearchesPanel
                       <button
                         type="button"
                         className={cn(
-                          'flex flex-1 items-center gap-2 overflow-hidden rounded px-1 py-1.5 text-left text-xs',
+                          'flex flex-1 items-center gap-2 overflow-hidden rounded-sm px-1 py-1.5 text-left text-xs',
                           isCurrent ? 'text-primary' : 'text-foreground/80 hover:text-foreground'
                         )}
                         title={t('saved_searches.apply')}

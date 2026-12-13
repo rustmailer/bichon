@@ -72,7 +72,7 @@ export default function UsersAndTokens() {
         style={{ height: topNav ? 'calc(100svh - 3.5rem)' : 'calc(100svh - 4rem)' }}
       >
         <div className='mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col overflow-hidden'>
-          <div className='flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border/70'>
+          <div className='flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border/70'>
             <UsersRail items={sidebarNavItems} activeHref={activeItem.href} />
 
             <div className='flex min-w-0 flex-1 flex-col'>

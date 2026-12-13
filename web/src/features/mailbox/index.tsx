@@ -490,7 +490,7 @@ export default function MailboxView() {
                           setSearchInput('')
                           commitSearch('')
                         }}
-                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+                        className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground"
                         aria-label={t('mailboxView.clearSearch')}
                         title={t('mailboxView.clearSearch')}
                       >

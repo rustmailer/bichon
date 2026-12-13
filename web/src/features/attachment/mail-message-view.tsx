@@ -337,7 +337,7 @@ export function MailMessageView({
                     const is_message = attachment.is_message;
 
                     return <div key={i} className="flex items-center">
-                      <div className="group flex items-center gap-2 p-1 hover:bg-muted/60 rounded transition-colors min-w-0 w-full">
+                      <div className="group flex items-center gap-2 p-1 hover:bg-muted/60 rounded-sm transition-colors min-w-0 w-full">
                         <div className={`flex-shrink-0 ${color}`}>
                           {icon}
                         </div>
@@ -359,7 +359,7 @@ export function MailMessageView({
                           >
                             {attachment.filename}
                           </button>
-                          <span className="flex-shrink-0 text-[9px] font-bold text-muted-foreground/60 bg-muted px-1 py-0.5 rounded uppercase">
+                          <span className="flex-shrink-0 text-[9px] font-bold text-muted-foreground/60 bg-muted px-1 py-0.5 rounded-sm uppercase">
                             {attachment.file_type.split('/').pop()}
                           </span>
                         </div>

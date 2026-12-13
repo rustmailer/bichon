@@ -51,8 +51,8 @@ export default function OAuth2Result() {
                                         <AlertCircle className="h-12 w-12 flex-shrink-0 mt-0.5 text-red-500" />
                                         <div className="ml-3 flex-1">
                                             <h3 className="text-sm font-medium">{t('oauth2.error')}</h3>
-                                            <div className="mt-2 text-sm bg-gray-100 dark:bg-gray-800 rounded p-4">
-                                                <code className="whitespace-pre-wrap text-sm font-mono break-all rounded p-2">
+                                            <div className="mt-2 text-sm bg-gray-100 dark:bg-gray-800 rounded-sm p-4">
+                                                <code className="whitespace-pre-wrap text-sm font-mono break-all rounded-sm p-2">
                                                     {message?.replace(/\\n/g, "\n").replace(/\\"/g, "") || t('oauth2.unknownError')}
                                                 </code>
                                             </div>

@@ -88,7 +88,7 @@ function FolderDetailItem({ f, t }: { f: FolderProgress, t: (key: string) => str
   const percentage = Math.min(Math.round((f.current / f.planned) * 100), 100) || 0;
 
   return (
-    <div className="border rounded-xl bg-card overflow-hidden mb-3 shadow-sm">
+    <div className="border rounded-lg bg-card overflow-hidden mb-3 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center p-4 gap-3 sm:gap-4">
         <div className="flex-1 min-w-0">
           <LongText className="text-xs font-bold text-foreground tracking-tight">
@@ -266,7 +266,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-w-5xl w-[95vw] sm:w-full p-0 flex flex-col h-[90vh] sm:h-[85vh] overflow-hidden gap-0 rounded-t-2xl sm:rounded-xl">
+      <DialogContent aria-describedby={undefined} className="max-w-5xl w-[95vw] sm:w-full p-0 flex flex-col h-[90vh] sm:h-[85vh] overflow-hidden gap-0 rounded-t-lg sm:rounded-lg">
         <DialogHeader className="px-4 py-3 sm:px-6 sm:py-4 border-b bg-muted/20 shrink-0">
           <div className="space-y-0.5">
             <DialogTitle className="text-base sm:text-xl font-bold flex items-center gap-2 text-primary truncate">
@@ -315,15 +315,15 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                       ) : (
                         <div className="space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2">
-                            <div className="p-3 sm:p-4 rounded-xl border bg-card shadow-sm flex items-center justify-between sm:block">
+                            <div className="p-3 sm:p-4 rounded-lg border bg-card shadow-sm flex items-center justify-between sm:block">
                               <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">{t('accounts.runningState.session.status')}</p>
                               <StatusBadge status={session.status} />
                             </div>
-                            <div className="p-3 sm:p-4 rounded-xl border bg-card shadow-sm flex items-center justify-between sm:block">
+                            <div className="p-3 sm:p-4 rounded-lg border bg-card shadow-sm flex items-center justify-between sm:block">
                               <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">{t('accounts.runningState.session.trigger')}</p>
                               <TriggerBadge trigger={session.trigger} />
                             </div>
-                            <div className="p-3 sm:p-4 rounded-xl border bg-card shadow-sm flex items-center justify-between sm:block">
+                            <div className="p-3 sm:p-4 rounded-lg border bg-card shadow-sm flex items-center justify-between sm:block">
                               <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">{t('accounts.runningState.session.started_at')}</p>
                               <div className="text-sm font-bold font-mono text-foreground">
                                 {format(new Date(session.start_time), 'yyyy-MM-dd HH:mm:ss')}
@@ -332,7 +332,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                           </div>
                           {isRunning && (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <div className="p-3 sm:p-4 rounded-xl border bg-card shadow-sm flex items-center justify-between sm:block">
+                              <div className="p-3 sm:p-4 rounded-lg border bg-card shadow-sm flex items-center justify-between sm:block">
                                 <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">{t('accounts.runningState.session.elapsed')}</p>
                                 <div className="text-sm font-bold font-mono text-blue-600 flex items-center gap-1.5">
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -340,7 +340,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                                 </div>
                               </div>
                               {session.current_folder && (
-                                <div className="p-3 sm:p-4 rounded-xl border bg-card shadow-sm flex items-center justify-between sm:block">
+                                <div className="p-3 sm:p-4 rounded-lg border bg-card shadow-sm flex items-center justify-between sm:block">
                                   <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">{t('accounts.runningState.session.current_folder')}</p>
                                   <div className="text-sm font-bold text-foreground truncate">{session.current_folder}</div>
                                 </div>
@@ -435,7 +435,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                       ) : (
                         <Accordion type="single" collapsible className="space-y-3">
                           {[...history].reverse().map((h, i) => (
-                            <AccordionItem key={i} value={`history-${i}`} className="border rounded-xl bg-card shadow-sm px-4 border-border overflow-hidden">
+                            <AccordionItem key={i} value={`history-${i}`} className="border rounded-lg bg-card shadow-sm px-4 border-border overflow-hidden">
                               <AccordionTrigger className="hover:no-underline py-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full pr-4 gap-2">
                                   <div className="flex items-center gap-3">
@@ -543,7 +543,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                   <ScrollArea className="flex-1">
                     <div className="p-4 sm:p-6 space-y-4">
                       {gapFillData?.active && (
-                        <div className="rounded-xl border bg-card shadow-sm p-4">
+                        <div className="rounded-lg border bg-card shadow-sm p-4">
                           <div className="flex items-center justify-between mb-3">
                             <p className="text-[10px] font-bold text-muted-foreground uppercase">{t('accounts.runningState.gap_fill_active')}</p>
                             <StatusBadge status={gapFillData.active.status} />
@@ -558,7 +558,7 @@ export function RunningStateDialog({ currentRow, open, onOpenChange }: Props) {
                       ) : (
                         <Accordion type="single" collapsible className="space-y-3">
                           {[...gapFillData.history].reverse().map((run, i) => (
-                            <AccordionItem key={i} value={`gapfill-${i}`} className="border rounded-xl bg-card shadow-sm px-4 border-border overflow-hidden">
+                            <AccordionItem key={i} value={`gapfill-${i}`} className="border rounded-lg bg-card shadow-sm px-4 border-border overflow-hidden">
                               <AccordionTrigger className="hover:no-underline py-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full pr-4 gap-2">
                                   <div className="flex items-center gap-3">

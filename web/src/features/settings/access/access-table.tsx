@@ -134,7 +134,7 @@ export function AccessTable({ rows, onPermissions }: AccessTableProps) {
             </div>
             <div className='min-w-0'>
               <div
-                className='truncate text-sm font-medium'
+                className='truncate text-xs font-medium'
                 title={row.original.email}
               >
                 {row.original.email}
@@ -243,7 +243,7 @@ export function AccessTable({ rows, onPermissions }: AccessTableProps) {
               type='button'
               onClick={() => setGlobalFilter('')}
               aria-label={t('common.search')}
-              className='absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground'
+              className='absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground'
             >
               <X className='size-3.5' />
             </button>

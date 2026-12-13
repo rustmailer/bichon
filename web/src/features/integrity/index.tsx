@@ -631,7 +631,7 @@ function Report({ runId, onClose }: { runId: string; onClose?: () => void }) {
             </Stat>
           </div>
           {report.message && (
-            <div className='shrink-0 rounded border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
+            <div className='shrink-0 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
               {report.message}
             </div>
           )}
@@ -826,7 +826,7 @@ function FailuresTable({
         {t('integrity.failures', 'Failures')} ({report.failed.toLocaleString()})
       </h4>
       {report.failure_storage === 'file' && (
-        <div className='flex items-start gap-2 rounded border bg-muted/50 p-3 text-xs text-muted-foreground'>
+        <div className='flex items-start gap-2 rounded-sm border bg-muted/50 p-3 text-xs text-muted-foreground'>
           <Download className='mt-0.5 h-4 w-4 shrink-0' />
           <span>
             {t(
@@ -841,7 +841,7 @@ function FailuresTable({
         </div>
       )}
       {report.failure_storage === 'truncated' && (
-        <div className='flex items-start gap-2 rounded border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
+        <div className='flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive'>
           <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
           <span>
             {t(
@@ -856,7 +856,7 @@ function FailuresTable({
         </div>
       )}
       {failures.total === 0 ? (
-        <div className='flex items-center gap-2 rounded border p-4 text-xs text-muted-foreground'>
+        <div className='flex items-center gap-2 rounded-sm border p-4 text-xs text-muted-foreground'>
           <CheckCircle2 className='h-4 w-4 text-green-600' />
           {t('integrity.noFailures', 'No failures found.')}
         </div>

@@ -273,7 +273,7 @@ export function AccountDetailDrawer({ open, onOpenChange, currentRow }: Props) {
                     <InfoRow label={t('accounts.downloadSchedule', 'Download schedule')}>
                       {row.download_schedule
                         ? (
-                          <code className='rounded bg-muted/50 px-1.5 py-0.5 text-xs'>
+                          <code className='rounded-sm bg-muted/50 px-1.5 py-0.5 text-xs'>
                             {row.download_schedule}
                           </code>
                         )
@@ -315,7 +315,7 @@ export function AccountDetailDrawer({ open, onOpenChange, currentRow }: Props) {
                     </InfoRow>
                     <InfoRow label={t('accounts.pgpKey', 'PGP key')}>
                       {row.pgp_key ? (
-                        <pre className='max-h-24 overflow-auto rounded border bg-muted/40 p-1.5 text-xs'>
+                        <pre className='max-h-24 overflow-auto rounded-sm border bg-muted/40 p-1.5 text-xs'>
                           {row.pgp_key}
                         </pre>
                       ) : (

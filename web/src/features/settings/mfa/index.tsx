@@ -180,7 +180,7 @@ export function MfaSettings() {
           <CardContent className='space-y-4'>
             <ul className='grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2'>
               {recoveryCodes.map((c) => (
-                <li key={c} className='rounded border bg-muted px-2 py-1.5'>
+                <li key={c} className='rounded-sm border bg-muted px-2 py-1.5'>
                   {c}
                 </li>
               ))}
@@ -219,7 +219,7 @@ export function MfaSettings() {
                   alt='QR code'
                   width={240}
                   height={240}
-                  className='rounded border p-2'
+                  className='rounded-sm border p-2'
                 />
               </div>
             ) : (
@@ -234,7 +234,7 @@ export function MfaSettings() {
             <div className='space-y-1'>
               <Label className='text-xs'>{t('settings.mfa.manualSecret', 'Manual entry secret')}</Label>
               <div className='flex items-center gap-2'>
-                <code className='flex-1 rounded border bg-muted px-2 py-1 text-xs'>
+                <code className='flex-1 rounded-sm border bg-muted px-2 py-1 text-xs'>
                   {enroll.secret}
                 </code>
                 <Button variant='outline' size='sm' onClick={() => copyText(enroll.secret)}>
@@ -246,7 +246,7 @@ export function MfaSettings() {
             <div className='space-y-1'>
               <Label className='text-xs'>{t('settings.mfa.otpauthUri', 'otpauth URI')}</Label>
               <div className='flex items-center gap-2'>
-                <code className='flex-1 overflow-x-auto whitespace-nowrap rounded border bg-muted px-2 py-1 text-xs'>
+                <code className='flex-1 overflow-x-auto whitespace-nowrap rounded-sm border bg-muted px-2 py-1 text-xs'>
                   {enroll.otpauth_uri}
                 </code>
                 <Button variant='outline' size='sm' onClick={() => copyText(enroll.otpauth_uri)}>

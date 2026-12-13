@@ -110,7 +110,7 @@ function ObjectRow({ label, object }: ObjectRowProps) {
         {label}
       </span>
       <code
-        className='min-w-0 truncate rounded bg-muted px-1.5 py-0.5'
+        className='min-w-0 truncate rounded-sm bg-muted px-1.5 py-0.5'
         title={object.key}
       >
         {shortKey(object.key)}
@@ -571,7 +571,7 @@ export default function ManifestBrowser({
                       <div className='mb-2 space-y-1 text-muted-foreground'>
                         <div>
                           {t('backup.auditCursor', 'Cursor')}:{' '}
-                          <code className='rounded bg-muted px-1 py-0.5'>
+                          <code className='rounded-sm bg-muted px-1 py-0.5'>
                             {detail.audit.cursor}
                           </code>
                         </div>
@@ -598,11 +598,11 @@ export default function ManifestBrowser({
                           key={`${d.seq_from}-${d.seq_to}`}
                           className='flex items-center justify-between gap-2 border-b px-3 py-1.5 text-xs last:border-0'
                         >
-                          <code className='shrink-0 rounded bg-muted px-1.5 py-0.5'>
+                          <code className='shrink-0 rounded-sm bg-muted px-1.5 py-0.5'>
                             {d.seq_from + 1}–{d.seq_to}
                           </code>
                           <span className='min-w-0 flex-1 truncate text-muted-foreground'>
-                            <code className='rounded bg-muted px-1.5 py-0.5'>
+                            <code className='rounded-sm bg-muted px-1.5 py-0.5'>
                               {shortKey(d.key)}
                             </code>
                           </span>

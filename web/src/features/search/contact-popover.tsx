@@ -153,7 +153,7 @@ function ContactSelectorField({
                     )}
                 >
                     <div className="flex flex-col items-start pr-6">
-                        <span className="text-xs font-bold uppercase opacity-50 tracking-tight leading-none">
+                        <span className="text-[10px] font-bold uppercase opacity-50 tracking-tight leading-none">
                             {label}
                         </span>
                         <span

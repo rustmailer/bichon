@@ -84,7 +84,7 @@ export function DataTableToolbar<TData>({
               type='button'
               onClick={dismissProHint}
               aria-label={t('common.close', 'Close')}
-              className='ml-0.5 shrink-0 rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground'
+              className='ml-0.5 shrink-0 rounded-sm p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground'
             >
               <X className='h-3 w-3' />
             </button>

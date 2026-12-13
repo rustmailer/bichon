@@ -454,7 +454,7 @@ export default function LegalHoldPage() {
               {isLoading && !holds ? (
                 <TableSkeleton rows={5} />
               ) : (holds ?? []).length === 0 ? (
-                <div className='flex items-center gap-2 rounded border p-6 text-center text-muted-foreground'>
+                <div className='flex items-center gap-2 rounded-sm border p-6 text-center text-muted-foreground'>
                   <Unlock className='h-4 w-4' />
                   {t(
                     'legalHold.noHolds',
@@ -601,8 +601,8 @@ export default function LegalHoldPage() {
                   {t('legalHold.selectAccounts', 'Accounts')}
                   <span className='text-red-500 align-super text-xs'>*</span>
                 </Label>
-                <div className='max-h-56 space-y-1 overflow-y-auto rounded border p-2'>
-                  <label className='flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-accent'>
+                <div className='max-h-56 space-y-1 overflow-y-auto rounded-sm border p-2'>
+                  <label className='flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs hover:bg-accent'>
                     <Checkbox
                       checked={allPlaceableSelected}
                       onCheckedChange={toggleAllPlaceable}
@@ -623,7 +623,7 @@ export default function LegalHoldPage() {
                     placeable.map((a) => (
                       <label
                         key={a.id}
-                        className='flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-accent'
+                        className='flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs hover:bg-accent'
                       >
                         <Checkbox
                           checked={selectedIds.includes(a.id)}

@@ -167,7 +167,7 @@ function HashList({ label, hashes }: { label: string; hashes: string[] }) {
     return (
         <div>
             <div className='text-xs font-medium text-muted-foreground'>{label}</div>
-            <ScrollArea className='mt-1 max-h-32 rounded border bg-muted/20'>
+            <ScrollArea className='mt-1 max-h-32 rounded-sm border bg-muted/20'>
                 <div className='space-y-0.5 p-2'>
                     {hashes.map((hash) => (
                         <div key={hash} className='break-all font-mono text-xs'>

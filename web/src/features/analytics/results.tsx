@@ -438,7 +438,7 @@ export function DirectionSplitTable({
       {value > 0 ? (
         <button
           type='button'
-          className='rounded px-1 hover:bg-accent hover:text-accent-foreground'
+          className='rounded-sm px-1 hover:bg-accent hover:text-accent-foreground'
           title={`${displayTag(row.key)} · ${periodIndex !== undefined
             ? periodLabel(periods[periodIndex].start_ms, split.bucket)
             : t('analytics.total', 'Total')

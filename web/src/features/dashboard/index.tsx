@@ -395,7 +395,7 @@ export default function MailArchiveDashboard() {
                       contentStyle={{
                         fontSize: '12px',
                         padding: '4px 8px',
-                        borderRadius: '8px',
+                        borderRadius: 'var(--radius)',
                         backgroundColor: 'hsl(var(--background))',
                         border: '1px solid hsl(var(--border))',
                         color: 'hsl(var(--foreground))',

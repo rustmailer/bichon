@@ -227,7 +227,7 @@ export function RoleActionDialog({ currentRow, open, onOpenChange }: Props) {
                       </FormLabel>
                       {currentRow?.is_builtin && (
                         <div className="col-span-full px-4 pt-1 pb-2">
-                          <div className="flex items-start gap-3 p-4 rounded-xl border bg-secondary/30 w-full">
+                          <div className="flex items-start gap-3 p-4 rounded-lg border bg-secondary/30 w-full">
                             <LockIcon className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
                             <div>
                               <h4 className="text-sm font-semibold italic text-foreground/80">

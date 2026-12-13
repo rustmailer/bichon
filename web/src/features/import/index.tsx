@@ -433,7 +433,7 @@ export default function ImportPage() {
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); removeFile(i); }}
-                          className="p-0.5 hover:bg-muted rounded"
+                          className="p-0.5 hover:bg-muted rounded-sm"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
