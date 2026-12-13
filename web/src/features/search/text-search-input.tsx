@@ -138,11 +138,12 @@ export function TextSearchInput() {
                         <SelectValue/>
                     </SelectTrigger>
                     <SelectContent className="min-w-[240px]">
-                        <SelectItem value="text" className="font-medium cursor-pointer text-xs">
+                        <SelectItem
+                            value="text"
+                            className="font-medium cursor-pointer text-xs"
+                            description={t("search_input.all_fields_desc")}
+                        >
                             {t("search_input.all")}
-                            <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
-                                {t("search_input.all_fields_desc")}
-                            </p>
                         </SelectItem>
                         <SelectItem value="subject" className="cursor-pointer text-xs">
                             {t("search_input.subject")}
