@@ -111,10 +111,19 @@ const SelectLabel = React.forwardRef<
 ))
 SelectLabel.displayName = SelectPrimitive.Label.displayName
 
+type SelectItemProps = React.ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Item
+> & {
+  /** Helper text shown in the list but kept out of the trigger's selected
+   *  value. Radix portals ItemText into the trigger, so nesting a description
+   *  inside it made "All Fields" render as "All FieldsMatches subject…". */
+  description?: React.ReactNode
+}
+
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
+  SelectItemProps
+>(({ className, children, description, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
@@ -128,7 +137,16 @@ const SelectItem = React.forwardRef<
         <Check className='h-4 w-4' />
       </SelectPrimitive.ItemIndicator>
     </span>
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    {description ? (
+      <div className='flex min-w-0 flex-col items-start'>
+        <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+        <p className='text-[11px] leading-relaxed text-muted-foreground/60'>
+          {description}
+        </p>
+      </div>
+    ) : (
+      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    )}
   </SelectPrimitive.Item>
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName
