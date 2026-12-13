@@ -39,6 +39,17 @@ Which parts matter most in your setup? For example: full-text search, REST API, 
 
 What changed after switching to Bichon? Any numbers, time saved, or problems that disappeared are especially useful.
 
+### Links and media
+
+Share anything that helps tell the story:
+
+- Website or product page
+- Screenshots — drag and drop images directly into this issue
+- A short screen recording — drag and drop a clip (keep it small) or paste a YouTube, Vimeo, Loom, or Asciinema link
+- A public write-up, blog post, or social post
+
+Uploaded files are hosted by GitHub and are public. Blur or remove anything sensitive before uploading.
+
 ### Permission to feature this
 
 We will only publish your story with your explicit consent.
@@ -46,7 +57,8 @@ We will only publish your story with your explicit consent.
 - [ ] You may feature this use case on the Bichon website and social channels
 - [ ] You may quote me by name
 - [ ] You may use our organization name and logo
-- [ ] You may use screenshots of our (non-sensitive) setup
+- [ ] You may use screenshots or videos of our (non-sensitive) setup
+- [ ] You may link to our public write-up or post
 - [ ] Keep me anonymous
 
 Preferred attribution (name, organization, or anonymous) and, if you are happy to be contacted, the best way to reach you. If you would rather discuss privately, mention it here and we will follow up.
