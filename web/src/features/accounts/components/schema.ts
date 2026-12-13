@@ -106,7 +106,7 @@ const archiveRulesSchema = (t: (key: string) => string) =>
     spam_headers: z.array(nonEmptyRuleItem(t)),
   })
 
-const extractionRulesSchema = (t: (key: string) => string) =>
+export const extractionRulesSchema = (t: (key: string) => string) =>
   z
     .object({
       enabled: z.boolean(),

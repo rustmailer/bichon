@@ -28,19 +28,23 @@ import { AxiosError } from 'axios';
 import React, { useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AccountModel, create_account, update_account } from '@/api/account/api';
+import { AccountModel, create_account, update_account, type ExtractionRules } from '@/api/account/api';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useEdition } from '@/hooks/use-edition';
+import { extractionRulesSchema } from './schema';
+import { ExtractionRulesForm } from './extraction-rules-form';
 
 
 const accountSchema = (t: (key: string) => string) =>
   z.object({
     account_name: z.string().optional(),
     email: z.string({ required_error: t('validation.emailRequired') }).email({ message: t('validation.invalidEmail') }),
-    enabled: z.boolean()
+    enabled: z.boolean(),
+    extraction_rules: extractionRulesSchema(t).optional(),
   });
 
 
@@ -48,6 +52,7 @@ export type NoSyncAccount = {
   account_name?: string;
   email: string;
   enabled: boolean;
+  extraction_rules?: ExtractionRules;
 };
 
 
@@ -62,15 +67,17 @@ interface Props {
 const defaultValues: NoSyncAccount = {
   account_name: '',
   email: '',
-  enabled: true
+  enabled: true,
+  extraction_rules: undefined,
 };
 
 
 const mapCurrentRowToFormValues = (currentRow: AccountModel): NoSyncAccount => {
-  let account = {
+  const account = {
     account_name: currentRow.account_name === null ? '' : currentRow.account_name,
     email: currentRow.email,
-    enabled: currentRow.enabled
+    enabled: currentRow.enabled,
+    extraction_rules: currentRow.extraction_rules,
   };
   return account;
 };
@@ -78,6 +85,7 @@ const mapCurrentRowToFormValues = (currentRow: AccountModel): NoSyncAccount => {
 
 export function NoSyncAccountDialog({ currentRow, open, onOpenChange }: Props) {
   const { t } = useTranslation()
+  const { isPro } = useEdition();
   const isEdit = !!currentRow;
   const { toast } = useToast();
 
@@ -139,16 +147,34 @@ export function NoSyncAccountDialog({ currentRow, open, onOpenChange }: Props) {
         use_dangerous: false
       };
       if (isEdit) {
-        updateMutation.mutate(commonData);
+        const payload: {
+          email: string;
+          account_name?: string;
+          enabled: boolean;
+          use_dangerous: boolean;
+          extraction_rules: ExtractionRules | null;
+          clear_extraction_rules?: boolean;
+        } = {
+          ...commonData,
+          extraction_rules: data.extraction_rules || null,
+        };
+        // A null extraction_rules means "no change" on update, so clearing
+        // the rules needs the explicit flag (same contract as the IMAP
+        // settings page).
+        if (!data.extraction_rules && currentRow?.extraction_rules) {
+          payload.clear_extraction_rules = true;
+        }
+        updateMutation.mutate(payload);
       } else {
         const payload = {
           ...commonData,
-          account_type: "NoSync"
+          account_type: "NoSync",
+          extraction_rules: data.extraction_rules || null,
         };
         createMutation.mutate(payload);
       }
     },
-    [isEdit, updateMutation, createMutation]
+    [isEdit, updateMutation, createMutation, currentRow?.extraction_rules]
   );
   return (
     <Dialog
@@ -158,7 +184,7 @@ export function NoSyncAccountDialog({ currentRow, open, onOpenChange }: Props) {
         onOpenChange(state);
       }}
     >
-      <DialogContent className='max-w-2xl'>
+      <DialogContent className='max-w-3xl'>
         <DialogHeader className='text-left mb-4'>
           <DialogTitle>{isEdit ? t('accounts.updateAccount') : t('accounts.addAccount')}</DialogTitle>
           <DialogDescription>
@@ -166,7 +192,7 @@ export function NoSyncAccountDialog({ currentRow, open, onOpenChange }: Props) {
             {t('accounts.clickSaveWhenDone')}
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className='h-[20rem] w-full pr-4 -mr-4 py-1'>
+        <ScrollArea className='h-[40rem] w-full pr-4 -mr-4 py-1'>
           <Form {...form}>
             <form
               id='nosync-account-form'
@@ -225,6 +251,23 @@ export function NoSyncAccountDialog({ currentRow, open, onOpenChange }: Props) {
                   </FormItem>
                 )}
               />
+
+              {/* Pro: SMTP delivery and EML/MBOX/PST imports into this account
+                  honour the same account-level extraction rules as IMAP. */}
+              {isPro && (
+                <div className='border-t pt-4'>
+                  <ExtractionRulesForm
+                    resetKey={currentRow?.id ?? 'new'}
+                    value={form.getValues('extraction_rules')}
+                    onChange={(rules) =>
+                      form.setValue('extraction_rules', rules, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  />
+                </div>
+              )}
             </form>
           </Form>
         </ScrollArea>

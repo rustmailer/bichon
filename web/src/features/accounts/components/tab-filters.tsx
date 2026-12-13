@@ -39,7 +39,7 @@ import {
 import { useEdition } from "@/hooks/use-edition";
 import { RuleGroup } from "./rule-group";
 import { FilterRuleEditor } from "./filter-rule-editor";
-import { ExtensionPicker } from "./extension-picker";
+import { ExtractionRulesSection } from "./extraction-rules-section";
 import { AccountFormValues } from "./schema";
 
 const SUGGESTED_OVERRIDE_HEADERS = [
@@ -56,8 +56,6 @@ const SUGGESTED_SPAM_HEADERS = [
   'X-MS-Exchange-Organization-SCL',
 ];
 
-const EXTRACTION_EXTENSIONS = ['pdf', 'docx'] as const;
-
 interface TabFiltersProps {
   /** Collapse the whole section behind an "Advanced settings" accordion (used on the create page). */
   collapsedByDefault?: boolean;
@@ -69,10 +67,8 @@ export function TabFilters({ collapsedByDefault = false }: TabFiltersProps = {})
   const { isPro } = useEdition();
 
   const archiveRules = useWatch({ control, name: 'archive_rules' });
-  const extractionRules = useWatch({ control, name: 'extraction_rules' });
 
   const archiveEnabled = archiveRules?.enabled ?? false;
-  const extractionEnabled = extractionRules?.enabled ?? false;
 
   const toggleArchive = (checked: boolean) => {
     if (checked) {
@@ -85,20 +81,6 @@ export function TabFilters({ collapsedByDefault = false }: TabFiltersProps = {})
       });
     } else {
       setValue('archive_rules', undefined);
-    }
-  };
-
-  const toggleExtraction = (checked: boolean) => {
-    if (checked) {
-      setValue('extraction_rules', {
-        enabled: true,
-        extensions: { include: [...EXTRACTION_EXTENSIONS], exclude: [] },
-        folders: { include: [], exclude: [] },
-        attachment_names: { include: [], exclude: [] },
-        senders: { include: [], exclude: [] },
-      });
-    } else {
-      setValue('extraction_rules', undefined);
     }
   };
 
@@ -294,51 +276,7 @@ export function TabFilters({ collapsedByDefault = false }: TabFiltersProps = {})
       </RuleGroup>
 
       {/* Attachment extraction (Pro) */}
-      {isPro && (
-        <RuleGroup
-          title={t('accounts.rules.extractionTitle', 'Attachment Extraction')}
-          description={t(
-            'accounts.rules.extractionDesc',
-            'When enabled, only attachments matching the rules below are extracted for full-text search. When disabled, attachment text is extracted for all attachments (default).'
-          )}
-          enabled={extractionEnabled}
-          onToggle={toggleExtraction}
-        >
-          <ExtensionPicker
-            path="extraction_rules.extensions.include"
-            title={t('accounts.filters.extraction.extensions', 'File Extensions')}
-            help={t(
-              'accounts.filters.extraction.extensionsHelp',
-              'Only attachments in the selected formats have their text extracted for full-text search.'
-            )}
-            options={EXTRACTION_EXTENSIONS}
-          />
-          <FilterRuleEditor
-            path="extraction_rules.folders"
-            title={t('accounts.filters.extraction.folders', 'Folders')}
-            help={t(
-              'accounts.filters.extraction.foldersHelp',
-              'Only extract attachments from emails in folders matching these patterns.'
-            )}
-          />
-          <FilterRuleEditor
-            path="extraction_rules.attachment_names"
-            title={t('accounts.filters.extraction.attachmentNames', 'Attachment Names')}
-            help={t(
-              'accounts.filters.extraction.attachmentNamesHelp',
-              'Only extract attachments whose filename matches these patterns.'
-            )}
-          />
-          <FilterRuleEditor
-            path="extraction_rules.senders"
-            title={t('accounts.filters.extraction.senders', 'Senders')}
-            help={t(
-              'accounts.filters.extraction.sendersHelp',
-              'Only extract attachments from senders matching these patterns.'
-            )}
-          />
-        </RuleGroup>
-      )}
+      {isPro && <ExtractionRulesSection />}
 
       {/* Sender header override — defaults to collapsed. */}
       <Collapsible defaultOpen={false}>
