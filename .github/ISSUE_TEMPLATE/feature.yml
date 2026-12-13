@@ -1,0 +1,42 @@
+name: Feature Request
+description: Suggest a new feature or improvement
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please write and communicate in English.** That way, people all over the world can understand and join the conversation.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      description: Which edition would this apply to? Leave the default if it is not edition-specific.
+      options:
+        - Community
+        - Pro
+        - Enterprise
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What feature would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose / Use Case
+      description: Why is this feature needed? What problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Information (optional)
+      description: Any extra ideas or context.
+    validations:
+      required: false

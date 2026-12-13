@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a problem you encountered
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please write and communicate in English.** That way, people all over the world can understand and join the conversation.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      description: Which edition are you running? Leave the default if you use the community build.
+      options:
+        - Community
+        - Pro
+        - Enterprise
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Which version are you using?
+      placeholder: e.g. 2.4.9
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Describe the steps to reproduce the issue clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Issue Description
+      description: What is the problem you encountered?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or Logs (optional)
+      description: Attach any screenshots or logs if available. Mask credentials and personal data first.
+    validations:
+      required: false
