@@ -8,6 +8,8 @@ assignees: ""
 > **Please write and communicate in English.** That way, people all over the world can understand and join the conversation.
 >
 > Please do not include personal email addresses, credentials, or message contents. Everything you share here is public.
+>
+> **Before uploading any screenshot or video, mask or blur sensitive information** — email addresses, domains, IP addresses, hostnames, account names, API keys, and anything else that should not be public.
 
 ---
 
