@@ -17,12 +17,14 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import React from 'react'
 import { SortingState } from '@tanstack/react-table'
+import { AxiosError } from 'axios'
 import { EmailEnvelope } from '@/api'
 import { useTranslation } from 'react-i18next'
 import { useDateDisplay } from '@/hooks/use-date-display'
 import useDialogState from '@/hooks/use-dialog-state'
 import { useSearchMessages } from '@/hooks/use-search-messages'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { Main } from '@/components/layout/main'
 import { TablePagination } from '@/components/pagination'
@@ -72,6 +74,8 @@ export default function EmailSearch() {
     total,
     totalPages,
     isLoading,
+    isError,
+    error,
     isFetching,
     refetch,
     page,
@@ -98,6 +102,15 @@ export default function EmailSearch() {
     setSelectAllScope(null)
     setSelected(new Map())
   }, [filterJson, setSelectAllScope, setSelected])
+
+  // The API's message explains a rejected query (e.g. a malformed field
+  // filter); fall back to the generic text when the body has none.
+  const searchErrorMessage = isError
+    ? error instanceof AxiosError
+      ? (error.response?.data as { message?: string } | undefined)?.message ||
+        error.message
+      : error?.message
+    : undefined
 
   const handleTagToggle = (tag: string) => {
     setSelectedTags((prev) =>
@@ -151,6 +164,29 @@ export default function EmailSearch() {
                         <div className='animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent'></div>
                         <p className='text-sm'>{t('search.searching')}</p>
                       </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {isError && (
+                  <Card className='border-destructive/40'>
+                    <CardContent className='flex flex-wrap items-center justify-between gap-3 py-4'>
+                      <div className='min-w-0'>
+                        <p className='text-sm font-medium text-destructive'>
+                          {t('common.error')}
+                        </p>
+                        <p className='mt-0.5 break-words text-xs text-muted-foreground'>
+                          {searchErrorMessage ||
+                            t('errors.somethingWentWrongDesc')}
+                        </p>
+                      </div>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() => refetch()}
+                      >
+                        {t('common.retry')}
+                      </Button>
                     </CardContent>
                   </Card>
                 )}

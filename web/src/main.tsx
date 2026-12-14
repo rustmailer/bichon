@@ -97,10 +97,14 @@ const queryClient = new QueryClient({
         if (failureCount >= 0 && import.meta.env.DEV) return false
         if (failureCount > 3 && import.meta.env.PROD) return false
 
-        return !(
-          error instanceof AxiosError &&
-          [401, 403].includes(error.response?.status ?? 0)
-        )
+        if (!(error instanceof AxiosError)) return true
+        const status = error.response?.status ?? 0
+        // A 4xx is deterministic: repeating the same request cannot succeed
+        // and multiplies the load (the #474 query was retried four times).
+        // 429 is transient, so it keeps the normal backoff; 401/403 are
+        // handled in `handleAxiosError`.
+        if (status >= 400 && status < 500 && status !== 429) return false
+        return true
       },
       refetchOnWindowFocus: import.meta.env.PROD,
       staleTime: 10 * 1000, // 10s

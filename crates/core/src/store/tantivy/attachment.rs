@@ -49,8 +49,8 @@ use crate::{
             model::{extract_senders, AttachmentModel},
             schema::SchemaTools,
             tokenizers::{
-                any_term_parser, text_parser, tri_analyzer, word_or_tri, word_or_tri_any,
-                EuroTokenizer,
+                any_term_parser, parse_user_query, text_parser, tri_analyzer, word_or_tri,
+                word_or_tri_any, EuroTokenizer,
             },
             WriterSlot,
         },
@@ -627,18 +627,14 @@ impl IndexManager {
             let query_parser =
                 parse(&self.index, SchemaTools::attachment_default_fields());
 
-            let word = query_parser
-                .parse_query(text)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, text);
             let tri_fields = [f.f_subject_tri, f.f_from_text_tri, f.f_name_text_tri];
             subqueries.push((Occur::Must, combine(word, &tri_fields, text)));
         }
 
         if let Some(ref subject_val) = filter.subject {
             let query_parser = parse(&self.index, vec![f.f_subject]);
-            let word = query_parser
-                .parse_query(subject_val)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, subject_val);
             subqueries.push((
                 Occur::Must,
                 combine(word, &[f.f_subject_tri], subject_val),
@@ -667,9 +663,7 @@ impl IndexManager {
 
         if let Some(from_query) = &filter.from {
             let query_parser = parse(&self.index, vec![f.f_from_text]);
-            let word = query_parser
-                .parse_query(from_query)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, from_query);
             subqueries.push((Occur::Must, combine(word, &[f.f_from_text_tri], from_query)))
         }
 
@@ -689,9 +683,7 @@ impl IndexManager {
             let query_parser =
                 parse(&self.index, vec![f.f_name_text, f.f_name_exact]);
 
-            let word = query_parser
-                .parse_query(name)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, name);
             subqueries.push((Occur::Must, combine(word, &[f.f_name_text_tri], name)));
         }
 

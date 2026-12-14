@@ -230,6 +230,80 @@ pub fn any_term_parser(index: &Index, fields: Vec<Field>) -> QueryParser {
     QueryParser::for_index(index, fields)
 }
 
+/// Parse a free-text filter without turning ordinary punctuation into a 400.
+///
+/// Tantivy's strict parser reads `'`, `:`, an unmatched quote and other
+/// grammar characters as query syntax. Users type mail subjects, names and
+/// file names, so a name like `Rapport d'activité.pdf`, `O'Brien` or
+/// `RE: invoice` must be a search, not an `InvalidParameter` error (#474).
+///
+/// 1. Parse leniently first. When it reports no problems, keep the full query
+///    semantics — quoted phrases, `OR`, `-term` and `field:value` all work.
+/// 2. When it does report problems (an unmatched quote, a `:` read as a field
+///    that does not exist, a range without a field), retry with the grammar
+///    characters replaced by spaces. The tokenizer splits those characters
+///    anyway, so the remaining words still describe what the user typed.
+///
+/// A query that is only punctuation becomes an empty query (matches nothing)
+/// rather than an error; the WebUI can then show "no results" honestly.
+pub fn parse_user_query(parser: &QueryParser, raw: &str) -> Box<dyn Query> {
+    // A hyphen inside a word (`Re-issue`) is a literal, not the exclude
+    // operator; the grammar treats `-` as syntax unless escaped. A leading
+    // `-word` keeps its documented exclusion meaning.
+    let protected = protect_intra_word_hyphens(raw);
+    let (query, errors) = parser.parse_query_lenient(protected.as_ref());
+    if errors.is_empty() {
+        return query;
+    }
+    let sanitized = sanitize_query_text(raw);
+    if sanitized.is_empty() {
+        return Box::new(EmptyQuery);
+    }
+    parser
+        .parse_query(&sanitized)
+        .unwrap_or_else(|_| Box::new(EmptyQuery))
+}
+
+/// Escape `-` when it joins two parts of a word, leaving the leading exclude
+/// operator alone. `Re-issue` becomes `Re\-issue`; `-word` and `(-word)` keep
+/// their meaning.
+fn protect_intra_word_hyphens(raw: &str) -> std::borrow::Cow<'_, str> {
+    if !raw.contains('-') {
+        return std::borrow::Cow::Borrowed(raw);
+    }
+    let mut out = String::with_capacity(raw.len() + 4);
+    let mut at_term_start = true;
+    for ch in raw.chars() {
+        if ch == '-' && !at_term_start {
+            out.push('\\');
+        }
+        out.push(ch);
+        at_term_start = ch.is_whitespace() || matches!(ch, '(' | '[' | '{' | '"');
+    }
+    std::borrow::Cow::Owned(out)
+}
+
+/// Replace query-grammar characters with spaces while keeping words intact.
+///
+/// Also drops `-`: in a fallback the user typed a word, and keeping the
+/// exclusion operator would silently remove matches instead of finding them.
+fn sanitize_query_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        if matches!(
+            ch,
+            '+' | '^' | '`' | ':' | '{' | '}' | '"' | '\'' | '[' | ']' | '(' | ')' | '!' | '\\'
+                | '*' | '-'
+        ) || ch.is_control()
+        {
+            out.push(' ');
+        } else {
+            out.push(ch);
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

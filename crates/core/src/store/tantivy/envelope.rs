@@ -51,8 +51,8 @@ use crate::{
             model::{extract_contacts, merge_contact, EnvelopeWithAttachments},
             schema::SchemaTools,
             tokenizers::{
-                any_term_parser, text_parser, tri_analyzer, word_or_tri, word_or_tri_any,
-                EuroTokenizer,
+                any_term_parser, parse_user_query, text_parser, tri_analyzer, word_or_tri,
+                word_or_tri_any, EuroTokenizer,
             },
             WriterSlot,
         },
@@ -1041,9 +1041,7 @@ impl IndexManager {
         if let Some(ref text) = filter.text {
             let query_parser = parse(&self.index, SchemaTools::email_default_fields());
 
-            let word = query_parser
-                .parse_query(text)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, text);
             let tri_fields = [
                 f.f_subject_tri,
                 f.f_from_text_tri,
@@ -1057,9 +1055,7 @@ impl IndexManager {
 
         if let Some(ref subject_val) = filter.subject {
             let query_parser = parse(&self.index, vec![f.f_subject]);
-            let word = query_parser
-                .parse_query(subject_val)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let word = parse_user_query(&query_parser, subject_val);
             subqueries.push((
                 Occur::Must,
                 combine(word, &[f.f_subject_tri], subject_val),
@@ -1069,9 +1065,7 @@ impl IndexManager {
         if let Some(ref body_val) = filter.body {
             let query_parser = parse(&self.index, vec![f.f_body]);
 
-            let q = query_parser
-                .parse_query(body_val)
-                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+            let q = parse_user_query(&query_parser, body_val);
             subqueries.push((Occur::Must, q));
         }
 
@@ -1110,9 +1104,7 @@ impl IndexManager {
         ] {
             if let Some(ref v) = opt_value {
                 let query_parser = parse(&self.index, vec![field]);
-                let word = query_parser
-                    .parse_query(v)
-                    .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+                let word = parse_user_query(&query_parser, v);
                 subqueries.push((Occur::Must, combine(word, &[tri_field], v)));
             }
         }
@@ -1126,9 +1118,8 @@ impl IndexManager {
                 (f.f_bcc_text, f.f_bcc_text_tri),
             ] {
                 let query_parser = parse(&self.index, vec![field]);
-                if let Ok(word) = query_parser.parse_query(v) {
-                    recipient_queries.push((Occur::Should, combine(word, &[tri_field], v)));
-                }
+                let word = parse_user_query(&query_parser, v);
+                recipient_queries.push((Occur::Should, combine(word, &[tri_field], v)));
             }
             if !recipient_queries.is_empty() {
                 subqueries.push((Occur::Must, Box::new(BooleanQuery::new(recipient_queries))));
@@ -1145,9 +1136,8 @@ impl IndexManager {
                 (f.f_bcc_text, f.f_bcc_text_tri),
             ] {
                 let query_parser = parse(&self.index, vec![field]);
-                if let Ok(word) = query_parser.parse_query(v) {
-                    participant_queries.push((Occur::Should, combine(word, &[tri_field], v)));
-                }
+                let word = parse_user_query(&query_parser, v);
+                participant_queries.push((Occur::Should, combine(word, &[tri_field], v)));
             }
             if !participant_queries.is_empty() {
                 subqueries.push((
@@ -1179,9 +1169,7 @@ impl IndexManager {
                 let exact_query = TermQuery::new(term, IndexRecordOption::Basic);
 
                 let query_parser = parse(&self.index, vec![f.f_attachment_name_text]);
-                let word: Box<dyn Query> = query_parser
-                    .parse_query(name)
-                    .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+                let word = parse_user_query(&query_parser, name);
                 let query = BooleanQuery::new(vec![
                     (Occur::Should, Box::new(exact_query)),
                     (
@@ -1192,9 +1180,7 @@ impl IndexManager {
                 subqueries.push((Occur::Must, Box::new(query)));
             } else {
                 let query_parser = parse(&self.index, vec![f.f_attachment_name_text]);
-                let word = query_parser
-                    .parse_query(name)
-                    .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))?;
+                let word = parse_user_query(&query_parser, name);
                 subqueries.push((
                     Occur::Must,
                     combine(word, &[f.f_attachment_name_text_tri], name),
@@ -5743,5 +5729,147 @@ mod search_fix_tests {
             vec!["Laserdrucker".to_string()],
             "a single shared gram must not drag in Versandinformation"
         );
+    }
+
+    /// #474: ordinary mail text is not a query language.
+    ///
+    /// Index one message per punctuation shape and drive every assertion
+    /// through `parse_user_query` — the same helper the filter builder uses,
+    /// with the same `text_parser` (space-separated terms AND-ed).
+    fn build_user_query_index() -> Index {
+        let index = Index::create_in_ram(SchemaTools::email_schema());
+        index.tokenizers().register("euro", EuroTokenizer::new());
+        index.tokenizers().register("tri", tri_analyzer());
+        let f = SchemaTools::email_fields();
+        let docs: &[(&str, &str, &str, Option<&str>, Option<&str>)] = &[
+            (
+                "d-activite",
+                "Rapport d'activité",
+                "Voir le document joint",
+                None,
+                Some("Rapport d'activité.pdf"),
+            ),
+            ("re-invoice", "RE: invoice 123", "please pay", None, None),
+            (
+                "obrien",
+                "Question",
+                "from the client",
+                Some("O'Brien <obrien@example.com>"),
+                None,
+            ),
+            ("quote", "quick brown fox", "the quick brown fox jumps", None, None),
+            (
+                "unbalanced",
+                "check",
+                "unbalanced documents are attached",
+                None,
+                None,
+            ),
+            ("a-b", "a b report", "plain", None, None),
+            (
+                "hyphen",
+                "Re-issue request",
+                "please re-issue the invoice",
+                None,
+                None,
+            ),
+            ("control", "unrelated", "nothing here", None, None),
+        ];
+        {
+            let mut writer = index.writer_with_num_threads(1, 15_000_000).unwrap();
+            for (id, subject, body, from, attachment) in docs {
+                let mut d = TantivyDocument::new();
+                d.add_text(f.f_id, *id);
+                d.add_text(f.f_subject, *subject);
+                d.add_text(f.f_subject_tri, *subject);
+                d.add_text(f.f_body, *body);
+                if let Some(from) = from {
+                    d.add_text(f.f_from_text, *from);
+                    d.add_text(f.f_from_text_tri, *from);
+                }
+                if let Some(name) = attachment {
+                    d.add_text(f.f_attachment_name_text, *name);
+                    d.add_text(f.f_attachment_name_text_tri, *name);
+                }
+                writer.add_document(d).unwrap();
+            }
+            writer.commit().unwrap();
+        }
+        index
+    }
+
+    fn ids_with(
+        index: &Index,
+        fields: Vec<tantivy::schema::Field>,
+        query: &str,
+    ) -> Vec<String> {
+        let parser = text_parser(index, fields);
+        matching_ids(index, parse_user_query(&parser, query).as_ref())
+    }
+
+    #[test]
+    fn issue_474_ordinary_punctuation_is_searchable() {
+        let index = build_user_query_index();
+        let f = SchemaTools::email_fields();
+        let all = || {
+            vec![
+                f.f_subject,
+                f.f_body,
+                f.f_attachment_name_text,
+                f.f_from_text,
+            ]
+        };
+
+        // Apostrophes in filenames, subjects and names.
+        assert_eq!(
+            ids_with(&index, vec![f.f_attachment_name_text], "Rapport d'activité.pdf"),
+            ["d-activite"]
+        );
+        assert_eq!(ids_with(&index, vec![f.f_from_text], "O'Brien"), ["obrien"]);
+
+        // `RE:` is read as a field selector by the strict parser.
+        assert_eq!(
+            ids_with(&index, vec![f.f_subject], "RE: invoice"),
+            ["re-invoice"]
+        );
+
+        // Documented syntax keeps working.
+        assert_eq!(
+            ids_with(&index, vec![f.f_body], "\"quick brown\""),
+            ["quote"],
+            "quoted phrase"
+        );
+        assert_eq!(
+            ids_with(&index, all(), "quick OR unrelated"),
+            ["control", "quote"],
+            "OR"
+        );
+        assert_eq!(
+            ids_with(&index, all(), "quick -unrelated"),
+            ["quote"],
+            "-term exclusion"
+        );
+
+        // Broken syntax degrades to words rather than a 400.
+        assert_eq!(
+            ids_with(&index, vec![f.f_body], "\"unbalanced"),
+            ["unbalanced"],
+            "unmatched quote"
+        );
+        assert_eq!(
+            ids_with(&index, vec![f.f_subject], "a:b"),
+            ["a-b"],
+            "colon read as a missing field"
+        );
+
+        // A hyphen inside a word is a literal; a leading `-` stays exclusion.
+        assert_eq!(
+            ids_with(&index, vec![f.f_subject], "Re-issue"),
+            ["hyphen"],
+            "intra-word hyphen"
+        );
+
+        // Punctuation-only input is no results, not an error.
+        assert!(ids_with(&index, all(), "'''").is_empty());
     }
 }
