@@ -23,6 +23,7 @@ import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTableRowActions } from './data-table-row-actions'
 import { format } from 'date-fns'
 import { UserRole } from '@/api/users/api'
+import { roleDisplayName } from '@/lib/role-name'
 import { Badge } from '@/components/ui/badge'
 import { PermissionsCellAction } from './permissions-action'
 import { LockIcon } from 'lucide-react'
@@ -46,7 +47,7 @@ export const getColumns = (t: (key: string) => string): ColumnDef<UserRole>[] =>
       <DataTableColumnHeader column={column} title={t('roles.columns.name')} className="justify-center" />
     ),
     cell: ({ row }) => {
-      return <LongText className='text-center'>{row.original.name}</LongText>
+      return <LongText className='text-center'>{roleDisplayName(row.original.name)}</LongText>
     },
     meta: { className: 'w-[28%] text-center' },
   },

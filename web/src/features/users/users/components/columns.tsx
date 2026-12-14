@@ -30,6 +30,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { avatarDataUrl } from '@/lib/avatar'
+import { roleDisplayName } from '@/lib/role-name'
 import { User, UserRole } from '@/api/users/api'
 import { ClockIcon, LockIcon } from 'lucide-react'
 
@@ -135,10 +136,10 @@ export const getColumns = (t: (key: string) => string, roles: UserRole[]): Colum
                 <TooltipProvider delayDuration={0}>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <span className="min-w-0 truncate">{role.name}</span>
+                      <span className="min-w-0 truncate">{roleDisplayName(role.name)}</span>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-sm break-words">
-                      {role.name}
+                      {roleDisplayName(role.name)}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

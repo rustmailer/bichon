@@ -37,10 +37,12 @@ export function OAuth2Action({ row }: DataTableRowActionsProps) {
   const account_type = mailer.account_type;
   const hasPermission = require_any_permission(['system:root', 'account:manage'], row.original.id)
 
-  // Both NoSync and password accounts have no auth action to offer. These are
-  // status labels, so they must not render as buttons: a hoverable control
-  // that does nothing reads as a broken link (issue #431).
-  if (account_type === "NoSync") {
+  // NoSync, password and View accounts have no auth action to offer. A view
+  // stores nothing and has no credentials at all, so rendering "Password"
+  // (the fall-through for an unset IMAP auth) is misleading. These are status
+  // labels, so they must not render as buttons: a hoverable control that does
+  // nothing reads as a broken link (issue #431).
+  if (account_type === "NoSync" || account_type === "View") {
     return <span className="text-xs text-muted-foreground">n/a</span>
   }
 

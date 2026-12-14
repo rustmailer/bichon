@@ -66,6 +66,7 @@ import { useRoles } from '@/hooks/use-roles'
 import { PasswordInput } from '@/components/password-input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslation } from 'react-i18next'
+import { roleDisplayName } from '@/lib/role-name'
 import { getCreateUserSchema, getUpdateUserSchema, type UserFormValues } from './schema'
 
 export type UserForm = UserFormValues
@@ -307,7 +308,7 @@ export function UserActionDialog({ currentRow, open, onOpenChange }: Props) {
                                   checked={field.value.includes(role.id)}
                                   onCheckedChange={(c) => field.onChange(c ? [...field.value, role.id] : field.value.filter(id => id !== role.id))}
                                 />
-                                <label htmlFor={`role-${role.id}`} className="text-sm font-normal cursor-pointer">{role.name}</label>
+                                <label htmlFor={`role-${role.id}`} className="text-sm font-normal cursor-pointer">{roleDisplayName(role.name)}</label>
                               </div>
                             ))}
                           </div>
