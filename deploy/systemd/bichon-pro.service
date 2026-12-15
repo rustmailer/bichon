@@ -38,7 +38,9 @@
 # Edition-specific listeners, all disabled by default, set in the env file:
 #
 #   BICHON_ENABLE_IMAP=true   IMAP on 10143, IMAPS on 10993
-#   BICHON_ENABLE_MCP=true    MCP server for AI assistants
+#
+# The MCP server for AI assistants is enabled in the WebUI
+# (Settings -> AI access (MCP)), not in this env file.
 #
 # Edit /etc/bichon/bichon.env before the first start. Two settings matter:
 #

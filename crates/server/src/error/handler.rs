@@ -23,7 +23,10 @@ use poem_openapi::payload::Json;
 use crate::error::{ApiError, ApiErrorResponse, code::IntoStatusCode};
 
 pub async fn error_handler(error: poem::Error) -> impl poem::IntoResponse {
-    if error.is::<BichonError>() {
+    // `create_api_error_response` wraps the core error in
+    // `BichonServerError`; return its own HTTP status/code/message instead of
+    // flattening it into an UnhandledPoemError (70010) with a debug dump.
+    if error.is::<BichonError>() || error.is::<crate::common::BichonServerError>() {
         return error.into_response();
     }
 

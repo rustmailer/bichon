@@ -25,7 +25,7 @@ import {
   type SettingsNavItem,
 } from './components/nav-model'
 import { SettingsMobileNav, SettingsRail } from './components/settings-nav'
-import { BadgeCheck, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
+import { BadgeCheck, Bot, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -98,6 +98,14 @@ export default function Settings() {
       href: '/settings/ldap',
       icon: <Building2 size={iconSize} />,
       group: groups.authentication,
+      visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
+    },
+    {
+      title: t('settings.sidebar.mcp', 'AI access (MCP)'),
+      href: '/settings/mcp',
+      icon: <Bot size={iconSize} />,
+      group: groups.integrations,
+      wide: true,
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {

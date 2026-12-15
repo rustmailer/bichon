@@ -653,6 +653,8 @@ impl From<AccessTokenModel> for bichon_core::token::AccessTokenModel {
             last_access_at: value.last_access_at,
             // Legacy tokens predate the metrics-only scope.
             metrics_only: false,
+            // Legacy backups predate MCP connection tokens.
+            mcp_policy: None,
         }
     }
 }

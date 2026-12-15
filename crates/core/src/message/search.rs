@@ -369,14 +369,25 @@ pub fn search_attachment_scoped(
 ///   suggested. This is a suggestion list, not a completeness claim — which is
 ///   why sampling is acceptable here and would not be in a search result.
 pub fn contacts_in_scope(context: &ClientContext) -> BichonResult<HashSet<String>> {
-    Ok(contacts_by_address(context)?.into_keys().collect())
+    contacts_in_scope_with_requested(context, None)
+}
+
+/// [`contacts_in_scope`], optionally narrowed to a caller-supplied account
+/// set (the MCP connection policy). The requested ids go through the same
+/// `search_scope` resolution as a search, so a view id expands to its sources
+/// with the view's filter and unreadable ids contribute nothing.
+pub fn contacts_in_scope_with_requested(
+    context: &ClientContext,
+    requested: Option<&HashSet<u64>>,
+) -> BichonResult<HashSet<String>> {
+    Ok(contacts_by_address(context, requested)?.into_keys().collect())
 }
 
 /// The search UI's contact suggestions: every visible address paired with the
 /// sender display name the archive recorded for it, sorted by address so the
 /// picker's order is stable between calls.
 pub fn contact_suggestions_in_scope(context: &ClientContext) -> BichonResult<Vec<Contact>> {
-    let mut contacts: Vec<Contact> = contacts_by_address(context)?
+    let mut contacts: Vec<Contact> = contacts_by_address(context, None)?
         .into_iter()
         .map(|(email, name)| Contact { email, name })
         .collect();
@@ -391,8 +402,9 @@ pub fn contact_suggestions_in_scope(context: &ClientContext) -> BichonResult<Vec
 /// sender in another keeps the name — see [`merge_contact`].
 fn contacts_by_address(
     context: &ClientContext,
+    requested: Option<&HashSet<u64>>,
 ) -> BichonResult<HashMap<String, Option<String>>> {
-    let Some(groups) = crate::account::access::search_scope(context, None)? else {
+    let Some(groups) = crate::account::access::search_scope(context, requested)? else {
         // Unrestricted reader: every account.
         return ENVELOPE_MANAGER.get_all_contacts(None);
     };

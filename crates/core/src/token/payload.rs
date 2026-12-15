@@ -47,6 +47,40 @@ pub struct AccessTokenCreateRequest {
     pub metrics_only: bool,
 }
 
+/// Request to create a scoped MCP connection token via the Pro AI-access API.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+pub struct McpTokenCreateRequest {
+    /// Optional human label shown in the connections list.
+    pub name: Option<String>,
+    /// Expiry in hours from now. `None` = no expiry.
+    pub expire_in: Option<u64>,
+    /// What this connection may read (intersected with the owner's RBAC).
+    pub policy: crate::token::McpPolicy,
+}
+
+impl McpTokenCreateRequest {
+    pub fn validate(&self) -> BichonResult<()> {
+        if let Some(expire_in) = self.expire_in {
+            if expire_in == 0 {
+                return Err(raise_error!(
+                    "expire_in must be a positive duration in hours; zero is not allowed."
+                        .into(),
+                    ErrorCode::InvalidParameter
+                ));
+            }
+        }
+        if let Some(name) = &self.name {
+            if name.chars().count() > 64 {
+                return Err(raise_error!(
+                    "name must be at most 64 characters.".into(),
+                    ErrorCode::InvalidParameter
+                ));
+            }
+        }
+        self.policy.validate()
+    }
+}
+
 impl AccessTokenCreateRequest {
     pub fn validate(&self) -> BichonResult<()> {
         if let Some(expire_in) = self.expire_in {

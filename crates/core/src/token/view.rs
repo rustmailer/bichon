@@ -53,6 +53,11 @@ pub struct AccessTokenResp {
     /// Whether this token may only be used on the metrics endpoint.
     #[serde(default)]
     pub metrics_only: bool,
+
+    /// Policy of an MCP connection token (`token_type == "Mcp"`); absent for
+    /// ordinary API tokens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_policy: Option<crate::token::McpPolicy>,
 }
 
 impl AccessTokenResp {
@@ -74,6 +79,7 @@ impl AccessTokenResp {
                 .map(|u| u.email.clone())
                 .unwrap_or_else(|| "N/A".to_string()),
             metrics_only: token.metrics_only,
+            mcp_policy: token.mcp_policy.clone(),
         }
     }
 }

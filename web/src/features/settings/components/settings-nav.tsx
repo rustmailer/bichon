@@ -28,6 +28,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { useTranslation } from 'react-i18next'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import type { SettingsNavGroup } from './nav-model'
 
 function NavList({
@@ -42,7 +43,7 @@ function NavList({
   onNavigate?: () => void
 }) {
   return (
-    <nav aria-label={label} className='flex flex-col px-3 pb-4'>
+    <nav aria-label={label} className='flex flex-col px-3 pb-4 pt-1'>
       {groups.map((group, groupIndex) => (
         <div key={group.name || groupIndex}>
           {group.name && (
@@ -108,13 +109,16 @@ export function SettingsRail({
       <div className='flex h-14 shrink-0 items-center border-b border-border/70 px-5'>
         <span className='text-sm font-semibold'>{t('settings.title')}</span>
       </div>
-      <div className='min-h-0 flex-1 overflow-y-auto pt-1'>
+      <ScrollArea
+        className='min-h-0 flex-1'
+        viewportClassName='[&>div]:!block'
+      >
         <NavList
           groups={groups}
           activeHref={activeHref}
           label={t('settings.title')}
         />
-      </div>
+      </ScrollArea>
     </aside>
   )
 }
@@ -156,14 +160,17 @@ export function SettingsMobileNav({
           <SheetHeader className='border-b border-border/70 px-4 py-4 text-left'>
             <SheetTitle className='text-sm'>{t('settings.title')}</SheetTitle>
           </SheetHeader>
-          <div className='min-h-0 flex-1 overflow-y-auto pt-1'>
+          <ScrollArea
+            className='min-h-0 flex-1'
+            viewportClassName='[&>div]:!block'
+          >
             <NavList
               groups={groups}
               activeHref={activeHref}
               label={t('settings.title')}
               onNavigate={() => setOpen(false)}
             />
-          </div>
+          </ScrollArea>
         </SheetContent>
       </Sheet>
     </div>

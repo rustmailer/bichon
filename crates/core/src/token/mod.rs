@@ -59,12 +59,86 @@ pub enum TokenScheme {
 pub enum TokenType {
     WebUI,
     Api,
+    /// Scoped credential for the MCP endpoint (`/mcp`). Rejected by every
+    /// REST endpoint and by the metrics endpoint, and ordinary API/WebUI
+    /// tokens are rejected by `/mcp`: a token handed to an AI client cannot
+    /// be replayed against the archive API, and a stolen session token cannot
+    /// be used as an MCP credential.
+    Mcp,
     /// Short-lived, one-time challenge issued for the MFA login step.
     MfaChallenge,
     /// Short-lived, one-time ticket issued when a password login must change
     /// the password before any session is granted. It only unlocks the
     /// change-password endpoint and is never a valid access token.
     PasswordChange,
+}
+
+/// What one MCP connection is allowed to read.
+///
+/// Enforced inside every MCP tool *in addition to* the owning user's normal
+/// RBAC / view-account rules: the effective scope is the intersection of the
+/// two. A connection can never grant more than the user already holds.
+///
+/// `serde(default)` keeps records written before this field existed
+/// deserializable; a missing policy on an MCP token is rejected at use time
+/// rather than treated as unrestricted.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "web-api", derive(poem_openapi::Object))]
+pub struct McpPolicy {
+    /// Concrete account IDs (ordinary accounts or view accounts) this
+    /// connection may read. `None` means every account the owning user can
+    /// read; `Some(ids)` restricts to those accounts (a view id expands to
+    /// its sources with the view's filter, exactly like a normal search).
+    #[serde(default)]
+    pub account_ids: Option<Vec<u64>>,
+    /// Whether `get_email_content` / nested-message bodies may be returned.
+    /// When false, envelope metadata and search remain available but previews
+    /// are stripped and body tools refuse.
+    #[serde(default)]
+    pub allow_body: bool,
+    /// Whether extracted attachment text may be returned (from attachment
+    /// search / attachment metadata). When false, `text` is stripped from
+    /// results and content queries are refused.
+    #[serde(default)]
+    pub allow_attachment_text: bool,
+    /// Whether `run_analytics_query` may be used.
+    #[serde(default)]
+    pub allow_analytics: bool,
+}
+
+impl McpPolicy {
+    /// A connection shared with one ordinary account: metadata only unless the
+    /// caller opts in to body/attachment/analytics access.
+    pub fn restricted(account_ids: Option<Vec<u64>>) -> Self {
+        Self {
+            account_ids,
+            allow_body: false,
+            allow_attachment_text: false,
+            allow_analytics: false,
+        }
+    }
+
+    pub fn validate(&self) -> BichonResult<()> {
+        if let Some(ids) = &self.account_ids {
+            if ids.is_empty() {
+                return Err(raise_error!(
+                    "MCP policy account_ids must contain at least one account id, or be null to share every readable account."
+                        .into(),
+                    ErrorCode::InvalidParameter
+                ));
+            }
+            let mut unique = ids.clone();
+            unique.sort_unstable();
+            unique.dedup();
+            if unique.len() != ids.len() {
+                return Err(raise_error!(
+                    "MCP policy account_ids must not contain duplicates.".into(),
+                    ErrorCode::InvalidParameter
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -110,6 +184,11 @@ pub struct AccessTokenModel {
     /// records deserialize as `false` via `#[serde(default)]`.
     #[serde(default)]
     pub metrics_only: bool,
+    /// Policy for `TokenType::Mcp` connection tokens. `None` for every other
+    /// token type (and for legacy records). Older records deserialize with
+    /// `None` via `#[serde(default)]`.
+    #[serde(default)]
+    pub mcp_policy: Option<McpPolicy>,
 }
 
 impl MemDbModel for AccessTokenModel {
@@ -183,6 +262,7 @@ impl AccessTokenModel {
             token_type,
             expire_at,
             metrics_only,
+            mcp_policy: None,
         }
     }
 
@@ -194,6 +274,26 @@ impl AccessTokenModel {
         metrics_only: bool,
     ) -> Self {
         Self::from_plaintext(&token, user_id, name, TokenType::Api, expire_at, metrics_only)
+    }
+
+    /// Build a scoped MCP connection token record.
+    pub fn new_mcp_token(
+        token: String,
+        user_id: u64,
+        name: Option<String>,
+        expire_at: Option<i64>,
+        policy: McpPolicy,
+    ) -> Self {
+        let mut model = Self::from_plaintext(
+            &token,
+            user_id,
+            name,
+            TokenType::Mcp,
+            expire_at,
+            false,
+        );
+        model.mcp_policy = Some(policy);
+        model
     }
 
     /// Returns the record and the plaintext token. The plaintext is only ever
@@ -350,7 +450,20 @@ impl AccessTokenModel {
             filter_impl::<AccessTokenModel, _>(DB_MANAGER.db(), move |t| t.user_id == user_id)?;
         Ok(tokens
             .into_iter()
-            .filter(|t| t.token_type == TokenType::Api)
+            .filter(|t| matches!(t.token_type, TokenType::Api))
+            .map(|t| AccessTokenResp::from_model(&t, user.as_ref()))
+            .collect())
+    }
+
+    /// Scoped MCP connection tokens owned by `user_id`, in the masked shape
+    /// the AI-access settings page renders. Never returns token material.
+    pub fn get_user_mcp_tokens(user_id: u64) -> BichonResult<Vec<AccessTokenResp>> {
+        let user = UserModel::find(user_id)?;
+        let tokens =
+            filter_impl::<AccessTokenModel, _>(DB_MANAGER.db(), move |t| t.user_id == user_id)?;
+        Ok(tokens
+            .into_iter()
+            .filter(|t| matches!(t.token_type, TokenType::Mcp))
             .map(|t| AccessTokenResp::from_model(&t, user.as_ref()))
             .collect())
     }
@@ -446,7 +559,7 @@ impl AccessTokenModel {
             }
         }
 
-        if matches!(token_model.token_type, TokenType::Api) {
+        if matches!(token_model.token_type, TokenType::Api | TokenType::Mcp) {
             if let Some(expire_at) = token_model.expire_at {
                 if utc_now!() > expire_at {
                     return Err(raise_error!(
@@ -495,7 +608,40 @@ impl AccessTokenModel {
                 ErrorCode::Forbidden
             ));
         }
+        if matches!(token_model.token_type, TokenType::Mcp) {
+            return Err(raise_error!(
+                "Permission denied: MCP connection tokens can only be used on the /mcp endpoint."
+                    .into(),
+                ErrorCode::Forbidden
+            ));
+        }
         Self::user_for_token(&token_model)
+    }
+
+    /// Resolve a token presented on the MCP endpoint.
+    ///
+    /// Only a dedicated `TokenType::Mcp` connection token is accepted; ordinary
+    /// API and WebUI tokens are refused there. The policy is required — a
+    /// malformed record never falls back to unrestricted access.
+    pub fn resolve_mcp_token(token: &str) -> BichonResult<(AccessTokenModel, UserModel)> {
+        let token_model = Self::resolve_token(token)?;
+        if !matches!(token_model.token_type, TokenType::Mcp) {
+            return Err(raise_error!(
+                "Permission denied: an MCP connection token is required. Create one under \
+                 Settings → AI access (MCP)."
+                    .into(),
+                ErrorCode::Forbidden
+            ));
+        }
+        if token_model.mcp_policy.is_none() {
+            return Err(raise_error!(
+                "Permission denied: this MCP connection token carries no access policy."
+                    .into(),
+                ErrorCode::Forbidden
+            ));
+        }
+        let user = Self::user_for_token(&token_model)?;
+        Ok((token_model, user))
     }
 
     /// Resolve a user from a token presented on the metrics endpoint.
@@ -505,7 +651,38 @@ impl AccessTokenModel {
     /// only decides *where* it may be used, not *what* it may read.
     pub fn resolve_user_from_token_for_metrics(token: &str) -> BichonResult<UserModel> {
         let token_model = Self::resolve_token(token)?;
+        if matches!(token_model.token_type, TokenType::Mcp) {
+            return Err(raise_error!(
+                "Permission denied: MCP connection tokens can only be used on the /mcp endpoint."
+                    .into(),
+                ErrorCode::Forbidden
+            ));
+        }
         Self::user_for_token(&token_model)
+    }
+
+    /// Create an MCP connection token bound to `user_id` and `policy`.
+    ///
+    /// The policy is validated here; authorization to act for `user_id` is
+    /// checked by the calling endpoint. The plaintext token is returned once.
+    pub fn create_mcp_token(
+        user_id: u64,
+        request: crate::token::payload::McpTokenCreateRequest,
+    ) -> BichonResult<String> {
+        request.validate()?;
+        let expire_at = request
+            .expire_in
+            .map(|hours| utc_now!() + (hours as i64) * 60 * 60 * 1000);
+        let token = generate_token!(128);
+        let access_token = AccessTokenModel::new_mcp_token(
+            token.clone(),
+            user_id,
+            request.name,
+            expire_at,
+            request.policy,
+        );
+        insert_impl(DB_MANAGER.db(), access_token)?;
+        Ok(token)
     }
 
     pub fn create_api_token(
@@ -589,7 +766,7 @@ impl AccessTokenModel {
 
         let resp = all
             .into_iter()
-            .filter(|t| t.token_type == TokenType::Api)
+            .filter(|t| matches!(t.token_type, TokenType::Api))
             .map(|token| AccessTokenResp::from_model(&token, user_map.get(&token.user_id)))
             .collect();
 
@@ -618,5 +795,43 @@ mod tests {
         }"#;
         let model: AccessTokenModel = serde_json::from_str(json).unwrap();
         assert!(!model.metrics_only);
+        assert!(model.mcp_policy.is_none());
+    }
+
+    /// MCP connection tokens carry a policy; records without the field
+    /// deserialize as `None` and are never treated as unrestricted.
+    #[test]
+    fn mcp_policy_defaults_are_restrictive_and_validated() {
+        use super::McpPolicy;
+
+        let policy: McpPolicy = serde_json::from_str(
+            r#"{ "account_ids": [7] }"#,
+        )
+        .unwrap();
+        assert_eq!(policy.account_ids, Some(vec![7]));
+        assert!(!policy.allow_body);
+        assert!(!policy.allow_attachment_text);
+        assert!(!policy.allow_analytics);
+        policy.validate().expect("one account id is valid");
+
+        let empty = McpPolicy { account_ids: Some(vec![]), ..policy.clone() };
+        assert!(empty.validate().is_err(), "empty account list must be rejected");
+        let duplicate = McpPolicy {
+            account_ids: Some(vec![1, 1]),
+            ..policy.clone()
+        };
+        assert!(duplicate.validate().is_err(), "duplicate ids must be rejected");
+
+        let round_trip = serde_json::to_string(&policy).unwrap();
+        let back: McpPolicy = serde_json::from_str(&round_trip).unwrap();
+        assert_eq!(back, policy);
+    }
+
+    #[test]
+    fn mcp_token_type_round_trips() {
+        use super::TokenType;
+        let token_type: TokenType = serde_json::from_str("\"Mcp\"").unwrap();
+        assert_eq!(token_type, TokenType::Mcp);
+        assert_eq!(serde_json::to_string(&token_type).unwrap(), "\"Mcp\"");
     }
 }

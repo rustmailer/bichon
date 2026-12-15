@@ -109,7 +109,7 @@ pub async fn extract_client_context(req: &Request) -> Result<ClientContext> {
     } else {
         AccessTokenModel::resolve_user_from_token(&token)
     }
-    .map_err(|e| create_api_error_response(&format!("{:#?}", e), ErrorCode::PermissionDenied))?;
+    .map_err(|e| create_api_error_response(&e.to_string(), ErrorCode::PermissionDenied))?;
 
     return Ok(ClientContext {
         ip_addr: Some(ip_addr),
@@ -120,6 +120,11 @@ pub async fn extract_client_context(req: &Request) -> Result<ClientContext> {
 
 pub async fn authorize_access(req: &Request) -> Result<ClientContext, poem::Error> {
     let context = extract_client_context(&req).await?;
+    enforce_access_control(&context).await?;
+    Ok(context)
+}
+
+async fn enforce_access_control(context: &ClientContext) -> Result<(), poem::Error> {
     if let Some(access_control) = &context.user.acl {
         if let Some(ip_addr) = context.ip_addr {
             if let Some(whitelist) = &access_control.ip_whitelist {
@@ -150,6 +155,44 @@ pub async fn authorize_access(req: &Request) -> Result<ClientContext, poem::Erro
             }
         }
     }
+    Ok(())
+}
 
-    Ok(context)
+/// Authenticate an MCP request.
+///
+/// Only a Bearer header is read — never the `access_token` query parameter,
+/// which would put a credential into proxy and access logs. Only a dedicated
+/// `TokenType::Mcp` connection token is accepted (ordinary API/WebUI tokens
+/// are rejected by `resolve_mcp_token`), and the user's IP allowlist and rate
+/// limit apply exactly as on the REST API.
+pub async fn authorize_mcp_access(
+    req: &Request,
+) -> Result<(ClientContext, AccessTokenModel), poem::Error> {
+    let ip_addr = client_ip::client_ip(req).ok_or_else(|| {
+        create_api_error_response(
+            "Failed to parse client IP address",
+            ErrorCode::InvalidParameter,
+        )
+    })?;
+    let token = req
+        .headers()
+        .typed_get::<Authorization<Bearer>>()
+        .map(|auth| auth.0.token().to_string())
+        .ok_or_else(|| {
+            create_api_error_response(
+                "Valid MCP connection token not found in the Authorization: Bearer header",
+                ErrorCode::PermissionDenied,
+            )
+        })?;
+
+    let (token_model, user) = AccessTokenModel::resolve_mcp_token(&token)
+        .map_err(|e| create_api_error_response(&e.to_string(), ErrorCode::PermissionDenied))?;
+
+    let context = ClientContext {
+        ip_addr: Some(ip_addr),
+        peer_ip: client_ip::peer_ip(req),
+        user,
+    };
+    enforce_access_control(&context).await?;
+    Ok((context, token_model))
 }
