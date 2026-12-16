@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 // Formatting / CSV / drill-down helpers for the analytics workbench.
 
 import { format } from 'date-fns'
@@ -258,7 +259,7 @@ export function timeFieldsForLevel(level: AnalyticsLevel): AnalyticsTimeField[] 
   return level === 'email' ? ['date', 'internal_date', 'ingest_at'] : ['date', 'ingest_at']
 }
 
-export function timeFieldLabel(field: AnalyticsTimeField, t: (key: string, defaultValue: string) => string): string {
+export function timeFieldLabel(field: AnalyticsTimeField, t: TFunction): string {
   switch (field) {
     case 'date':
       return t('analytics.timeFieldMessageDate', 'Message date')

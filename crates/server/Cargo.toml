@@ -38,9 +38,9 @@ sysinfo.workspace = true
 base64.workspace = true
 uuid.workspace = true
 sha2 = "0.10"
-# Lockfile already carries zip 8.6.0 (via mail-auth); deflate-only keeps the
+# deflate-only keeps the
 # feature set identical so the lock does not move.
-zip = { version = "8.6", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # jemalloc returns freed memory to the OS; glibc malloc and mimalloc keep RSS
 # near its import/sync peak (#459). jemalloc does not build on MSVC, so Windows
