@@ -46,13 +46,32 @@ export default function OAuth2() {
   const [currentRow, setCurrentRow] = useState<OAuth2Entity | null>(null)
   const [open, setOpen] = useDialogState<OAuth2DialogType>(null)
   const { require_any_permission } = useCurrentUser()
+  const canView = require_any_permission([
+    'system:root',
+    'account:create',
+    'account:manage',
+  ])
 
   const { data: oauth2List, isLoading } = useQuery({
     queryKey: ['oauth2-list'],
     queryFn: get_oauth2_list,
+    enabled: canView,
   })
 
   const columns = getColumns(t)
+
+  if (!canView) {
+    return (
+      <>
+        <FixedHeader />
+        <Main>
+          <div className="w-full p-6 text-muted-foreground">
+            {t('errors.forbiddenDesc')}
+          </div>
+        </Main>
+      </>
+    )
+  }
 
   return (
     <OAuth2Provider value={{ open, setOpen, currentRow, setCurrentRow }}>

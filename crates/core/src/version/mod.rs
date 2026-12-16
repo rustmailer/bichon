@@ -201,7 +201,26 @@ async fn check_new_release(owner: &str, repo: &str, current_version: &str) -> Re
         owner, repo
     );
 
-    let client = reqwest::Client::new();
+    // Bounded, predictable egress: the update check is a single GET to a
+    // fixed host. No redirects (a redirect could point anywhere), no system
+    // proxy (traffic must not be routed through an operator's proxy), and
+    // explicit timeouts so a stalled connection cannot hold the request.
+    let client = match reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .timeout(std::time::Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .build()
+    {
+        Ok(client) => client,
+        Err(e) => {
+            return ReleaseNotification {
+                latest: None,
+                is_newer: false,
+                error_message: Some(format!("Failed to create HTTP client: {}", e)),
+            }
+        }
+    };
     let response = match client
         .get(&url)
         .header("User-Agent", "reqwest")

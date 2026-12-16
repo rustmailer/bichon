@@ -1,0 +1,332 @@
+{
+  "schema": "bichon.egress/v1",
+  "version": 1,
+  "updated": "2026-12-16",
+  "scope": "community",
+  "generated_from": "security/egress-allowlist.toml",
+  "note": "Declared outbound connections for this build. Operator-configured targets are shown as templates; no check-in, activation call or telemetry is present. Developer-maintained list, not a third-party audit.",
+  "egress": [
+    {
+      "id": "F1",
+      "edition": "all",
+      "kind": "vendor-fixed",
+      "hosts": [
+        "api.github.com"
+      ],
+      "protocol": "https",
+      "data_sent": [
+        "no user data: GET /repos/rustmailer/bichon/releases/latest"
+      ],
+      "trigger": "WebUI notification bell calls GET /api/v1/notifications (on mount, 30 min stale)",
+      "default_enabled": true,
+      "user_configurable": "pro+enterprise (Settings -> Update checks): Community always on",
+      "kill_switch": "crates/core/src/version/mod.rs updates_enabled",
+      "code": [
+        "crates/core/src/version/mod.rs:198-264",
+        "crates/server/src/rest/api/system.rs:400-409"
+      ],
+      "notes": "Client is built with a 5 s connect timeout, 10 s total timeout, redirects disabled, and no system proxy (version/mod.rs:208-225)."
+    },
+    {
+      "id": "F2",
+      "edition": "all",
+      "kind": "browser",
+      "hosts": [
+        "api.github.com"
+      ],
+      "protocol": "https",
+      "data_sent": [
+        "no credentials; the browser's IP is visible to GitHub"
+      ],
+      "trigger": "Header GithubLinkButton mount when the 6-hour localStorage cache is cold",
+      "default_enabled": true,
+      "user_configurable": "pro+enterprise: skipped when update checks are disabled; Community always on",
+      "kill_switch": "shared with F1",
+      "code": [
+        "web/src/components/layout/github.tsx:67-90",
+        "web/src/components/layout/fixed-header.tsx:36"
+      ],
+      "notes": "Star count is fetched by the browser, not the server."
+    },
+    {
+      "id": "F3",
+      "edition": "all",
+      "kind": "vendor-fixed",
+      "hosts": [
+        "autoconfig.{domain}",
+        "{domain}",
+        "autoconfig.{mx_domain}",
+        "autoconfig.thunderbird.net"
+      ],
+      "protocol": "https+http",
+      "data_sent": [
+        "email domain and (for SRV/MX fallbacks) DNS queries; no credentials"
+      ],
+      "trigger": "GET /api/v1/autoconfig/:email (requires ACCOUNT_CREATE), first use per domain, then cached",
+      "default_enabled": true,
+      "user_configurable": false,
+      "kill_switch": "not needed: only runs while adding an account",
+      "code": [
+        "crates/core/src/autoconfig/client.rs:248-360",
+        "crates/core/src/autoconfig/load.rs:72-116",
+        "crates/server/src/rest/api/auto_config.rs:36-56"
+      ],
+      "notes": "SSRF guard: private/loopback/link-local/metadata addresses rejected, DNS pinned, proxy disabled, 5 s per URL, 30 s total, at most 3 redirects."
+    },
+    {
+      "id": "F4",
+      "edition": "all",
+      "kind": "vendor-fixed",
+      "hosts": [
+        "ip-api.com",
+        "ipwho.is",
+        "ipapi.co",
+        "api.internetdata.io"
+      ],
+      "protocol": "http+https",
+      "data_sent": [
+        "the proxy's egress IP; the country/ISP result is shown in the UI"
+      ],
+      "trigger": "Admin clicks 'test' on a proxy: POST /api/v1/proxy/:id/test (ROOT)",
+      "default_enabled": false,
+      "user_configurable": "manual only; no schedule",
+      "kill_switch": "no background use",
+      "code": [
+        "crates/core/src/settings/proxy.rs:34-60",
+        "crates/core/src/settings/proxy.rs:154-190",
+        "crates/server/src/rest/api/system.rs:474-481"
+      ],
+      "notes": "Listed separately because it reveals the proxy's egress IP to a third party. A deployment can make the provider list configurable or empty."
+    },
+    {
+      "id": "U1",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [],
+      "target": "each account's configured IMAP host:port (implicit TLS or STARTTLS)",
+      "protocol": "imaps/starttls",
+      "data_sent": [
+        "login (password or XOAUTH2), LIST/FETCH/SEARCH; optional remote delete/EXPUNGE"
+      ],
+      "trigger": "per-account scheduled/continuous sync",
+      "default_enabled": "true when the account exists",
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/imap/client.rs:159-254",
+        "crates/core/src/archive/imap/download/flow.rs:2135",
+        "crates/core/src/tasks/mod.rs:35"
+      ],
+      "notes": "Host resolution and TLS verification are the account owner's responsibility."
+    },
+    {
+      "id": "U2",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "login.microsoftonline.com",
+        "login.yahoo.com",
+        "oauth.yandex.com",
+        "o2.mail.ru",
+        "www.fastmail.com",
+        "oauth.xfinity.com"
+      ],
+      "target": "each OAuth2 configuration's auth_url/token_url (the hosts above are built-in presets only)",
+      "protocol": "https",
+      "data_sent": [
+        "client_id, client_secret, authorization code, PKCE verifier, refresh token, scopes"
+      ],
+      "trigger": "browser callback /oauth2/callback (authorization-code exchange); refresh is U3",
+      "default_enabled": "true only when an OAuth2 configuration exists",
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/oauth2/flow.rs:113-128,268-287",
+        "crates/core/src/oauth2/refresh/mod.rs:27-75",
+        "crates/server/src/rest/public/oauth2.rs:34-75",
+        "crates/core/src/autoconfig/oauth2_providers.rs:30-100",
+        "web/src/features/oauth2/components/action-dialog.tsx:240-265"
+      ],
+      "notes": "Authorization-code exchange. The preset hosts are defaults filled into the form; the operator can point the configuration at any provider."
+    },
+    {
+      "id": "U3",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [],
+      "target": "the configured token_url for refresh grants (same provider as U2)",
+      "protocol": "https",
+      "data_sent": [
+        "grant_type=refresh_token, refresh token, scope"
+      ],
+      "trigger": "background every 60 s, refreshing tokens older than 45 min",
+      "default_enabled": "true only when an OAuth2 token exists",
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/oauth2/refresh/mod.rs:27-75"
+      ],
+      "notes": "Refresh traffic shares the provider endpoint; no separate host is hardcoded."
+    },
+    {
+      "id": "U4",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [
+        "{host}",
+        "{endpoint}"
+      ],
+      "target": "the configured S3-compatible endpoint; AWS regional endpoints when the endpoint is empty",
+      "protocol": "https+http",
+      "data_sent": [
+        "S3 PUT/GET/DELETE/LIST and signed requests (access key)"
+      ],
+      "trigger": "backup cron or manual run; restore/drill reads",
+      "default_enabled": false,
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/backup/engine.rs:168-195",
+        "crates/core/src/backup/config.rs:118-185,798-815",
+        "crates/core/src/backup/restore.rs:348-360"
+      ],
+      "notes": "s3_store always sets access/secret keys explicitly (even when empty), so object_store takes the static-credential branch and never falls back to EC2 IMDS. http:// endpoints are allowed only when the operator writes one."
+    },
+    {
+      "id": "U9",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [
+        "{address}"
+      ],
+      "target": "the CLI's --base-url (default loopback http://localhost:15630)",
+      "protocol": "https+http",
+      "data_sent": [
+        "search/export/import/download/auth requests"
+      ],
+      "trigger": "the operator runs bichon-cli",
+      "default_enabled": false,
+      "user_configurable": true,
+      "code": [
+        "crates/cli/src/main.rs:66-138,225-235",
+        "crates/cli/src/export/noninteractive.rs:780-800"
+      ]
+    },
+    {
+      "id": "U10",
+      "edition": "all",
+      "kind": "admin-configured",
+      "hosts": [],
+      "target": "the configured SOCKS5/HTTP proxy host:port",
+      "protocol": "socks5/http",
+      "data_sent": [
+        "the proxied connection itself (IMAP, OAuth2; whichever feature selects the proxy)"
+      ],
+      "trigger": "an account or OAuth2 configuration selects the proxy",
+      "default_enabled": false,
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/settings/proxy.rs:88-120",
+        "crates/core/src/utils/net.rs:93-150",
+        "crates/core/src/oauth2/flow.rs:268-287"
+      ],
+      "notes": "Bichon never contacts the proxy on its own; the proxy is used only where the operator selected it."
+    },
+    {
+      "id": "W1",
+      "edition": "all",
+      "kind": "browser",
+      "hosts": [],
+      "target": "same-origin GET /api/v1/notifications",
+      "trigger": "bell mount; server-side F1 may run",
+      "default_enabled": true,
+      "user_configurable": false,
+      "code": [
+        "web/src/components/layout/notification.tsx:63-70"
+      ]
+    },
+    {
+      "id": "W2",
+      "edition": "all",
+      "kind": "browser",
+      "hosts": [],
+      "target": "sender-controlled http(s) URLs in email (remote images/media)",
+      "trigger": "the user explicitly allows remote content for that message",
+      "default_enabled": false,
+      "user_configurable": true,
+      "code": [
+        "crates/core/src/utils/html.rs:133-300"
+      ],
+      "notes": "The browser connects directly, not through a server-side image proxy. The default CSP limits images to data:/blob:."
+    },
+    {
+      "id": "W3",
+      "edition": "all",
+      "kind": "browser-link",
+      "hosts": [
+        "github.com",
+        "bichon.rustmailer.com",
+        "rustmailer.com"
+      ],
+      "protocol": "https",
+      "data_sent": [
+        "none until the user clicks"
+      ],
+      "trigger": "user clicks a documentation, release or GitHub link",
+      "default_enabled": false,
+      "user_configurable": true,
+      "code": [
+        "web/src/components/layout/docs.tsx:29",
+        "web/src/features/auth/auth-layout.tsx:33",
+        "web/src/features/dashboard/index.tsx:644-655",
+        "crates/admin/src/migrate_v1.rs:332"
+      ],
+      "notes": "Plain navigation; no background request."
+    }
+  ],
+  "non_connections": [
+    {
+      "id": "I1",
+      "hosts": [
+        "example.com",
+        "*.example.com",
+        "*.example"
+      ],
+      "reason": "Placeholder/test hostnames in forms, fixtures and doc examples."
+    },
+    {
+      "id": "I2",
+      "hosts": [
+        "schemas.openxmlformats.org",
+        "www.w3.org"
+      ],
+      "reason": "XML namespace identifiers written into DOCX/XML output; never fetched."
+    },
+    {
+      "id": "I3",
+      "hosts": [
+        "www.gnu.org"
+      ],
+      "reason": "AGPL license header text."
+    },
+    {
+      "id": "I4",
+      "hosts": [
+        "localhost",
+        "127.0.0.1",
+        "[::1]",
+        "vite.localhost",
+        "10.0.0.5"
+      ],
+      "reason": "Loopback and development defaults (CLI base URL, CORS tests, dev server)."
+    },
+    {
+      "id": "I5",
+      "hosts": [
+        "mail.google.com",
+        "outlook.office365.com",
+        "outlook.office.com",
+        "email.comcast.net"
+      ],
+      "reason": "OAuth scope URIs; identifiers, not endpoints."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# cargo-deny policy for the community workspace.
+# Keep the license allowlist limited to the licenses already shipped in
+# third-party-licenses/: a new license needs a deliberate review.
+
+[graph]
+targets = []
+all-features = false
+no-default-features = false
+
+[advisories]
+
+[licenses]
+version = 2
+private = { ignore = true }
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSL-1.0",
+  "CDLA-Permissive-2.0",
+  "MPL-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "MIT",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/rustmailer/outlook-pst-rs.git"]

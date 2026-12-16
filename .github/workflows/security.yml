@@ -1,0 +1,147 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  secrets:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  sast:
+    name: Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Semgrep
+        run: python -m pip install --upgrade semgrep
+      - name: Record tool version
+        run: semgrep --version | tee semgrep-version.txt
+      - name: Scan
+        run: |
+          semgrep scan \
+            --config p/rust \
+            --config p/typescript \
+            --metrics=off \
+            --json \
+            --output semgrep.json \
+            crates web/src
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep
+          path: |
+            semgrep.json
+            semgrep-version.txt
+          retention-days: 14
+
+  supply-chain:
+    name: Dependencies and images (Syft, Grype, Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record tool versions
+        run: |
+          docker run --rm anchore/syft:latest version | tee tool-versions.txt
+          docker run --rm anchore/grype:latest version | tee -a tool-versions.txt
+          docker run --rm aquasec/trivy:latest --version | tee -a tool-versions.txt
+      - name: Generate SBOM (CycloneDX)
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/work" anchore/syft:latest \
+            dir:/work -o cyclonedx-json=/work/out/sbom.cdx.json
+      - name: Scan SBOM with Grype
+        run: |
+          docker run --rm -v "$PWD:/work" anchore/grype:latest \
+            sbom:/work/out/sbom.cdx.json -o json > out/grype.json || true
+      - name: Scan filesystem with Trivy
+        run: |
+          docker run --rm -v "$PWD:/work" aquasec/trivy:latest \
+            fs --exit-code 0 --severity HIGH,CRITICAL \
+            --format json --output /work/out/trivy.json /work
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain
+          path: |
+            out/
+            tool-versions.txt
+          retention-days: 14
+
+  policy:
+    name: License and advisory policy (cargo-deny, cargo-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses bans sources advisories
+      - name: cargo-audit
+        uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  report:
+    name: Security Verification Report
+    needs: [secrets, sast, supply-chain, policy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: inputs
+          pattern: "*"
+          merge-multiple: true
+        continue-on-error: true
+      - name: Prepare inputs
+        run: |
+          mkdir -p inputs/out
+          [ -f inputs/out/sbom.cdx.json ] && cp inputs/out/sbom.cdx.json inputs/sbom.cdx.json || true
+          [ -f inputs/out/grype.json ] && cp inputs/out/grype.json inputs/grype.json || true
+          [ -f inputs/out/trivy.json ] && cp inputs/out/trivy.json inputs/trivy.json || true
+          [ -f inputs/semgrep.json ] || true
+          [ -f inputs/tool-versions.txt ] || true
+          cp security/egress.json inputs/egress-allowlist.json
+          if [ -f security/asvs-5.0.0-matrix.md ]; then cp security/asvs-5.0.0-matrix.md inputs/asvs-matrix.md; fi
+      - name: Generate report
+        run: |
+          VERSION=$(grep '^version' Cargo.toml | head -n1 | cut -d '"' -f2)
+          python3 -I scripts/verification-report.py \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --edition community \
+            --inputs inputs --out report
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-verification-report
+          path: report/
+          retention-days: 30

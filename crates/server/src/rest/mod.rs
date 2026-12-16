@@ -59,6 +59,7 @@ pub mod health;
 pub mod maintenance;
 pub mod metrics;
 pub mod public;
+pub mod security_egress;
 pub mod security_headers;
 
 pub type ApiResult<T, E = ApiErrorResponse> = std::result::Result<T, E>;
@@ -102,6 +103,10 @@ pub fn build_routes() -> impl Endpoint {
             get(crate::rest::metrics::get_metrics).with(ApiGuard),
         )
         .nest("/api/v1/features", get(get_features))
+        .nest(
+            "/api/v1/security/egress",
+            get(security_egress::get_security_egress),
+        )
         .nest("/api/status", get(get_status))
         .nest("/api/login", post(login))
         .nest("/api/auth/logout", post(logout))

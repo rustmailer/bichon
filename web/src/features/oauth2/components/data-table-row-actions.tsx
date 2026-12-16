@@ -44,6 +44,11 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const { setOpen, setCurrentRow } = useOAuth2Context()
   const { require_any_permission } = useCurrentUser()
+  const canAuthorize = require_any_permission([
+    'system:root',
+    'account:create',
+    'account:manage',
+  ])
 
 
   return (
@@ -73,7 +78,9 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
+            disabled={!canAuthorize}
             onClick={() => {
+              if (!canAuthorize) return
               setCurrentRow(row.original)
               setOpen('authorize')
             }}

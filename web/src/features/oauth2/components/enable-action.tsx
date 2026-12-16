@@ -28,6 +28,7 @@ import { AxiosError } from 'axios'
 import { OAuth2Entity } from '../data/schema'
 import { update_oauth2 } from '@/api/oauth2/api'
 import { useTranslation } from 'react-i18next'
+import { useCurrentUser } from '@/hooks/use-current-user'
 
 interface DataTableRowActionsProps {
   row: Row<OAuth2Entity>
@@ -37,6 +38,8 @@ export function EnableAction({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { require_any_permission } = useCurrentUser()
+  const hasPermission = require_any_permission(['system:root'])
 
   const updateMutation = useMutation({
     mutationFn: (enabled: boolean) =>
@@ -73,8 +76,10 @@ export function EnableAction({ row }: DataTableRowActionsProps) {
     <>
       <Switch
         checked={row.original.enabled}
-        onCheckedChange={() => setOpen(true)}
-        disabled={updateMutation.isPending}
+        onCheckedChange={() => {
+          if (hasPermission) setOpen(true)
+        }}
+        disabled={!hasPermission || updateMutation.isPending}
       />
       <ConfirmDialog
         open={open}
