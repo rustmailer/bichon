@@ -373,6 +373,7 @@ def render_html(report: dict) -> str:
         "<li>No ISO 27001 / SOC 2 certification and no independent third-party audit of the software.</li>"
         "<li>Generic scanners report known patterns/IDs; absence of findings is not proof of security.</li>"
         "<li>Closed-source Pro/Enterprise binaries are assessed through artifacts, scans and black-box tests, not source review.</li>"
+        "<li>Unresolved dependency findings are tracked through the private security response process and are not enumerated in this report.</li>"
         "<li>Archive content and search indexes are not encrypted at rest by the product; volume/object-store encryption is the operator's control.</li>"
         "<li>Administrator-supplied endpoints (SIEM, TSA, OIDC, LDAP, S3, IMAP) are the operator's trust boundary.</li>"
         "<li>Transitive crate behaviour such as DNS resolution and TLS OCSP/CRL is not statically provable and may not be covered by runtime capture in this report.</li>"

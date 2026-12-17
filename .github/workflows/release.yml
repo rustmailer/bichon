@@ -16,8 +16,17 @@ permissions:
   attestations: write
 
 jobs:
+  security:
+    name: Security checks
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+    secrets: inherit
+
   build:
     name: Build ${{ matrix.target }}
+    needs: security
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -107,6 +116,27 @@ jobs:
           strip target/${{ matrix.target }}/release/${{ env.BINARY_CLI }}
           strip target/${{ matrix.target }}/release/${{ env.BINARY_ADMIN }}
 
+      - name: Download security verification report
+        uses: actions/download-artifact@v4
+        with:
+          name: security-verification-report
+          path: release/security-report
+
+      - name: Install Syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generate SBOM (CycloneDX)
+        shell: bash
+        run: |
+          mkdir -p release
+          syft scan dir:. \
+            --exclude './target/**' \
+            --exclude './release/**' \
+            --exclude './web/node_modules/**' \
+            --exclude './.git/**' \
+            -o "cyclonedx-json=release/sbom.cdx.json"
+          cp release/sbom.cdx.json "sbom-${{ matrix.target }}.cdx.json"
+
       - name: Pack artifact (Linux/macOS)
         if: matrix.os != 'windows-latest'
         shell: bash
@@ -126,7 +156,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
-          path: release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+          path: |
+            release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+            sbom-${{ matrix.target }}.cdx.json
           retention-days: 1
 
       - name: Create zip archive (Windows)
@@ -152,7 +184,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
-          path: release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.zip
+          path: |
+            release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.zip
+            sbom-${{ matrix.target }}.cdx.json
           retention-days: 1
 
   release:
@@ -161,21 +195,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download build artifacts
+      - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          path: downloaded
           pattern: "*"
-          merge-multiple: true
-      
-      - name: Flatten artifacts
+
+      - name: Collect release assets
         run: |
           mkdir -p artifacts
-          find artifacts -type f -name "*.zip" -exec mv {} artifacts/ \;
-          find artifacts -type f -name "*.tar.gz" -exec mv {} artifacts/ \;
-      
-      - name: Debug list files
-        run: ls -R artifacts
+          find downloaded -type f \( -name "*.zip" -o -name "*.tar.gz" \) -exec cp {} artifacts/ \;
+          find downloaded -type f -name "sbom-*.cdx.json" -exec cp {} artifacts/ \;
+          cp downloaded/security-verification-report/* artifacts/
+          ls -R artifacts
 
       - name: Generate SHA256 checksums
         run: |
@@ -202,6 +234,9 @@ jobs:
           subject-path: |
             artifacts/*.tar.gz
             artifacts/*.zip
+            artifacts/sbom-*.cdx.json
+            artifacts/security-verification-*.html
+            artifacts/security-verification-*.json
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

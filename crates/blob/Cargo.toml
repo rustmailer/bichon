@@ -2,6 +2,7 @@
 name = "bichon-blob"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 description = "Embedded KV storage engine for email"
 
 [dependencies]
