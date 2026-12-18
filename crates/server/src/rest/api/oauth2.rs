@@ -59,7 +59,10 @@ impl OAuth2Api {
                 ErrorCode::ResourceNotFound
             )
         })?;
-        if context.has_permission(None, Permission::ROOT) {
+        // The full config is only for callers who can read mail: a privacy
+        // administrator (root without mail access) must not see the client
+        // secret or provider endpoints it could tamper with (#451).
+        if context.has_permission(None, Permission::DATA_READ_ALL) {
             return Ok(Json(oauth2));
         }
         oauth2.scrub_sensitive_fields();
@@ -82,6 +85,7 @@ impl OAuth2Api {
         context: WrappedContext,
     ) -> ApiResult<()> {
         context.require_permission(None, Permission::ROOT)?;
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         let id = id.0;
         let name = OAuth2::get(id)?
             .map(|o| o.description.unwrap_or_default())
@@ -111,6 +115,10 @@ impl OAuth2Api {
         context: WrappedContext,
     ) -> ApiResult<()> {
         context.require_permission(None, Permission::ROOT)?;
+        // OAuth2 configs drive token exchange for mail accounts: editing the
+        // token endpoint would send a victim account's refresh token to the
+        // attacker. Require explicit mail-read access on top of root (#451).
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         let name = request.0.description.clone().unwrap_or_default();
         let entity = OAuth2::new(request.0)?;
         let id = entity.id;
@@ -142,6 +150,7 @@ impl OAuth2Api {
         context: WrappedContext,
     ) -> ApiResult<()> {
         context.require_permission(None, Permission::ROOT)?;
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         let id = id.0;
         let name = OAuth2::get(id)?
             .map(|o| o.description.unwrap_or_default())
@@ -176,10 +185,10 @@ impl OAuth2Api {
         context: WrappedContext,
     ) -> ApiResult<Json<DataPage<OAuth2>>> {
         let mut list = OAuth2::paginate_list(page.0, page_size.0, desc.0)?;
-        if context.has_permission(None, Permission::ROOT) {
+        if context.has_permission(None, Permission::DATA_READ_ALL) {
             return Ok(Json(list));
         }
-        //Non-root users can only view masked data.
+        // Callers without mail-read access only see masked data.
         for item in &mut list.items {
             item.scrub_sensitive_fields();
         }
@@ -203,10 +212,12 @@ impl OAuth2Api {
         context: WrappedContext,
     ) -> ApiResult<PlainText<String>> {
         let request = request.0;
-        context.require_any_permission(vec![
-            (None, Permission::ACCOUNT_CREATE),
-            (Some(request.account_id), Permission::ACCOUNT_MANAGE),
-        ])?;
+        // Starting an OAuth flow binds the provider account's tokens to this
+        // account, so require management *and* mail-read access on it: a
+        // privacy administrator must not be able to rewire another account's
+        // credentials by global `account:create` alone (#451).
+        context.require_permission(Some(request.account_id), Permission::ACCOUNT_MANAGE)?;
+        context.require_permission(Some(request.account_id), Permission::DATA_READ)?;
 
         let flow = OAuth2Flow::new(request.oauth2_id);
         Ok(PlainText(flow.authorize_url(request.account_id)?))
@@ -228,6 +239,10 @@ impl OAuth2Api {
     ) -> ApiResult<Json<OAuth2AccessToken>> {
         let account = account_id.0;
         context.require_permission(Some(account), Permission::ACCOUNT_MANAGE)?;
+        // Tokens are returned decrypted and are the mailbox's own
+        // credentials: only a caller who can read the account's mail may
+        // retrieve them. Root alone (account management) is not enough (#451).
+        context.require_permission(Some(account), Permission::DATA_READ)?;
         Ok(Json(OAuth2AccessToken::get(account)?.ok_or_else(|| {
             raise_error!(
                 "OAuth2 access tokens not found".into(),
@@ -267,6 +282,9 @@ impl OAuth2Api {
         AccountModel::check_account_exists(account_id)?;
         // Check account access permissions
         context.require_permission(Some(account_id), Permission::ACCOUNT_MANAGE)?;
+        // Overwriting the tokens redirects mail sync to another mailbox (or
+        // breaks it): require mail-read access on the account as well (#451).
+        context.require_permission(Some(account_id), Permission::DATA_READ)?;
         OAuth2AccessToken::upsert_external_oauth_token(account_id, request.0)?;
         emit(Event::OAuth2TokenStored {
             user: context.user.username.clone(),

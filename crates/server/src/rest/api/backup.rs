@@ -24,6 +24,11 @@
 //! enabled. Both are gated on `system:root` **or** `backup:manage` (admins
 //! pass automatically), so an existing install needs no role migration.
 //!
+//! Operations that can move mail data off the server — changing the target
+//! (`POST /config`), triggering a run, and downloading the audit export —
+//! additionally require `data:read:all` (#451): a privacy administrator
+//! (root without mail access) must not be able to exfiltrate the archive.
+//!
 //! The browser shows restore points straight from the configured target
 //! ([`BackupEngine`], design doc §9): every committed manifest with its
 //! object composition, plus direct download of the audit delta JSONL.gz —
@@ -237,6 +242,11 @@ impl BackupApi {
         context: WrappedContext,
     ) -> ApiResult<Response<Json<BackupStatusView>>> {
         require_backup_access(&context)?;
+        // A backup run ships the whole archive (mail and attachment blobs) to
+        // the configured target: equivalent to reading all mail, so a privacy
+        // administrator (root without mail access) must not be able to start
+        // one (#451).
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         let _ = manager::request_run(BackupTrigger::Manual)?;
         Ok(Response::new(Json(status_view())).status(StatusCode::ACCEPTED))
     }
@@ -378,6 +388,10 @@ impl BackupApi {
         seq_to: Path<i64>,
     ) -> ApiResult<Attachment<Body>> {
         require_backup_access(&context)?;
+        // The audit export can carry message metadata (subjects, senders);
+        // require mail-read access so a privacy administrator cannot use the
+        // backup browser for it (#451).
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         require_backup_enabled()?;
         let engine = EngineBackend::browser_engine()?;
         let manifest = engine
@@ -446,6 +460,11 @@ impl BackupApi {
         payload: Json<BackupConfigUpdate>,
     ) -> ApiResult<Json<BackupConfigView>> {
         require_backup_access(&context)?;
+        // Repointing the backup target and triggering a run exfiltrates the
+        // whole archive (blob segments are unencrypted on upload), so changing
+        // the target requires explicit mail-read access: root alone is not
+        // enough (#451).
+        context.require_permission(None, Permission::DATA_READ_ALL)?;
         apply_backup_config(payload.0)?;
         emit(Event::BackupConfigUpdated {
             user: context.user.username.clone(),

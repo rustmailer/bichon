@@ -78,12 +78,11 @@ async fn login(username: &str, password: &str) -> String {
     result.access_token.expect("access_token should be present")
 }
 
-async fn create_role_with_backup_manage(token: &str) -> u64 {
+async fn create_role_with_permissions(token: &str, name: &str, permissions: &[&str]) -> u64 {
     let cli = api_client(build_api_route());
-    let mut perms = BTreeSet::new();
-    perms.insert("backup:manage".into());
+    let perms: BTreeSet<String> = permissions.iter().map(|p| p.to_string()).collect();
     let payload = CreateRolePayload {
-        name: "backup-operator".into(),
+        name: name.into(),
         role_type: "Global".into(),
         permissions: perms,
     };
@@ -96,6 +95,10 @@ async fn create_role_with_backup_manage(token: &str) -> u64 {
     resp.assert_status_is_ok();
     let role: RoleView = resp.json().await.value().deserialize();
     role.id
+}
+
+async fn create_role_with_backup_manage(token: &str) -> u64 {
+    create_role_with_permissions(token, "backup-operator", &["backup:manage"]).await
 }
 
 async fn create_user(token: &str, username: &str, global_roles: Vec<u64>) {
@@ -642,13 +645,44 @@ async fn backup_config_forbidden_without_backup_permission() {
 }
 
 #[tokio::test]
-async fn backup_config_allowed_with_backup_manage_permission() {
+async fn backup_config_requires_mail_read_access_for_delegated_operator() {
     setup().await;
     let _guard = CONFIG_TEST_LOCK.lock().await;
     let token = admin_token().await;
-    let role_id = create_role_with_backup_manage(&token).await;
-    create_user(&token, "backup-config-operator-user", vec![role_id]).await;
-    let op_token = login("backup-config-operator-user", "testpass123").await;
+
+    // `backup:manage` alone can read backup metadata, but reconfiguring the
+    // target ships the whole archive somewhere: that needs mail-read access.
+    let manage_only = create_role_with_permissions(
+        &token,
+        "backup-config-manage-only",
+        &["backup:manage"],
+    )
+    .await;
+    create_user(&token, "backup-config-manage-only-user", vec![manage_only]).await;
+    let manage_only_token = login("backup-config-manage-only-user", "testpass123").await;
+    let status = post_backup_config(
+        &manage_only_token,
+        &BackupConfigUpdatePayload {
+            s3_bucket: Some("bichon".into()),
+            s3_endpoint: Some("http://localhost:9000".into()),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "backup:manage alone must not grant backup config access"
+    );
+
+    let with_read = create_role_with_permissions(
+        &token,
+        "backup-config-reader-operator",
+        &["backup:manage", "data:read:all"],
+    )
+    .await;
+    create_user(&token, "backup-config-reader-user", vec![with_read]).await;
+    let op_token = login("backup-config-reader-user", "testpass123").await;
 
     let status = post_backup_config(
         &op_token,
@@ -659,7 +693,76 @@ async fn backup_config_allowed_with_backup_manage_permission() {
         },
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "backup:manage must grant config access");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "backup:manage + data:read:all must grant config access"
+    );
 
     cleanup_backup_config();
+}
+
+#[tokio::test]
+async fn privacy_admin_cannot_repoint_or_trigger_backup() {
+    setup().await;
+    let token = admin_token().await;
+    let privacy_role = create_role_with_permissions(
+        &token,
+        "backup-privacy-admin",
+        &["system:root"],
+    )
+    .await;
+    create_user(&token, "backup-privacy-admin-user", vec![privacy_role]).await;
+    let privacy_token = login("backup-privacy-admin-user", "testpass123").await;
+    let cli = api_client(build_api_route());
+
+    // Repointing the backup target is refused.
+    let status = post_backup_config(
+        &privacy_token,
+        &BackupConfigUpdatePayload {
+            enabled: Some(true),
+            s3_bucket: Some("poc".into()),
+            s3_endpoint: Some("http://attacker.invalid:9000".into()),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "privacy admin must not reconfigure the backup target"
+    );
+
+    // Triggering a run is refused (permission check runs before the disabled
+    // check, so this is 403 rather than the 400 a permitted caller gets).
+    let resp = cli
+        .post("/api/v1/backup/run")
+        .header("Authorization", &format!("Bearer {}", privacy_token))
+        .send()
+        .await;
+    assert_eq!(
+        resp.0.status(),
+        StatusCode::FORBIDDEN,
+        "privacy admin must not trigger a backup run"
+    );
+
+    // Downloading the audit delta is refused.
+    let resp = cli
+        .get("/api/v1/backup/manifests/m-poc/audit/0/1")
+        .header("Authorization", &format!("Bearer {}", privacy_token))
+        .send()
+        .await;
+    assert_eq!(
+        resp.0.status(),
+        StatusCode::FORBIDDEN,
+        "privacy admin must not download backup audit deltas"
+    );
+
+    // Metadata (status) remains available through backup:manage via root.
+    let resp = cli
+        .get("/api/v1/backup/status")
+        .header("Authorization", &format!("Bearer {}", privacy_token))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
 }

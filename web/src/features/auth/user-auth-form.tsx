@@ -176,6 +176,23 @@ export function UserAuthForm({
     )
   }, [t])
 
+  // The OIDC callback redirects back here with ?mfa_challenge=<one-time token>
+  // when the signed-in user has TOTP enabled. Move it into state and strip the
+  // URL so a refresh cannot replay a consumed challenge.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const challenge = params.get('mfa_challenge')
+    if (!challenge) return
+    setMfaChallenge(challenge)
+    params.delete('mfa_challenge')
+    const query = params.toString()
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+    )
+  }, [])
+
   // Pro LDAP: the form authenticates against the directory (default
   // when enabled); a link lets the user fall back to their local account.
   const [loginMode, setLoginMode] = useState<'local' | 'ldap'>(

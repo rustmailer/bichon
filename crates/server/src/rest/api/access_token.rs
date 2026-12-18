@@ -20,7 +20,9 @@ use crate::common::auth::WrappedContext;
 use crate::rest::api::ApiTags;
 use crate::rest::ApiResult;
 use bichon_core::database::MemDbModel;
+use bichon_core::error::code::ErrorCode;
 use bichon_core::ext::event_bus::{emit, Event};
+use bichon_core::raise_error;
 use bichon_core::token::view::AccessTokenResp;
 use bichon_core::users::permissions::Permission;
 use bichon_core::{token::payload::AccessTokenCreateRequest, token::AccessTokenModel};
@@ -96,6 +98,17 @@ impl AccessTokenApi {
         let target_user_id = payload.0.user_id.unwrap_or(current_user_id);
         if target_user_id != current_user_id {
             context.require_permission(None, Permission::USER_MANAGE)?;
+            // Minting a token for someone else is acting as them: the caller
+            // must hold every permission the target holds, otherwise a
+            // privacy administrator could obtain a mail-reading session.
+            let target = bichon_core::users::UserModel::find(target_user_id)?
+                .ok_or_else(|| {
+                    raise_error!(
+                        format!("User {target_user_id} not found."),
+                        ErrorCode::ResourceNotFound
+                    )
+                })?;
+            context.ensure_can_act_as(&target)?;
         }
         let token_name = payload.0.name.clone();
         let token_string = AccessTokenModel::create_api_token(target_user_id, payload.0)?;

@@ -140,6 +140,9 @@ impl MfaApi {
             )
             .into());
         }
+        // Disabling MFA on a user with permissions the caller does not hold
+        // would weaken a more privileged account.
+        context.ensure_can_act_as(&target)?;
         target.disable_totp()?;
         emit(Event::MfaResetByAdmin {
             admin: context.user.username.clone(),

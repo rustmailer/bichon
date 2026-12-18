@@ -828,11 +828,14 @@ impl Account {
     /// Create an account on `context`'s user's behalf.
     ///
     /// Takes the `ClientContext`, not a bare user id, because the view rule is
-    /// a permission check — creating a view delegates read access to the
-    /// accounts it names, so the caller must hold `account:manage` on every
-    /// source. Enforcing it *here* rather than in the REST handler means a
-    /// second caller (a CLI, an approval executor, an MCP tool) cannot create a
-    /// view without it.
+    /// a permission check — creating a view exposes the accounts it names, so
+    /// the caller must hold `data:read` on every source. Enforcing it *here*
+    /// rather than in the REST handler means a second caller (a CLI, an
+    /// approval executor, an MCP tool) cannot create a view without it.
+    ///
+    /// The manager role granted to the creator below is harmless after that
+    /// check: the creator could already read every source directly, and
+    /// editing the view later re-checks the same permission.
     pub async fn create_account(
         user_id: u64,
         request: AccountCreateRequest,
@@ -844,7 +847,7 @@ impl Account {
                 .as_ref()
                 .map(|view| view.sources.as_slice())
                 .unwrap_or(&[]);
-            crate::account::access::require_view_source_management(context, sources)?;
+            crate::account::access::require_view_source_read(context, sources)?;
         }
         let entity = request.create_entity(user_id)?;
         let cloned = entity.clone();
@@ -900,9 +903,9 @@ impl Account {
     ///
     /// Validation is unconditional and the view rule is enforced here, not by
     /// the caller: editing a view can widen what it exposes, so every source in
-    /// the submitted configuration must be one the caller manages (or be kept
+    /// the submitted configuration must be one the caller can read (or be kept
     /// exactly as it was). See
-    /// [`crate::account::access::require_view_source_management_for_update`].
+    /// [`crate::account::access::require_view_source_read_for_update`].
     ///
     /// This returns `()`, so a caller that needs to *audit* a scope change has
     /// to read the old view first — as the REST handler does before emitting
@@ -922,7 +925,7 @@ impl Account {
                 .as_ref()
                 .map(|old| old.sources.as_slice())
                 .unwrap_or(&[]);
-            crate::account::access::require_view_source_management_for_update(
+            crate::account::access::require_view_source_read_for_update(
                 context,
                 old_sources,
                 &view.sources,

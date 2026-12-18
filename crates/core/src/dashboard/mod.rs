@@ -102,6 +102,10 @@ impl DashboardStats {
         stat.top_largest_emails = ENVELOPE_MANAGER.top_10_largest_emails(&content_ids)?;
         stat.top_largest_attachments =
             ATTACHMENT_MANAGER.top_10_largest_attachments(&content_ids)?;
+        // Sender addresses are content-adjacent metadata: compute them over the
+        // readable accounts, not the administered ones, so a privacy
+        // administrator cannot see the archive-wide sender list (#451).
+        stat.top_senders = ENVELOPE_MANAGER.top_10_senders(&content_ids)?;
 
         stat.account_count = if has_all_accounts {
             AccountModel::count()?

@@ -170,7 +170,7 @@ pub fn search_scope(
 /// candidate it rejects contributes nothing, which yields an empty result
 /// rather than an error — the same outcome the old two-clause query produced.
 ///
-/// Pulled out as a pure function (like [`first_unmanaged_source`]) so the
+/// Pulled out as a pure function (like [`first_unreadable_source`]) so the
 /// expansion rule is testable without a session.
 pub fn scope_groups_for(
     accounts: &[AccountModel],
@@ -444,33 +444,35 @@ fn readable_accounts() -> BichonResult<Vec<AccountModel>> {
 
 
 
-/// The first source in `sources` the caller may not administer.
+/// The first source in `sources` whose mail the caller may not read.
 ///
 /// Pulled out as a pure function so the rule is testable without a session:
-/// creating or widening a view delegates read access to the source accounts,
-/// so the caller must hold `account:manage` on every account it exposes. Being
-/// able to *create an account* is not enough — otherwise a user could point a
-/// view at an account they cannot administer and read it through it.
-pub fn first_unmanaged_source(
+/// a view reads *the source accounts' mail* through the view account, so the
+/// caller must already hold `data:read` on every account it exposes. Checking
+/// `account:manage` instead is not equivalent for a privacy administrator:
+/// root implies `account:manage:all` but not `data:read`, and creating the
+/// view automatically grants the creator a manager role on the view — which
+/// would otherwise hand them the read they were denied (#451).
+pub fn first_unreadable_source(
     sources: &[crate::account::migration::ViewSource],
-    can_manage: impl Fn(u64) -> bool,
+    can_read: impl Fn(u64) -> bool,
 ) -> Option<u64> {
     sources
         .iter()
         .map(|source| source.account_id)
-        .find(|account_id| !can_manage(*account_id))
+        .find(|account_id| !can_read(*account_id))
 }
 
 
-/// Enforce source management on **edit**, allowing an unmanageable source to
+/// Enforce source read access on **edit**, allowing an unreadable source to
 /// stay exactly as it was.
 ///
 /// Editing a view requires management of the view account itself (checked by
 /// the caller). For its sources the rule is narrower: a source the caller
-/// cannot manage may be *kept unchanged* — graying it out in the UI is the
+/// cannot read may be *kept unchanged* — graying it out in the UI is the
 /// intended experience — but it may not be added, and its filters may not be
 /// widened. Removing it is allowed: that only narrows the view.
-pub fn require_view_source_management_for_update(
+pub fn require_view_source_read_for_update(
     context: &ClientContext,
     old_sources: &[crate::account::migration::ViewSource],
     new_sources: &[crate::account::migration::ViewSource],
@@ -479,8 +481,8 @@ pub fn require_view_source_management_for_update(
     use crate::raise_error;
 
     for source in new_sources {
-        let manageable = context.has_permission(Some(source.account_id), Permission::ACCOUNT_MANAGE);
-        if manageable {
+        let readable = context.has_permission(Some(source.account_id), Permission::DATA_READ);
+        if readable {
             continue;
         }
         if old_sources.iter().any(|old| old == source) {
@@ -490,7 +492,7 @@ pub fn require_view_source_management_for_update(
         }
         return Err(raise_error!(
             format!(
-                "Access denied: changing account {} in this view requires account management permission on it",
+                "Access denied: changing account {} in this view requires read access (data:read) on it",
                 source.account_id
             ),
             ErrorCode::Forbidden
@@ -519,20 +521,24 @@ pub fn views_referencing(accounts: &[AccountModel], account_id: u64) -> Vec<u64>
         .collect()
 }
 
-/// Enforce [`first_unmanaged_source`] against the caller's permissions.
-pub fn require_view_source_management(
+/// Enforce [`first_unreadable_source`] against the caller's permissions.
+///
+/// `data:read` — not `account:manage` — is the test: an account-scoped
+/// AccountManager role still satisfies it through the manage-implies-read
+/// rule, while a privacy administrator (root without mail access) does not.
+pub fn require_view_source_read(
     context: &ClientContext,
     sources: &[crate::account::migration::ViewSource],
 ) -> BichonResult<()> {
     use crate::error::code::ErrorCode;
     use crate::raise_error;
 
-    if let Some(account_id) = first_unmanaged_source(sources, |id| {
-        context.has_permission(Some(id), Permission::ACCOUNT_MANAGE)
+    if let Some(account_id) = first_unreadable_source(sources, |id| {
+        context.has_permission(Some(id), Permission::DATA_READ)
     }) {
         return Err(raise_error!(
             format!(
-                "Access denied: creating or editing a view over account {account_id} requires account management permission on that account"
+                "Access denied: creating or editing a view over account {account_id} requires read access (data:read) on that account"
             ),
             ErrorCode::Forbidden
         ));
@@ -701,9 +707,9 @@ mod tests {
         assert!(!contradictory.matches(&env));
     }
 
-    /// Creating or widening a view requires `account:manage` on every source.
+    /// Creating or widening a view requires `data:read` on every source.
     #[test]
-    fn view_sources_must_all_be_manageable() {
+    fn view_sources_must_all_be_readable() {
         let sources = vec![
             crate::account::migration::ViewSource {
                 account_id: 1,
@@ -714,10 +720,10 @@ mod tests {
                 ..Default::default()
             },
         ];
-        assert_eq!(first_unmanaged_source(&sources, |_| true), None);
-        assert_eq!(first_unmanaged_source(&sources, |id| id == 1), Some(2));
-        assert_eq!(first_unmanaged_source(&sources, |_| false), Some(1));
-        assert_eq!(first_unmanaged_source(&[], |_| false), None);
+        assert_eq!(first_unreadable_source(&sources, |_| true), None);
+        assert_eq!(first_unreadable_source(&sources, |id| id == 1), Some(2));
+        assert_eq!(first_unreadable_source(&sources, |_| false), Some(1));
+        assert_eq!(first_unreadable_source(&[], |_| false), None);
     }
 
     /// Attachment search only expands sources without a participant filter:

@@ -232,6 +232,41 @@ impl ClientContext {
         Ok(())
     }
 
+    /// Refuse to act as another user — mint an API token for them, reset
+    /// their password or MFA, edit their sign-in identity — when they hold
+    /// permissions the caller does not.
+    ///
+    /// Acting as another user is equivalent to holding all of their
+    /// permissions, so it is held to the same rule as granting a role:
+    /// otherwise a privacy administrator (root without mail access) could
+    /// mint a token for, or reset the password of, a user who can read mail
+    /// and bypass the separation introduced in #451.
+    pub fn ensure_can_act_as(&self, target: &UserModel) -> BichonResult<()> {
+        if target.id == self.user.id {
+            return Ok(());
+        }
+        // Expired scoped assignments confer nothing, so the caller does not
+        // need to hold them either.
+        let now = crate::utc_now!();
+        let active_scoped: BTreeMap<u64, u64> = target
+            .account_access_map
+            .iter()
+            .filter(|(&account_id, _)| !target.account_role_expired(account_id, now))
+            .map(|(&account_id, &role_id)| (account_id, role_id))
+            .collect();
+        if self
+            .ensure_can_grant_global_roles(&target.effective_global_roles())
+            .and_then(|_| self.ensure_can_grant_account_roles(&active_scoped))
+            .is_err()
+        {
+            return Err(raise_error!(
+                "You cannot act as another user whose permissions you do not hold.".to_string(),
+                ErrorCode::Forbidden
+            ));
+        }
+        Ok(())
+    }
+
     fn first_ungrantable<'a>(
         permissions: impl IntoIterator<Item = &'a String>,
         can_grant: impl Fn(&str) -> bool,

@@ -21,7 +21,9 @@ use std::collections::BTreeMap;
 use crate::common::auth::WrappedContext;
 use crate::rest::api::ApiTags;
 use crate::rest::ApiResult;
+use bichon_core::error::code::ErrorCode;
 use bichon_core::ext::event_bus::{emit, Event};
+use bichon_core::raise_error;
 use bichon_core::saved_search::SavedSearchModel;
 use bichon_core::token::AccessTokenModel;
 use bichon_core::users::minimal::MinimalUser;
@@ -219,6 +221,24 @@ impl UsersApi {
         }
         if let Some(map) = &update_data.account_access_map {
             context.ensure_can_grant_account_roles(map)?;
+        }
+        // Changing another user's credentials or sign-in identity is acting
+        // as them. Role grants are checked above; without this a privacy
+        // administrator could reset the password of a mail-reading user and
+        // sign in as them.
+        if current_user_id != target_id
+            && (update_data.password.is_some()
+                || update_data.username.is_some()
+                || update_data.email.is_some()
+                || update_data.acl.is_some())
+        {
+            let target = UserModel::find(target_id)?.ok_or_else(|| {
+                raise_error!(
+                    format!("User {target_id} not found."),
+                    ErrorCode::ResourceNotFound
+                )
+            })?;
+            context.ensure_can_act_as(&target)?;
         }
         // An administrator resetting someone else's password must sign that
         // account out; a user editing their own profile keeps the session.
