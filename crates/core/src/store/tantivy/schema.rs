@@ -81,6 +81,16 @@ impl SchemaTools {
         vec![f.f_subject, f.f_text, f.f_name_text, f.f_from_text]
     }
 
+    /// Attachment search fields available without the attachment-content
+    /// search capability: subject, attachment name and sender, but **not**
+    /// the extracted `f_text`. Used by community builds and whenever the
+    /// content-search licence check is false (e.g. an expired Pro trial),
+    /// even if the index already contains extracted text.
+    pub fn attachment_metadata_fields() -> Vec<Field> {
+        let f = Self::attachment_fields();
+        vec![f.f_subject, f.f_name_text, f.f_from_text]
+    }
+
     pub fn create_email_schema() -> (Schema, EmailFields) {
         EmailSchema::build()
     }

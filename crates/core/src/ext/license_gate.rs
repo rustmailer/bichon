@@ -41,11 +41,15 @@ use std::sync::{LazyLock, Mutex, RwLock};
 /// that already count).
 type AccountLimitCheck = fn(&AccountType) -> Result<(), String>;
 type SyncAllowedCheck = fn() -> bool;
+type AttachmentContentSearchAllowedCheck = fn() -> bool;
 
 static ACCOUNT_LIMIT_CHECK: LazyLock<RwLock<Option<AccountLimitCheck>>> =
     LazyLock::new(|| RwLock::new(None));
 static SYNC_ALLOWED_CHECK: LazyLock<RwLock<Option<SyncAllowedCheck>>> =
     LazyLock::new(|| RwLock::new(None));
+static ATTACHMENT_CONTENT_SEARCH_ALLOWED_CHECK: LazyLock<
+    RwLock<Option<AttachmentContentSearchAllowedCheck>>,
+> = LazyLock::new(|| RwLock::new(None));
 
 /// Serializes "check the account limit" with "insert the account", so two
 /// concurrent creations cannot both pass a check that only one of them
@@ -61,6 +65,26 @@ pub fn set_account_limit_check(check: AccountLimitCheck) {
 /// Called by Pro/Enterprise at startup with a live sync-allowed check.
 pub fn set_sync_allowed_check(check: SyncAllowedCheck) {
     *SYNC_ALLOWED_CHECK.write().unwrap() = Some(check);
+}
+
+/// Called by Pro/Enterprise at startup with a live attachment-content-search
+/// check (whether the extracted attachment text index may be queried).
+pub fn set_attachment_content_search_allowed_check(
+    check: AttachmentContentSearchAllowedCheck,
+) {
+    *ATTACHMENT_CONTENT_SEARCH_ALLOWED_CHECK.write().unwrap() = Some(check);
+}
+
+/// Whether attachment searches may match extracted attachment contents
+/// (`f_text`). Unlike syncing, the default is **denied**: a community build
+/// registers no check and must never search attachment contents, and a Pro
+/// build with an expired licence registers a live check that returns false.
+pub fn attachment_content_search_allowed() -> bool {
+    ATTACHMENT_CONTENT_SEARCH_ALLOWED_CHECK
+        .read()
+        .unwrap()
+        .map(|check| check())
+        .unwrap_or(false)
 }
 
 /// Run `insert` while holding the account-creation lock, after the registered
@@ -137,5 +161,10 @@ mod tests {
     #[test]
     fn sync_defaults_to_allowed() {
         assert!(sync_allowed());
+    }
+
+    #[test]
+    fn attachment_content_search_defaults_to_denied() {
+        assert!(!attachment_content_search_allowed());
     }
 }

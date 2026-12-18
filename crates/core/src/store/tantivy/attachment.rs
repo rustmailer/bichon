@@ -624,8 +624,13 @@ impl IndexManager {
         }
 
         if let Some(ref text) = filter.text {
-            let query_parser =
-                parse(&self.index, SchemaTools::attachment_default_fields());
+            let search_fields =
+                if crate::ext::license_gate::attachment_content_search_allowed() {
+                    SchemaTools::attachment_default_fields()
+                } else {
+                    SchemaTools::attachment_metadata_fields()
+                };
+            let query_parser = parse(&self.index, search_fields);
 
             let word = parse_user_query(&query_parser, text);
             let tri_fields = [f.f_subject_tri, f.f_from_text_tri, f.f_name_text_tri];
