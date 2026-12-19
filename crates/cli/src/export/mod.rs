@@ -16,7 +16,6 @@ use dialoguer::{theme::ColorfulTheme, Input};
 use indicatif::{ProgressBar, ProgressStyle};
 use reqwest::Client;
 use std::path::{Path, PathBuf};
-use sysinfo::Disks;
 
 pub mod noninteractive;
 
@@ -80,16 +79,11 @@ pub async fn handle_account_export(
         break p;
     };
 
-    let disks = Disks::new_with_refreshed_list();
-    let disk_result = disks
-        .list()
-        .iter()
-        .find(|d| path.starts_with(d.mount_point()))
+    let disk_result = bichon_core::utils::disk::available_space(&path)
         .ok_or_else(|| "Could not identify the disk for the provided path.");
 
     match disk_result {
-        Ok(disk) => {
-            let free_space = disk.available_space();
+        Ok(free_space) => {
             let required_space = (stats.total_size as f64 * 1.2) as u64;
 
             if free_space < required_space {

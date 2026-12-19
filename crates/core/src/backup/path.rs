@@ -117,20 +117,12 @@ fn check_free_space_against(
     Ok(())
 }
 
-/// Free bytes on the filesystem containing `dir`, matched by mount-point
-/// prefix (mirrors `crate::import::check_temp_disk_space`). Returns
-/// `u64::MAX` when no mount point matches, so an unmatchable target never
-/// blocks on a guess.
+/// Free bytes on the filesystem containing `dir`, queried directly against
+/// the target path (so NFS/SMB and nested mounts are resolved correctly; see
+/// [`crate::utils::disk`]). Returns `u64::MAX` when the query fails, so an
+/// unknown figure never blocks on a guess.
 pub(crate) fn available_space_on(dir: &Path) -> u64 {
-    use sysinfo::Disks;
-    let disks = Disks::new_with_refreshed_list();
-    let canonical = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-    for disk in disks.list() {
-        if canonical.starts_with(disk.mount_point()) {
-            return disk.available_space();
-        }
-    }
-    u64::MAX
+    crate::utils::disk::available_space_or_max(dir)
 }
 
 #[cfg(test)]
@@ -232,8 +224,8 @@ mod tests {
 
     #[test]
     fn check_free_space_never_blocks_on_an_unknown_free_space() {
-        // `available_space_on` returns `u64::MAX` when no mount point matches
-        // (see its doc), which must read as "unknown, do not block".
+        // The disk query fails back to `u64::MAX` (see `available_space_on`),
+        // which must read as "unknown, do not block".
         let dir = temp_dir("space-unknown");
         assert!(check_free_space_against("backup", "local", &dir, u64::MAX, u64::MAX).is_ok());
     }

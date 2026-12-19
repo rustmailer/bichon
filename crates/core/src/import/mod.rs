@@ -291,18 +291,11 @@ pub fn progress_owner(import_id: &str) -> Option<u64> {
 
 /// Check free disk space (in bytes) on the temp directory's filesystem.
 pub fn check_temp_disk_space() -> BichonResult<u64> {
-    use sysinfo::Disks;
-    let disks = Disks::new_with_refreshed_list();
-    let temp_path = &DATA_DIR_MANAGER.temp_dir;
-    // Use the canonical path so we can match mount points
-    let canonical = std::fs::canonicalize(temp_path).unwrap_or_else(|_| temp_path.clone());
-    for disk in disks.list() {
-        if canonical.starts_with(disk.mount_point()) {
-            return Ok(disk.available_space());
-        }
-    }
-    // Fallback: if we can't find the mount point, report plenty of space
-    Ok(u64::MAX)
+    // Ask the filesystem holding the temp dir directly; an unknown figure
+    // reports plenty of space rather than blocking the import.
+    Ok(crate::utils::disk::available_space_or_max(
+        &DATA_DIR_MANAGER.temp_dir,
+    ))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

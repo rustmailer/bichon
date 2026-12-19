@@ -431,19 +431,12 @@ fn estimate_attachments(
 /// Verifies there is enough free disk space for the estimated export size.
 fn check_disk_space(required: u64) -> BichonResult<()> {
     let dir = export_root_dir();
-    let disks = sysinfo::Disks::new_with_refreshed_list();
-    let disk = disks
-        .list()
-        .iter()
-        .find(|d| dir.starts_with(d.mount_point()))
-        .ok_or_else(|| {
-            raise_error!(
-                "Could not identify the disk for the export directory.".into(),
-                ErrorCode::InternalError
-            )
-        })?;
-
-    let free_space = disk.available_space();
+    let free_space = bichon_core::utils::disk::available_space(&dir).ok_or_else(|| {
+        raise_error!(
+            "Could not identify the disk for the export directory.".into(),
+            ErrorCode::InternalError
+        )
+    })?;
     let required_with_buffer = (required as f64 * DISK_SAFETY_FACTOR) as u64;
     if free_space < required_with_buffer {
         return Err(raise_error!(

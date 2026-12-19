@@ -183,18 +183,10 @@ fn append_default_leaf(parent: &Path, leaf: &str) -> PathBuf {
     }
 }
 
-/// Free bytes on the mount point holding `dir`; `u64::MAX` (optimistic) when the
-/// mount point cannot be located. Mirrors `import::check_temp_disk_space`.
+/// Free bytes on the filesystem holding `dir`; `u64::MAX` (optimistic) when
+/// the query fails. Mirrors `import::check_temp_disk_space`.
 pub fn available_space(dir: &Path) -> u64 {
-    use sysinfo::Disks;
-    let disks = Disks::new_with_refreshed_list();
-    let canonical = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-    for disk in disks.list() {
-        if canonical.starts_with(disk.mount_point()) {
-            return disk.available_space();
-        }
-    }
-    u64::MAX
+    crate::utils::disk::available_space_or_max(dir)
 }
 
 /// Resolve the on-disk path for a feature-owned embedded database under its own
