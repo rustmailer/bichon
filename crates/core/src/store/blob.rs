@@ -262,10 +262,19 @@ impl BlobManager {
     }
 
     pub async fn queue(&self, email: DetachedEmail) {
-        self.pending.fetch_add(1, Ordering::AcqRel);
-        if let Err(e) = self.sender.send(email).await {
-            self.pending.fetch_sub(1, Ordering::AcqRel);
-            tracing::error!("BlobManager channel closed, email lost: {:#?}", e);
+        // Reserve first, then count and send synchronously: if the caller's
+        // future is cancelled while waiting for channel capacity (for example
+        // by the request timeout dropping the handler), no permit was held and
+        // `pending` was never incremented — it cannot leak and stall backup
+        // drains forever.
+        match self.sender.reserve().await {
+            Ok(permit) => {
+                self.pending.fetch_add(1, Ordering::AcqRel);
+                permit.send(email);
+            }
+            Err(e) => {
+                tracing::error!("BlobManager channel closed, email lost: {:#?}", e);
+            }
         }
     }
 

@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-use crate::api::sender::send_batch_request;
+use crate::api::sender::{print_import_summary, send_batch_request, BatchOutcome, BatchPolicy};
 use crate::BichonCliConfig;
 use bichon_core::import::pst::build_eml_base64;
 use dialoguer::theme::ColorfulTheme;
@@ -24,6 +24,7 @@ use dialoguer::{Confirm, Input};
 use outlook_pst::messaging::folder::Folder;
 use outlook_pst::ndb::node_id::NodeId;
 use reqwest::Client;
+use std::cell::RefCell;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -123,7 +124,19 @@ async fn parse_pst(pst_path: PathBuf, config: &BichonCliConfig, account_id: u64)
         }
     };
 
-    process_folder_recursively(&client, &ipm_subtree_folder, "", config, account_id).await;
+    let totals = Rc::new(RefCell::new(BatchOutcome::default()));
+    let policy = Rc::new(RefCell::new(BatchPolicy::new()));
+    process_folder_recursively(
+        &client,
+        &ipm_subtree_folder,
+        "",
+        config,
+        account_id,
+        totals.clone(),
+        policy.clone(),
+    )
+    .await;
+    print_import_summary(&totals.borrow());
 }
 
 fn process_folder_recursively<'a>(
@@ -132,6 +145,8 @@ fn process_folder_recursively<'a>(
     parent_path: &'a str,
     config: &'a BichonCliConfig,
     account_id: u64,
+    totals: Rc<RefCell<BatchOutcome>>,
+    policy: Rc<RefCell<BatchPolicy>>,
 ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
     Box::pin(async move {
         let folder_name = folder
@@ -181,16 +196,33 @@ fn process_folder_recursively<'a>(
                     Err(e) => eprintln!("  {} Open error: {:?}", console::style("⚠").yellow(), e),
                 }
 
-                if emls_batch.len() >= 50 {
-                    let batch = emls_batch.clone();
-                    emls_batch.clear();
-                    send_to_bichon(client, config, account_id, &current_path, batch).await;
+                if emls_batch.len() >= policy.borrow().limit() {
+                    let batch = std::mem::take(&mut emls_batch);
+                    send_to_bichon(
+                        client,
+                        config,
+                        account_id,
+                        &current_path,
+                        batch,
+                        &totals,
+                        &policy,
+                    )
+                    .await;
                 }
             }
         }
 
         if !emls_batch.is_empty() {
-            send_to_bichon(client, config, account_id, &current_path, emls_batch).await;
+            send_to_bichon(
+                client,
+                config,
+                account_id,
+                &current_path,
+                emls_batch,
+                &totals,
+                &policy,
+            )
+            .await;
         }
 
         if let Some(hierarchy_table) = folder.hierarchy_table() {
@@ -204,6 +236,8 @@ fn process_folder_recursively<'a>(
                             &current_path,
                             config,
                             account_id,
+                            totals.clone(),
+                            policy.clone(),
                         )
                         .await;
                     }
@@ -219,6 +253,10 @@ async fn send_to_bichon(
     account_id: u64,
     folder_path: &str,
     emls: Vec<String>,
+    totals: &Rc<RefCell<BatchOutcome>>,
+    policy: &Rc<RefCell<BatchPolicy>>,
 ) {
-    send_batch_request(client, config, account_id, folder_path, emls).await;
+    let outcome = send_batch_request(client, config, account_id, folder_path, emls).await;
+    policy.borrow_mut().observe(&outcome);
+    totals.borrow_mut().merge(outcome);
 }

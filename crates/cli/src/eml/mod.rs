@@ -29,7 +29,10 @@ use reqwest::Client;
 
 use bichon_core::base64_encode_url_safe;
 
-use crate::{BichonCliConfig, api::sender::send_batch_request};
+use crate::{
+    api::sender::{print_import_summary, send_batch_request, BatchOutcome, BatchPolicy},
+    BichonCliConfig,
+};
 
 pub async fn handle_eml_directory_import(
     config: &BichonCliConfig,
@@ -105,7 +108,8 @@ async fn process_and_upload(
     tasks: HashMap<String, Vec<PathBuf>>,
 ) {
     let client = Client::new();
-    let batch_size = 50;
+    let mut policy = BatchPolicy::new();
+    let mut totals = BatchOutcome::default();
 
     for (mailbox, files) in tasks {
         println!("\n🚀 Processing mailbox: {}", style(&mailbox).cyan().bold());
@@ -130,10 +134,12 @@ async fn process_and_upload(
                 let b64_content = base64_encode_url_safe!(&body);
                 current_batch.push(b64_content);
 
-                if current_batch.len() >= batch_size {
-                    let to_send = current_batch;
-                    current_batch = Vec::with_capacity(batch_size);
-                    send_batch_request(&client, config, account_id, &mailbox, to_send).await;
+                if current_batch.len() >= policy.limit() {
+                    let to_send = std::mem::take(&mut current_batch);
+                    let outcome =
+                        send_batch_request(&client, config, account_id, &mailbox, to_send).await;
+                    policy.observe(&outcome);
+                    totals.merge(outcome);
                 }
             } else {
                 eprintln!(
@@ -144,7 +150,11 @@ async fn process_and_upload(
             }
         }
         if !current_batch.is_empty() {
-            send_batch_request(&client, config, account_id, &mailbox, current_batch).await;
+            let outcome =
+                send_batch_request(&client, config, account_id, &mailbox, current_batch).await;
+            policy.observe(&outcome);
+            totals.merge(outcome);
         }
     }
+    print_import_summary(&totals);
 }

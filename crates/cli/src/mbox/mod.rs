@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::api::sender::send_batch_request;
+use crate::api::sender::{print_import_summary, send_batch_request, BatchOutcome, BatchPolicy};
 use crate::mbox::gmail::determine_folder;
 use bichon_core::import::reader::MboxFile;
 use crate::BichonCliConfig;
@@ -138,8 +138,9 @@ pub async fn run_import(
 
     let mut folder_buffers: HashMap<String, Vec<String>> = HashMap::new();
     let mut total_buffered_bytes: usize = 0;
-    let batch_limit = 50;
     let mut skipped_count: u64 = 0;
+    let mut policy = BatchPolicy::new();
+    let mut totals = BatchOutcome::default();
 
     println!("Starting import process...");
 
@@ -225,17 +226,23 @@ pub async fn run_import(
         buffer.push(b64_eml);
         total_buffered_bytes += encoded_len;
 
-        if buffer.len() >= batch_limit || total_buffered_bytes >= MAX_BUFFER_BYTES {
+        if buffer.len() >= policy.limit() || total_buffered_bytes >= MAX_BUFFER_BYTES {
             let emls_to_send = folder_buffers.remove(&folder_name).unwrap();
             let freed: usize = emls_to_send.iter().map(|s| s.len()).sum();
             total_buffered_bytes = total_buffered_bytes.saturating_sub(freed);
-            send_batch_request(&client, config, account_id, &folder_name, emls_to_send).await;
+            let outcome =
+                send_batch_request(&client, config, account_id, &folder_name, emls_to_send).await;
+            policy.observe(&outcome);
+            totals.merge(outcome);
         }
     }
 
     for (folder_name, emls) in folder_buffers {
         if !emls.is_empty() {
-            send_batch_request(&client, config, account_id, &folder_name, emls).await;
+            let outcome =
+                send_batch_request(&client, config, account_id, &folder_name, emls).await;
+            policy.observe(&outcome);
+            totals.merge(outcome);
         }
     }
 
@@ -251,7 +258,7 @@ pub async fn run_import(
         );
     }
 
-    println!("{}", style("Import completed successfully!").green().bold());
+    print_import_summary(&totals);
 }
 
 #[cfg(test)]

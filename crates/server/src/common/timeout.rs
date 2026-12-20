@@ -24,6 +24,23 @@ use tracing::error;
 use super::create_api_error_response;
 
 pub const TIMEOUT_HEADER: &str = "X-Bichon-Timeout-Seconds";
+/// Default per-request timeout.
+const DEFAULT_TIMEOUT_SECONDS: u64 = 60;
+/// Upper bound accepted from the header.
+const MAX_TIMEOUT_SECONDS: u64 = 600;
+
+/// Batch imports are one synchronous request that decodes, parses, writes
+/// blobs and indexes every email in the batch; on slow disks (NAS, SMB) a full
+/// batch regularly takes longer than a minute. Give the import endpoint the
+/// maximum allowed default so bundled/older clients that do not send the
+/// timeout header do not get cancelled mid-batch.
+fn default_timeout_seconds(path: &str) -> u64 {
+    if path == "/api/v1/import" {
+        MAX_TIMEOUT_SECONDS
+    } else {
+        DEFAULT_TIMEOUT_SECONDS
+    }
+}
 
 pub struct Timeout;
 
@@ -53,7 +70,9 @@ impl<E: Endpoint> Endpoint for TimeoutEndpoint<E> {
 
     async fn call(&self, req: Request) -> Result<Self::Output> {
         let timeout = extract_timeout(&req);
-        let seconds = timeout.unwrap_or(60).min(600);
+        let seconds = timeout
+            .unwrap_or_else(|| default_timeout_seconds(req.uri().path()))
+            .min(MAX_TIMEOUT_SECONDS);
         match tokio::time::timeout(Duration::from_secs(seconds), self.ep.call(req)).await {
             Ok(Ok(response)) => Ok(response), // If the request completes successfully
             Ok(Err(e)) => Err(e),             // If the request returns an error
@@ -68,5 +87,17 @@ impl<E: Endpoint> Endpoint for TimeoutEndpoint<E> {
                 ))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn import_endpoint_defaults_to_the_max_timeout() {
+        assert_eq!(default_timeout_seconds("/api/v1/import"), 600);
+        assert_eq!(default_timeout_seconds("/api/v1/import-other"), 60);
+        assert_eq!(default_timeout_seconds("/api/v1/search-messages"), 60);
     }
 }

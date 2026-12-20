@@ -813,11 +813,25 @@ async fn extract_envelope_core(
         &ea.envelope.message_id,
         &ea.envelope.content_hash,
     );
-    ENVELOPE_MANAGER.queue(doc).await;
-    DEDUP_CACHE.insert(account_id, mailbox_id, &email_content_hash);
-    for doc in attachment_docs {
-        ATTACHMENT_MANAGER.queue(doc).await;
-    }
+    // Finalize in a detached task: if the HTTP request is cancelled by the
+    // server timeout right here, dropping our future must not leave a half-queued
+    // email (envelope document queued, attachment documents or dedup entry
+    // missing). The task keeps running to completion once started.
+    let dedup_hash = email_content_hash.clone();
+    tokio::spawn(async move {
+        ENVELOPE_MANAGER.queue(doc).await;
+        DEDUP_CACHE.insert(account_id, mailbox_id, &dedup_hash);
+        for doc in attachment_docs {
+            ATTACHMENT_MANAGER.queue(doc).await;
+        }
+    })
+    .await
+    .map_err(|e| {
+        raise_error!(
+            format!("finalize ingest task failed: {e:#?}"),
+            ErrorCode::InternalError
+        )
+    })?;
     Ok(ExtractOutcome::Imported)
 }
 
