@@ -2325,27 +2325,13 @@ impl IndexManager {
                         .doc(*doc_address)
                         .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
 
-                    let mut current_tags: HashSet<String> = old_doc
-                        .get_all(f_tags)
-                        .filter_map(|val| val.as_facet())
-                        .map(|facet| facet.to_string())
-                        .collect();
-
-                    match request.action {
-                        TagAction::Add => {
-                            for tag in &request.tags {
-                                current_tags.insert(tag.clone());
-                            }
-                        }
-                        TagAction::Remove => {
-                            for tag in &request.tags {
-                                current_tags.remove(tag);
-                            }
-                        }
-                        TagAction::Overwrite => {
-                            current_tags = request.tags.iter().cloned().collect();
-                        }
-                    }
+                    let mut current_tags =
+                        crate::store::tantivy::read_facet_tags(&old_doc, f_tags);
+                    crate::store::tantivy::apply_tag_action(
+                        &mut current_tags,
+                        &request.action,
+                        &request.tags,
+                    );
 
                     let new_doc = rebuild_envelope_doc(&old_doc, current_tags, |hash| {
                         match BLOB_MANAGER.get_email(hash) {
@@ -2528,11 +2514,7 @@ impl IndexManager {
 
             // Tags are re-added from the old document by the rebuild; passing
             // an empty iterator would drop them, so carry them explicitly.
-            let tags: Vec<String> = old_doc
-                .get_all(f.f_tags)
-                .filter_map(|val| val.as_facet())
-                .map(|facet| facet.to_string())
-                .collect();
+            let tags = crate::store::tantivy::read_facet_tags(&old_doc, f.f_tags);
 
             let new_doc = rebuild_envelope_doc(
                 &old_doc,
@@ -3903,6 +3885,68 @@ mod tests {
             )
             .unwrap();
         assert_eq!(uid_hits, 1, "stable IMAP UID should survive a tag update");
+    }
+
+    /// Regression for the bulk "Update Tags" 500: existing tags read from the
+    /// stored document must be decoded back to `/tag` paths before being
+    /// re-added during the delete+re-add rebuild. Passing tantivy's encoded
+    /// form (which has no leading `/`) into `add_facet` panics with
+    /// `FacetParseError`.
+    #[test]
+    fn tag_update_keeps_existing_tags_without_panicking() {
+        let f = SchemaTools::email_fields();
+        let tags = |paths: &[&str]| -> HashSet<String> {
+            paths.iter().map(|s| s.to_string()).collect()
+        };
+
+        let index = Index::create_in_ram(SchemaTools::email_schema());
+        index.tokenizers().register("euro", EuroTokenizer::new());
+        index.tokenizers().register("tri", tri_analyzer());
+
+        {
+            let mut writer = index.writer_with_num_threads(1, 15_000_000).unwrap();
+            writer.add_document(build_test_doc()).unwrap();
+            writer.commit().unwrap();
+        }
+
+        let reader = index.reader().unwrap();
+        reader.reload().unwrap();
+        let searcher = reader.searcher();
+        let hits = searcher
+            .search(
+                &TermQuery::new(
+                    Term::from_field_text(f.f_id, "test-eid-001"),
+                    IndexRecordOption::Basic,
+                ),
+                &TopDocs::with_limit(1).order_by_score(),
+            )
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        let old_doc: TantivyDocument = searcher.doc(hits[0].1).unwrap();
+
+        let rebuild_with = |action: TagAction, requested: &[&str]| -> HashSet<String> {
+            let mut current = crate::store::tantivy::read_facet_tags(&old_doc, f.f_tags);
+            assert_eq!(current, tags(&["/inbox", "/unread"]));
+            let requested: Vec<String> = requested.iter().map(|s| s.to_string()).collect();
+            crate::store::tantivy::apply_tag_action(&mut current, &action, &requested);
+            let new_doc = rebuild_envelope_doc(&old_doc, current.clone(), |_| None, None, None);
+            let written = crate::store::tantivy::read_facet_tags(&new_doc, f.f_tags);
+            assert_eq!(written, current);
+            written
+        };
+
+        assert_eq!(
+            rebuild_with(TagAction::Add, &["/alternate"]),
+            tags(&["/inbox", "/unread", "/alternate"])
+        );
+        assert_eq!(
+            rebuild_with(TagAction::Remove, &["/inbox"]),
+            tags(&["/unread"])
+        );
+        assert_eq!(
+            rebuild_with(TagAction::Overwrite, &["/only"]),
+            tags(&["/only"])
+        );
     }
 
     /// The backfill path passes an override; carrying passes `None`. Either way

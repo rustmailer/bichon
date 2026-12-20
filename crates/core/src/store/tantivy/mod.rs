@@ -140,10 +140,49 @@ pub fn validate_facet(tag: &str) -> BichonResult<()> {
         .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InvalidParameter))
 }
 
+/// Reads the facet values of `field` from `doc` as display paths (`/tag`).
+///
+/// `Value::as_facet()` returns tantivy's encoded representation, which has no
+/// leading `/` (path segments are separated by NUL bytes). Feeding that string
+/// straight back into `TantivyDocument::add_facet` panics in `Facet::from_text`,
+/// so every tag read that will be written back must decode through
+/// `Facet::from_encoded` first.
+pub(crate) fn read_facet_tags(
+    doc: &tantivy::TantivyDocument,
+    field: tantivy::schema::Field,
+) -> std::collections::HashSet<String> {
+    use tantivy::schema::Value;
+
+    doc.get_all(field)
+        .filter_map(|value| value.as_facet())
+        .filter_map(|encoded| Facet::from_encoded(encoded.as_bytes().to_vec()).ok())
+        .map(|facet| facet.to_string())
+        .collect()
+}
+
+/// Applies a bulk tag request to one document's current display-path tags.
+pub(crate) fn apply_tag_action(
+    current: &mut std::collections::HashSet<String>,
+    action: &crate::message::tags::TagAction,
+    tags: &[String],
+) {
+    use crate::message::tags::TagAction;
+
+    match action {
+        TagAction::Add => current.extend(tags.iter().cloned()),
+        TagAction::Remove => {
+            for tag in tags {
+                current.remove(tag);
+            }
+        }
+        TagAction::Overwrite => *current = tags.iter().cloned().collect(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tantivy::{schema, Index};
+    use tantivy::{schema, Index, TantivyDocument};
 
     fn test_index() -> Index {
         let mut builder = schema::Schema::builder();
@@ -153,6 +192,52 @@ mod tests {
 
     fn test_writer() -> IndexWriter {
         test_index().writer_with_num_threads(1, 30_000_000).unwrap()
+    }
+
+    /// Facet values read back from a stored document must come out as display
+    /// paths (`/tag`), not tantivy's encoded form (no leading `/`), and feeding
+    /// them through `add_facet` again must not panic.
+    #[test]
+    fn read_facet_tags_round_trips_through_rebuild() {
+        let mut builder = schema::Schema::builder();
+        let tags =
+            builder.add_facet_field("tags", schema::FacetOptions::default().set_stored());
+        let index = Index::create_in_ram(builder.build());
+        {
+            let mut writer = index.writer_with_num_threads(1, 15_000_000).unwrap();
+            let mut doc = TantivyDocument::new();
+            doc.add_facet(tags, "/alternate");
+            doc.add_facet(tags, "/work/invoices");
+            writer.add_document(doc).unwrap();
+            writer.commit().unwrap();
+        }
+        let reader = index.reader().unwrap();
+        reader.reload().unwrap();
+        let searcher = reader.searcher();
+        let hits = searcher
+            .search(
+                &tantivy::query::AllQuery,
+                &tantivy::collector::TopDocs::with_limit(1).order_by_score(),
+            )
+            .unwrap();
+        let stored: TantivyDocument = searcher.doc(hits[0].1).unwrap();
+
+        let paths = read_facet_tags(&stored, tags);
+        assert_eq!(
+            paths,
+            ["/alternate", "/work/invoices"]
+                .into_iter()
+                .map(String::from)
+                .collect()
+        );
+
+        // Re-adding the decoded paths is what tag updates do; the raw encoded
+        // form would panic here.
+        let mut rebuilt = TantivyDocument::new();
+        for tag in &paths {
+            rebuilt.add_facet(tags, tag);
+        }
+        assert_eq!(read_facet_tags(&rebuilt, tags), paths);
     }
 
     /// Ordinary call sites see the writer through deref; the backup flush
