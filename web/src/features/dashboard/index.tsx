@@ -23,7 +23,6 @@ import { MinimalAccount } from '@/api/account/api';
 import { Main } from '@/components/layout/main';
 import { FixedHeader } from '@/components/layout/fixed-header';
 import { useTranslation } from 'react-i18next';
-import LongText from '@/components/long-text';
 import { getToken } from '@/stores/authStore';
 import { useNavigate } from '@tanstack/react-router';
 import useMinimalAccountList from '@/hooks/use-minimal-account-list';
@@ -31,6 +30,7 @@ import { editionBrandName, useEdition } from '@/hooks/use-edition';
 import {
   Tooltip as TooltipUI,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
@@ -205,7 +205,7 @@ export default function MailArchiveDashboard() {
   }
 
   return (
-    <>
+    <TooltipProvider delayDuration={200}>
       <FixedHeader />
       <Main fixed higher>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-3 pb-0 md:px-8 xl:overflow-hidden">
@@ -437,19 +437,24 @@ export default function MailArchiveDashboard() {
                             <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
                               <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                               <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center">
-                                  <LongText className="max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px]">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleQuickSearch({ from: s.key })
-                                      }}
-                                      className="hover:text-primary hover:underline transition-colors"
-                                    >
+                                <span className="flex items-center min-w-0">
+                                  <TooltipUI>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleQuickSearch({ from: s.key })
+                                        }}
+                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
+                                      >
+                                        {s.key}
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-md break-all">
                                       {s.key}
-                                    </button>
-                                  </LongText>
+                                    </TooltipContent>
+                                  </TooltipUI>
                                 </span>
                               </div>
                             </div>
@@ -486,19 +491,24 @@ export default function MailArchiveDashboard() {
                             <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
                               <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                               <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center">
-                                  <LongText className="max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px]">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleQuickSearch({ id: m.id })
-                                      }}
-                                      className="hover:text-primary hover:underline transition-colors"
-                                    >
+                                <span className="flex items-center min-w-0">
+                                  <TooltipUI>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleQuickSearch({ id: m.id })
+                                        }}
+                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
+                                      >
+                                        {m.subject || t('dashboard.noSubject')}
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-md break-all">
                                       {m.subject || t('dashboard.noSubject')}
-                                    </button>
-                                  </LongText>
+                                    </TooltipContent>
+                                  </TooltipUI>
                                 </span>
                               </div>
                             </div>
@@ -540,19 +550,24 @@ export default function MailArchiveDashboard() {
                             <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
                               <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                               <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center">
-                                  <LongText className="max-w-[160px] md:max-w-[140px] lg:max-w-[180px] xl:max-w-[200px]">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleQuickAttachmentSearch({ id: a.id })
-                                      }}
-                                      className="hover:text-primary hover:underline transition-colors"
-                                    >
+                                <span className="flex items-center min-w-0">
+                                  <TooltipUI>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleQuickAttachmentSearch({ id: a.id })
+                                        }}
+                                        className="block max-w-[160px] md:max-w-[140px] lg:max-w-[180px] xl:max-w-[200px] truncate text-left hover:text-primary hover:underline transition-colors"
+                                      >
+                                        {a.name || 'Unnamed'}
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-md break-all">
                                       {a.name || 'Unnamed'}
-                                    </button>
-                                  </LongText>
+                                    </TooltipContent>
+                                  </TooltipUI>
                                 </span>
                               </div>
                             </div>
@@ -591,33 +606,31 @@ export default function MailArchiveDashboard() {
                             <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
                               <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                               <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center">
-                                  <LongText className="max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px]">
-                                    {(() => {
-                                      const account = resolveTopAccount(acc);
-                                      const btn = (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleQuickSearch({ account_ids: [account?.id || 0] })
-                                          }}
-                                          className="hover:text-primary hover:underline transition-colors"
-                                        >
-                                          {account?.name || acc.key}
-                                        </button>
-                                      );
-                                      if (account?.name) {
-                                        return (
-                                          <TooltipUI>
-                                            <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                                            <TooltipContent side="top">{acc.key}</TooltipContent>
-                                          </TooltipUI>
-                                        );
-                                      }
-                                      return btn;
-                                    })()}
-                                  </LongText>
+                                <span className="flex items-center min-w-0">
+                                  {(() => {
+                                    const account = resolveTopAccount(acc);
+                                    const label = account?.name || acc.key;
+                                    const btn = (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleQuickSearch({ account_ids: [account?.id || 0] })
+                                        }}
+                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
+                                      >
+                                        {label}
+                                      </button>
+                                    );
+                                    return (
+                                      <TooltipUI>
+                                        <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                                        <TooltipContent side="top" className="max-w-md break-all">
+                                          {acc.key}
+                                        </TooltipContent>
+                                      </TooltipUI>
+                                    );
+                                  })()}
                                 </span>
                               </div>
                             </div>
@@ -663,6 +676,6 @@ export default function MailArchiveDashboard() {
           )}
         </p>
       </div>
-    </>
+    </TooltipProvider>
   );
 }

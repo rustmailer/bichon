@@ -39,6 +39,8 @@ pub(crate) fn too_many_requests(
         .into_response()
 }
 
+#[cfg(feature = "desktop")]
+pub mod desktop_license;
 pub mod features;
 pub mod login;
 pub mod logout;

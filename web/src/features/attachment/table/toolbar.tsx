@@ -36,7 +36,7 @@ export function DataTableToolbar<TData>({
   const { filter, setFilter, effectiveSort, refetch, isFetching } =
     useAttachmentContext()
   const { t } = useTranslation()
-  const { isPro, isLoading: editionLoading } = useEdition()
+  const { isPro, isDesktop, isLoading: editionLoading } = useEdition()
   const [proHintDismissed, setProHintDismissed] = useState(() => {
     try {
       return localStorage.getItem(PRO_HINT_DISMISSED_KEY) === '1'
@@ -62,7 +62,7 @@ export function DataTableToolbar<TData>({
           <TextSearchInput />
           <FilterResetButton className='mt-1 shrink-0' />
         </div>
-        {!editionLoading && !isPro && !proHintDismissed && (
+        {!editionLoading && !isPro && !isDesktop && !proHintDismissed && (
           <div className='mt-2 flex max-w-[740px] items-center gap-1.5 px-1 text-[11px] text-muted-foreground'>
             <Sparkles className='h-3 w-3 shrink-0 text-primary' />
             <span>

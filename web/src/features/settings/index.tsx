@@ -39,7 +39,7 @@ const iconSize = 16
 export default function Settings() {
   const { t } = useTranslation()
   const { canGlobal } = useCurrentUser()
-  const { isPro, isEnterprise } = useEdition()
+  const { isPro, isEnterprise, isDesktop } = useEdition()
   const { pathname } = useLocation()
   const topNav = useIsTopNav()
 
@@ -59,6 +59,7 @@ export default function Settings() {
       href: '/settings/profile',
       icon: <UserCog size={iconSize} />,
       group: groups.account,
+      visible: !isDesktop,
     },
     {
       title: t('settings.sidebar.access'),
@@ -66,6 +67,7 @@ export default function Settings() {
       icon: <ShieldCheck size={iconSize} />,
       group: groups.account,
       wide: true,
+      visible: !isDesktop,
     },
     {
       // Per-user security setting: every user manages their own authenticator.
@@ -73,6 +75,7 @@ export default function Settings() {
       href: '/settings/mfa',
       icon: <LockKeyhole size={iconSize} />,
       group: groups.account,
+      visible: !isDesktop,
     },
     {
       title: t('settings.appearance.title'),
@@ -85,6 +88,7 @@ export default function Settings() {
       href: '/settings/api-tokens',
       icon: <KeyRound size={iconSize} />,
       group: groups.account,
+      visible: !isDesktop,
     },
     {
       title: t('settings.sidebar.sso', 'Single Sign-On'),
@@ -106,7 +110,7 @@ export default function Settings() {
       icon: <Bot size={iconSize} />,
       group: groups.integrations,
       wide: true,
-      visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
+      visible: (isPro || isDesktop) && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('settings.sidebar.siem', 'SIEM'),
@@ -156,7 +160,7 @@ export default function Settings() {
       href: '/settings/configurations',
       group: groups.administration,
       wide: true,
-      visible: canGlobal('system:root'),
+      visible: !isDesktop && canGlobal('system:root'),
     },
     {
       // Pro-only: Community always checks for updates and has no switch.
@@ -179,6 +183,7 @@ export default function Settings() {
       icon: <FileCode2 size={iconSize} />,
       group: groups.developer,
       wide: true,
+      visible: !isDesktop,
     },
   ].filter((item) => item.visible !== false)
 

@@ -35,7 +35,7 @@ const SEARCH_FIELDS: SearchField[] = ["text", "subject", "attachment_name", "fro
 
 export function TextSearchInput() {
     const { t } = useTranslation()
-    const { isPro } = useEdition()
+    const { isPro, isDesktop } = useEdition()
     const { filter, setFilter } = useAttachmentContext()
 
     const [value, setValue] = useState("")
@@ -145,7 +145,7 @@ export function TextSearchInput() {
                             value="text"
                             className="font-medium cursor-pointer text-xs"
                             description={
-                                isPro
+                                (isPro || isDesktop)
                                     ? t("attachment.all_fields_desc_pro", "Matches attachment name, content, subject, and sender")
                                     : t("attachment.all_fields_desc")
                             }

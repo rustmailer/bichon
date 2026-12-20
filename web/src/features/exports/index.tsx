@@ -87,7 +87,7 @@ const formatTime = (ts: number) => {
 }
 export default function ExportTasksPage() {
   const { t } = useTranslation()
-  const { isPro } = useEdition()
+  const { isPro, isDesktop } = useEdition()
   const [jobs, setJobs] = React.useState<ExportJobView[]>([])
   const [loading, setLoading] = React.useState(true)
   const [refreshing, setRefreshing] = React.useState(false)
@@ -155,7 +155,18 @@ export default function ExportTasksPage() {
       .then(({ url }) => {
         const base = axiosInstance.defaults.baseURL || ''
         const href = base ? `${base.replace(/\/$/, '')}/${url}` : `/${url}`
-        window.open(href, '_blank')
+        if (isDesktop) {
+          // Desktop WebView: trigger the download in-page so the desktop
+          // download handler can place it in a visible folder and show the path.
+          const link = document.createElement('a')
+          link.href = href
+          link.download = ''
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+        } else {
+          window.open(href, '_blank')
+        }
         toast({ title: t('export_tasks.downloadStarted') })
       })
       .catch((error) => {

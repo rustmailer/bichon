@@ -44,7 +44,7 @@ export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
 
   const { require_any_permission } = useCurrentUser()
-  const { isPro, isEnterprise } = useEdition()
+  const { isPro, isEnterprise, isDesktop } = useEdition()
 
   return {
     navGroups: [
@@ -144,7 +144,8 @@ export function useSidebarData(): SidebarData {
             title: t('navigation.users'),
             url: '/users',
             icon: Users2,
-            visible: require_any_permission(['system:root', 'user:manage']),
+            // Single-user desktop build: no user/role administration.
+            visible: !isDesktop && require_any_permission(['system:root', 'user:manage']),
           },
         ],
       },
@@ -177,7 +178,7 @@ export function useSidebarData(): SidebarData {
             // (bichon-pro integrity.rs) and the page itself gates on isPro;
             // isEnterprise here hid the entry for plain-Pro installs.
             visible:
-              isPro &&
+              (isPro || isDesktop) &&
               require_any_permission([
                 'system:root',
                 'account:manage:all',

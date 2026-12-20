@@ -16,23 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Free-space queries that ask the filesystem directly.
-//!
-//! Earlier versions used `sysinfo::Disks`: enumerate the host's mount table,
-//! then pick the first mount point that prefixes the target path. That has
-//! two failure modes:
-//!
-//! * sysinfo filters out `nfs`/`nfs4`/`cifs` on Linux (it calls `statvfs` on
-//!   every mount, which may hang on a `hard`-mounted network share), so a
-//!   backup directory on NFS is invisible and the check falls through to
-//!   another mount.
-//! * the first prefix match is usually `/`, which is a prefix of every path,
-//!   so the root filesystem gets reported for any separately mounted volume
-//!   that appears later in the mount table.
-//!
-//! Here we ask the kernel about the target path itself (`statvfs` on Unix,
-//! `GetDiskFreeSpaceEx` on Windows), which resolves the actual containing
-//! filesystem — local, NFS/SMB, bind mount or symlinked — in one call.
 
 use std::path::Path;
 

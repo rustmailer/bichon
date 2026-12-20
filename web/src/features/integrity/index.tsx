@@ -978,7 +978,7 @@ function FailuresTable({
 }
 export default function IntegrityPage() {
   const { t } = useTranslation()
-  const { isPro } = useEdition()
+  const { isPro, isDesktop } = useEdition()
   const { require_any_permission } = useCurrentUser()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(
@@ -989,7 +989,7 @@ export default function IntegrityPage() {
   // Read access includes compliance officers (`compliance:audit`,
   // separation of duties); starting/canceling runs stays manage-only.
   const canView =
-    isPro &&
+    (isPro || isDesktop) &&
     require_any_permission([
       'system:root',
       'account:manage:all',
@@ -997,7 +997,7 @@ export default function IntegrityPage() {
       'compliance:audit',
     ])
   const canManage =
-    isPro &&
+    (isPro || isDesktop) &&
     require_any_permission([
       'system:root',
       'account:manage:all',

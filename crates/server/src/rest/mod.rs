@@ -40,7 +40,7 @@ use cors::{cors_middleware, SameOriginPassthrough};
 use poem::listener::{Listener, TcpListener};
 use poem::middleware::{CatchPanic, Compression};
 use security_headers::SecurityHeaders;
-use poem::{get, post, Endpoint, EndpointExt, Route, Server};
+use poem::{get, post, Endpoint, EndpointExt, IntoResponse, Route, Server};
 use public::oauth2::oauth2_callback;
 use std::time::Duration;
 
@@ -48,7 +48,7 @@ use std::time::Duration;
 use {
     assets::FrontEndAssets,
     http::HeaderValue,
-    poem::{handler, endpoint::EmbeddedFilesEndpoint, IntoResponse},
+    poem::{handler, endpoint::EmbeddedFilesEndpoint},
     poem::middleware::SetHeader,
 };
 
@@ -118,7 +118,21 @@ pub fn build_routes() -> impl Endpoint {
         )
         .nest_no_strip("/api/v1", open_api_route);
 
+    #[cfg(feature = "desktop")]
+    let app_logic = app_logic
+        .nest(
+            "/api/v1/desktop/license",
+            get(crate::rest::public::desktop_license::get_desktop_license),
+        )
+        .nest(
+            "/api/v1/desktop/license/activate",
+            poem::post(crate::rest::public::desktop_license::activate_desktop_license),
+        );
+
     let app_logic = add_web_assets(app_logic);
+
+    #[cfg(feature = "desktop")]
+    let app_logic = DesktopReadOnlyGate(app_logic);
 
     Route::new()
         // Liveness only, mounted outside `bichon_base_url` so a sub-path
@@ -137,6 +151,62 @@ pub fn build_routes() -> impl Endpoint {
         .with(CatchPanic::new())
         // Outermost: even panic and error responses get the hardening headers.
         .with(SecurityHeaders)
+}
+
+/// Blocks archive-mutating HTTP calls while the desktop licence is in
+/// read-only mode. Reads, exports, backups, integrity checks, read-only MCP
+/// and licence activation stay available. Money-free normal server builds do
+/// not compile this gate.
+#[cfg(feature = "desktop")]
+struct DesktopReadOnlyGate<E>(E);
+
+#[cfg(feature = "desktop")]
+fn read_only_write_allowed(method: &poem::http::Method, path: &str) -> bool {
+    if matches!(
+        *method,
+        poem::http::Method::GET | poem::http::Method::HEAD | poem::http::Method::OPTIONS
+    ) {
+        return true;
+    }
+    if path == "/oauth2/callback" {
+        return false;
+    }
+    path.starts_with("/api/v1/desktop/license")
+        || path.starts_with("/api/v1/backup")
+        || path.starts_with("/api/v1/integrity")
+        || path == "/mcp"
+        || path.starts_with("/api/v1/mcp")
+        || path == "/api/v1/search-messages"
+        || path == "/api/v1/search-attachment"
+        || path == "/api/v1/exports"
+        || path == "/api/v1/exports/preview"
+        || path == "/api/v1/saved-searches"
+        || path.starts_with("/api/v1/saved-searches/")
+        || (path.starts_with("/api/v1/exports/")
+            && (path.ends_with("/download-ticket") || path.ends_with("/verify")))
+        || path.starts_with("/api/v1/users/")
+}
+
+#[cfg(feature = "desktop")]
+impl<E: Endpoint> Endpoint for DesktopReadOnlyGate<E> {
+    type Output = poem::Response;
+    async fn call(&self, req: poem::Request) -> poem::Result<Self::Output> {
+        if bichon_core::ext::desktop_license::is_read_only()
+            && !read_only_write_allowed(req.method(), req.uri().path())
+        {
+            return Ok(poem::Response::builder()
+                .status(poem::http::StatusCode::FORBIDDEN)
+                .content_type("application/json")
+                .body(
+                    serde_json::json!({
+                        "message": "Read-only mode: the Bichon Desktop licence is not active. Existing mail stays readable and exportable until a valid licence is activated.",
+                        "code": ErrorCode::Forbidden as u32
+                    })
+                    .to_string(),
+                ));
+        }
+        Ok(self.0.call(req).await?.into_response())
+    }
 }
 
 #[cfg(feature = "embed-web")]

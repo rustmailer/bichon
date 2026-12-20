@@ -17,13 +17,22 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { useEdition } from '@/hooks/use-edition'
+import { Navigate } from '@tanstack/react-router'
 import { UserProfileForm } from './profile-form'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 export function Profile() {
   const { t } = useTranslation()
+  const { isDesktop } = useEdition()
   const { data: user, isLoading, error } = useCurrentUser()
+
+  // Single-user desktop: no account identity/password to edit; land on the
+  // appearance settings instead.
+  if (isDesktop) {
+    return <Navigate to='/settings/appearance' replace />
+  }
 
 
   if (isLoading) {

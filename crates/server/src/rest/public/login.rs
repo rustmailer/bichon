@@ -16,15 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+use bichon_core::users::LoginResult;
+#[cfg(not(feature = "desktop"))]
 use bichon_core::ext::event_bus::{emit, Event};
+#[cfg(not(feature = "desktop"))]
 use bichon_core::token::AccessTokenModel;
+#[cfg(not(feature = "desktop"))]
 use bichon_core::users::UserModel;
+#[cfg(not(feature = "desktop"))]
 use bichon_core::utils::rate_limit::LOGIN_RATE_LIMITER_MANAGER;
+#[cfg(not(feature = "desktop"))]
 use super::too_many_requests;
+#[cfg(not(feature = "desktop"))]
 use crate::common::client_ip;
 use poem::web::Json;
 use poem::{handler, IntoResponse, Request, Response};
 use serde::Deserialize;
+#[cfg(not(feature = "desktop"))]
 use tracing::error;
 
 #[derive(Deserialize)]
@@ -39,6 +47,36 @@ pub struct LoginPayload {
 /// on successful authentication.
 #[handler]
 pub async fn login(payload: Json<LoginPayload>, req: &Request) -> Response {
+    // Desktop build: the only session issuer is the desktop app itself (it
+    // mints the owner token and opens the WebUI with it). Password sign-in over
+    // the loopback server is disabled so a browser — including one reusing
+    // credentials/data from an older server data folder — cannot take over the
+    // desktop session or replace its token.
+    #[cfg(feature = "desktop")]
+    {
+        let _ = (&payload, req);
+        let result = LoginResult {
+            success: false,
+            error_message: Some(
+                "Password sign-in is disabled in Bichon Desktop. Please use the Bichon Desktop app window."
+                    .to_string(),
+            ),
+            ..Default::default()
+        };
+        return match serde_json::to_string(&result) {
+            Ok(body) => Response::builder()
+                .status(http::StatusCode::OK)
+                .content_type("application/json")
+                .body(body)
+                .into_response(),
+            Err(_) => Response::builder()
+                .status(http::StatusCode::INTERNAL_SERVER_ERROR)
+                .body("Internal server error during response serialization.".to_string())
+                .into_response(),
+        };
+    }
+    #[cfg(not(feature = "desktop"))]
+    {
     let login_username = payload.0.username.clone();
 
     let ip = client_ip::client_ip(req);
@@ -79,5 +117,6 @@ pub async fn login(payload: Json<LoginPayload>, req: &Request) -> Response {
                 .body("Authentication system failed.".to_string())
                 .into_response()
         }
+    }
     }
 }

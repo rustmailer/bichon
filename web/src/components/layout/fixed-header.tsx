@@ -24,20 +24,24 @@ import { NotificationPopover } from "./notification";
 import { GithubLinkButton } from "./github";
 import { DocsLinkButton } from "./docs";
 import { LanguageSwitch } from "../language-switch";
+import { useEdition } from '@/hooks/use-edition';
+import { DesktopLicenseStatus } from '@/components/desktop-license-status';
 import { useIsTopNav } from '@/context/nav-layout-context';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 /** The utility cluster shared by the fixed page header and the top bar. */
 export const HeaderActions = () => {
+    const { isDesktop } = useEdition();
     return (
         <TooltipProvider delayDuration={300}>
             <div className='ml-auto flex items-center space-x-4'>
+                {isDesktop && <DesktopLicenseStatus />}
                 <NotificationPopover />
-                <GithubLinkButton />
+                {!isDesktop && <GithubLinkButton />}
                 <DocsLinkButton />
                 <LanguageSwitch />
                 <ThemeSwitch />
-                <ProfileDropdown />
+                {!isDesktop && <ProfileDropdown />}
             </div>
         </TooltipProvider>
     );

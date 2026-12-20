@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { useEdition } from '@/hooks/use-edition';
 import useDialogState from '@/hooks/use-dialog-state';
 import {
   Tooltip,
@@ -45,6 +46,7 @@ import { useTranslation } from 'react-i18next';
 export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
   const { t } = useTranslation()
+  const { isDesktop } = useEdition()
   const label = t('common.account')
 
   const { data: user } = useCurrentUser()
@@ -95,13 +97,17 @@ export function ProfileDropdown() {
               <Link to='/settings'>{t('profile.menu.settings')}</Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className='text-xs' onClick={() => setOpen(true)}>
-            {t('profile.menu.sign_out')}
-          </DropdownMenuItem>
+          {!isDesktop && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className='text-xs' onClick={() => setOpen(true)}>
+                {t('profile.menu.sign_out')}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <SignOutDialog open={!!open} onOpenChange={setOpen} />
+      {!isDesktop && <SignOutDialog open={!!open} onOpenChange={setOpen} />}
     </>
   )
 }

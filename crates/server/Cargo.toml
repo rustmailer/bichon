@@ -7,6 +7,9 @@ license.workspace = true
 [features]
 default = ["embed-web"]
 embed-web = ["dep:rust-embed"]
+# Desktop build: the WebUI reads `desktop: true` from /api/v1/features and
+# hides server/multi-user surfaces. Off for every server release.
+desktop = []
 
 
 [dependencies]

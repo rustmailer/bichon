@@ -34,7 +34,7 @@ import { Link } from '@tanstack/react-router';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const sidebarData = useSidebarData();
-  const { edition, version } = useEdition();
+  const { edition, version, isDesktop } = useEdition();
   const { companyName } = useBranding();
   const logo = useBrandLogo();
   const displayName = companyName || editionBrandName(edition);
@@ -75,7 +75,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {version && (
             <span className='flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden'>
               <span className='shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary'>
-                {edition}
+                {isDesktop ? `desktop ${edition}` : edition}
               </span>
               <span className='truncate text-xs text-muted-foreground'>
                 v{version}

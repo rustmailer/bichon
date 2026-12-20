@@ -66,6 +66,7 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
 import { useToast } from '@/hooks/use-toast'
 import { copyToClipboard } from '@/lib/clipboard'
+import { DesktopMcpSettings } from './desktop-mcp'
 
 function errorMessage(err: unknown): string | undefined {
   const e = err as {
@@ -132,8 +133,12 @@ export function McpSettings() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const { isPro } = useEdition()
+  const { isPro, isDesktop } = useEdition()
   const { canGlobal } = useCurrentUser()
+
+  if (isDesktop) {
+    return <DesktopMcpSettings />
+  }
 
   const canManage =
     isPro && (canGlobal('system:root') || canGlobal('user:manage'))

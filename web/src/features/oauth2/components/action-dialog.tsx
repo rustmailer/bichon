@@ -17,6 +17,7 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
+import { useEffect } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from '@/hooks/use-toast'
@@ -51,6 +52,7 @@ import { ToastAction } from '@/components/ui/toast'
 import { AxiosError } from 'axios'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import useProxyList from '@/hooks/use-proxy'
+import { useEdition } from '@/hooks/use-edition'
 import { useTranslation } from 'react-i18next'
 import { getOAuth2Schema, type OAuth2FormValues } from './schema'
 
@@ -91,7 +93,9 @@ const defaultValues = {
 
 export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
   const { t } = useTranslation()
+  const { isDesktop } = useEdition()
   const isEdit = !!currentRow
+  const desktopRedirectUri = `${window.location.origin}/oauth2/callback`
   const form = useForm<OAuth2FormValues>({
     resolver: zodResolver(getOAuth2Schema(t)),
     defaultValues: isEdit
@@ -108,9 +112,20 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
         enabled: currentRow.enabled,
         use_proxy: currentRow.use_proxy === null ? undefined : currentRow.use_proxy,
       }
-      : defaultValues,
+      : {
+        ...defaultValues,
+        redirect_uri: isDesktop ? desktopRedirectUri : '',
+      },
   });
   const isPublic = form.watch('client_type') === 'Public'
+
+  // `/features` arrives asynchronously: once desktop mode is known, prefill
+  // the fixed loopback callback for a new provider if the field is still empty.
+  useEffect(() => {
+    if (open && !isEdit && isDesktop && !form.getValues('redirect_uri')) {
+      form.setValue('redirect_uri', desktopRedirectUri)
+    }
+  }, [open, isEdit, isDesktop, desktopRedirectUri, form])
 
   const { proxyOptions } = useProxyList();
 
@@ -247,6 +262,9 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
               form.setValue("enabled", true);
               form.setValue("scopes", [{ value: "https://mail.google.com/" }]);
               form.setValue("extra_params", [{ key: "access_type", value: "offline" }, { key: "prompt", value: "consent" }])
+              if (isDesktop) {
+                form.setValue("redirect_uri", desktopRedirectUri)
+              }
             }}
           >
             {t('oauth2.gmail')}
@@ -261,6 +279,9 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
               form.setValue("enabled", true);
               form.setValue("scopes", [{ value: "https://outlook.office.com/IMAP.AccessAsUser.All" }, { value: "offline_access" }]);
               form.setValue("extra_params", [{ key: "prompt", value: "consent" }])
+              if (isDesktop) {
+                form.setValue("redirect_uri", desktopRedirectUri)
+              }
             }}
           >
             {t('oauth2.outlook')}
@@ -402,7 +423,7 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
                     <FormLabel className='mb-1'>{t('oauth2.redirectUrlLabel')}</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder={t('oauth2.enterYourRedirectUrl')}
+                        placeholder={isDesktop ? desktopRedirectUri : t('oauth2.enterYourRedirectUrl')}
                         {...field}
                       />
                     </FormControl>

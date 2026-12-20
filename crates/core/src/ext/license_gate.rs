@@ -102,6 +102,14 @@ pub fn insert_account_checked<T>(
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
 
+    if crate::ext::desktop_license::is_read_only() {
+        return Err(raise_error!(
+            "Read-only mode: account creation is disabled until a valid Bichon Desktop licence is activated."
+                .to_string(),
+            ErrorCode::Forbidden
+        ));
+    }
+
     if let Some(check) = *ACCOUNT_LIMIT_CHECK.read().unwrap() {
         check(account_type).map_err(|message| raise_error!(message, ErrorCode::Forbidden))?;
     }

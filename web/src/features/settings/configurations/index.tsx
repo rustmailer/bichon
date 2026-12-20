@@ -49,7 +49,9 @@ import {
   type RuntimeSettingsUpdate,
 } from "@/api/system/api"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Navigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import { useEdition } from "@/hooks/use-edition"
 import { useToast } from "@/hooks/use-toast"
 import { runtimeSettingsSchema } from "@/features/settings/configurations/schema"
 
@@ -577,10 +579,16 @@ function RuntimeSettingsCard() {
 
 export default function ServerConfigurationsPage() {
   const { t } = useTranslation()
+  const { isDesktop } = useEdition()
   const { data, isLoading, isError } = useQuery({
     queryKey: ["system-configurations"],
     queryFn: get_system_configurations,
   })
+
+  // Server/operator configuration: not exposed in the single-user desktop app.
+  if (isDesktop) {
+    return <Navigate to='/settings/appearance' replace />
+  }
 
   if (isError || (!isLoading && !data)) {
     return (
