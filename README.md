@@ -69,9 +69,16 @@
 - **Interfaces** — WebUI in 19 languages, OpenAPI 3.0 at `/api-docs`, plus `bichon-cli` and `bichon-admin`.
 - **Deployment** — a single Rust binary or Docker image; no external database, search engine or message queue.
 
-## Editions
+## Editions and Product Philosophy
 
-Bichon ships in three editions on one shared core. **Community** is the open-source AGPLv3 build — the full archiving engine, not a reduced demo. **Pro** and **Enterprise** add the commercial surfaces on top of it; moving to them is a binary swap against the same data root, not a data migration.
+> **Bichon ships in three editions built on one shared core.**
+
+**Community** is the open-source AGPL-3.0 build — powered by the full archiving engine, not a reduced demo. It is a complete, usable, and actively maintained open-source product in its own right.
+
+> [!IMPORTANT]
+> Community is not a trial of Pro, nor does it imply that every Pro feature will eventually be released for free.
+
+**Pro** and **Enterprise** add commercial capabilities on top of Community. All three editions share the same underlying architecture and data format. Switching between editions is a binary replacement against the same data root, not a data migration.
 
 | Feature | Community | Pro | Enterprise |
 |---|:---:|:---:|:---:|
@@ -154,6 +161,15 @@ Contributions of all kinds are welcome. Read the [Contributing guide](https://bi
 - Open an issue before starting a new feature or a large fix.
 - Keep each PR to one logical change, and include tests for new or fixed behavior.
 - Join the [Discord](https://discord.gg/Bq4M2cDmF4) for questions and design discussions.
+
+## Support Bichon
+
+Bichon is an open-source project built together with its community. If Bichon is useful to you, here are three free ways to support the project, plus a way to back it financially:
+
+- **Star the repository** — a [star on GitHub](https://github.com/rustmailer/bichon) is free, takes a second, and helps other people discover the project.
+- **Submit issues and share your experience** — report bugs and request features on [GitHub Issues](https://github.com/rustmailer/bichon/issues), and share how you use Bichon in the community. Feedback shapes what gets built next.
+- **Share it with someone who needs it** — if you know someone looking for a self-hosted email archive, point them to Bichon.
+- **Sponsor the project** — direct financial support via [GitHub Sponsors](https://github.com/sponsors/rustmailer) or [Buy Me a Coffee](https://buymeacoffee.com/rustmailer) helps cover development and maintenance time.
 
 ## License
 
