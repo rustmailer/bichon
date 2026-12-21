@@ -296,9 +296,10 @@
       "id": "I2",
       "hosts": [
         "schemas.openxmlformats.org",
-        "www.w3.org"
+        "www.w3.org",
+        "www.apple.com"
       ],
-      "reason": "XML namespace identifiers written into DOCX/XML output; never fetched."
+      "reason": "XML namespace and plist DOCTYPE identifiers written into DOCX/XML/plist output; never fetched."
     },
     {
       "id": "I3",
