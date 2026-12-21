@@ -165,7 +165,7 @@ jobs:
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
-          mkdir -p release
+          New-Item -ItemType Directory -Force -Path release | Out-Null
 
           Copy-Item "target/${{ matrix.target }}/release/${{ env.BINARY_NAME }}.exe" release/
           Copy-Item "target/${{ matrix.target }}/release/${{ env.BINARY_CLI }}.exe" release/
