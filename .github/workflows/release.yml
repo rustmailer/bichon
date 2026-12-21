@@ -269,16 +269,18 @@ jobs:
       - name: Extract amd64 binary
         run: |
           mkdir -p docker/amd64
-          AMD64_FILE=$(ls artifacts | grep x86_64-unknown-linux-gnu.tar.gz)
+          AMD64_FILE=$(find artifacts -type f -name 'bichon-server-*-x86_64-unknown-linux-gnu.tar.gz' | head -n 1)
+          test -n "$AMD64_FILE"
           echo "Extracting $AMD64_FILE"
-          tar -xzf artifacts/$AMD64_FILE -C docker/amd64
+          tar -xzf "$AMD64_FILE" -C docker/amd64
 
       - name: Extract arm64 binary
         run: |
           mkdir -p docker/arm64
-          ARM64_FILE=$(ls artifacts | grep aarch64-unknown-linux-gnu.tar.gz)
+          ARM64_FILE=$(find artifacts -type f -name 'bichon-server-*-aarch64-unknown-linux-gnu.tar.gz' | head -n 1)
+          test -n "$ARM64_FILE"
           echo "Extracting $ARM64_FILE"
-          tar -xzf artifacts/$ARM64_FILE -C docker/arm64
+          tar -xzf "$ARM64_FILE" -C docker/arm64
           
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
