@@ -33,7 +33,7 @@ use crate::{
     ext::timestamp::LeafRecord,
     message::{
         search::{EmailSearchFilter, SortBy},
-        tags::{TagAction, TagCount, TagsRequest},
+        tags::{TagCount, TagsRequest},
     },
     raise_error,
     settings::dir::DATA_DIR_MANAGER,
@@ -3452,6 +3452,7 @@ fn rebuild_envelope_doc_with_overrides(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::message::tags::TagAction;
     use crate::store::tantivy::tokenizers::{tri_query, EuroTokenizer};
     use serde_json::json;
     use tantivy::{

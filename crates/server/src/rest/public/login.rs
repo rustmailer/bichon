@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+#[cfg(feature = "desktop")]
 use bichon_core::users::LoginResult;
 #[cfg(not(feature = "desktop"))]
 use bichon_core::ext::event_bus::{emit, Event};

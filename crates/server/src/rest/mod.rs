@@ -40,7 +40,7 @@ use cors::{cors_middleware, SameOriginPassthrough};
 use poem::listener::{Listener, TcpListener};
 use poem::middleware::{CatchPanic, Compression};
 use security_headers::SecurityHeaders;
-use poem::{get, post, Endpoint, EndpointExt, IntoResponse, Route, Server};
+use poem::{get, post, Endpoint, EndpointExt, Route, Server};
 use public::oauth2::oauth2_callback;
 use std::time::Duration;
 
@@ -48,7 +48,7 @@ use std::time::Duration;
 use {
     assets::FrontEndAssets,
     http::HeaderValue,
-    poem::{handler, endpoint::EmbeddedFilesEndpoint},
+    poem::{handler, endpoint::EmbeddedFilesEndpoint, IntoResponse},
     poem::middleware::SetHeader,
 };
 

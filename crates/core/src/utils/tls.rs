@@ -341,15 +341,26 @@ pub fn probe_imap_trust(
 
 /// Build the client configuration used for outbound IMAP TLS.
 pub fn imap_client_config(dangerous: bool) -> BichonResult<ClientConfig> {
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
+    let builder = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| {
+            raise_error!(
+                format!("failed to configure TLS protocol versions: {e}"),
+                ErrorCode::InternalError
+            )
+        })?;
     if dangerous {
-        return Ok(rustls::ClientConfig::builder()
+        return Ok(builder
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(SkipCertVerification))
             .with_no_client_auth());
     }
 
     let trust = cached_trust()?;
-    Ok(rustls::ClientConfig::builder()
+    Ok(builder
         .with_root_certificates(trust.roots.clone())
         .with_no_client_auth())
 }

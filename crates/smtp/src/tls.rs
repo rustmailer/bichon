@@ -37,7 +37,12 @@ pub async fn create_acceptor() -> io::Result<TlsAcceptor> {
         generate_self_signed()?
     };
 
-    let config = ServerConfig::builder()
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
+    let config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| Error::new(ErrorKind::InvalidData, e))?
         .with_no_client_auth()
         .with_single_cert(certs, key)
         .map_err(|e| Error::new(ErrorKind::InvalidData, e))?;

@@ -33,7 +33,7 @@ use crate::{
     message::{
         attachment::{decoded_attachment_contents, AttachmentMetadata},
         search::{AttachmentSearchFilter, SortBy},
-        tags::{TagAction, TagCount, TagsRequest},
+        tags::{TagCount, TagsRequest},
     },
     raise_error,
     settings::dir::DATA_DIR_MANAGER,
