@@ -24,9 +24,46 @@ jobs:
       security-events: write
     secrets: inherit
 
+  # The dependency graph in Cargo.lock is platform-independent, so the SBOM
+  # is generated once here instead of once per build target.
+  sbom:
+    name: Release SBOM
+    needs: security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generate SBOM (CycloneDX)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python3 -I .github/scripts/generate_release_sbom.py \
+            --lock Cargo.lock \
+            --version "${GITHUB_REF_NAME}" \
+            --edition bichon \
+            --out-dir release-sbom
+          ls -lh release-sbom
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom
+          path: release-sbom/sbom-bichon-*.cdx.json
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: Build ${{ matrix.target }}
-    needs: security
+    needs: [security, sbom]
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -122,20 +159,18 @@ jobs:
           name: security-verification-report
           path: release/security-report
 
-      - name: Install Syft
-        uses: anchore/sbom-action/download-syft@v0
+      - name: Download release SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: release-sbom
+          path: release-sbom
 
-      - name: Generate SBOM (CycloneDX)
+      - name: Stage SBOM into release
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p release
-          syft scan dir:. \
-            --exclude './target/**' \
-            --exclude './release/**' \
-            --exclude './web/node_modules/**' \
-            --exclude './.git/**' \
-            -o "cyclonedx-json=release/sbom.cdx.json"
-          cp release/sbom.cdx.json "sbom-${{ matrix.target }}.cdx.json"
+          cp release-sbom/sbom-bichon-*.cdx.json release/sbom.cdx.json
 
       - name: Pack artifact (Linux/macOS)
         if: matrix.os != 'windows-latest'
@@ -158,7 +193,6 @@ jobs:
           name: ${{ matrix.target }}
           path: |
             release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
-            sbom-${{ matrix.target }}.cdx.json
           retention-days: 1
 
       - name: Create zip archive (Windows)
@@ -186,7 +220,6 @@ jobs:
           name: ${{ matrix.target }}
           path: |
             release/${{ env.BINARY_NAME }}-${{ github.ref_name }}-${{ matrix.target }}.zip
-            sbom-${{ matrix.target }}.cdx.json
           retention-days: 1
 
   release:
@@ -205,8 +238,6 @@ jobs:
         run: |
           mkdir -p artifacts
           find downloaded -type f \( -name "*.zip" -o -name "*.tar.gz" \) -exec cp {} artifacts/ \;
-          find downloaded -type f -name "sbom-*.cdx.json" -exec cp {} artifacts/ \;
-          cp downloaded/security-verification-report/* artifacts/
           ls -R artifacts
 
       - name: Generate SHA256 checksums
@@ -223,9 +254,9 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts
-          cosign sign-blob --yes SHA256SUMS.txt \
-            --output-signature SHA256SUMS.txt.sig \
-            --output-certificate SHA256SUMS.txt.pem
+          cosign sign-blob --yes \
+            --bundle SHA256SUMS.txt.sigstore.json \
+            SHA256SUMS.txt
           ls -la
 
       - name: Attest build provenance (SLSA)
@@ -234,9 +265,7 @@ jobs:
           subject-path: |
             artifacts/*.tar.gz
             artifacts/*.zip
-            artifacts/sbom-*.cdx.json
-            artifacts/security-verification-*.html
-            artifacts/security-verification-*.json
+            artifacts/SHA256SUMS.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
