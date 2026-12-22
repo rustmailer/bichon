@@ -1649,6 +1649,7 @@
     "mode": "Tila",
     "modeFull": "Täysi (laske sisällön hashit uudelleen)",
     "modeQuick": "Nopea (tarkista että sähköpostiblobit ovat olemassa)",
+    "noAccountsConfigured": "Tilejä ei ole vielä määritetty. Lisää tili ennen eheystarkistuksen suorittamista.",
     "noFailures": "Ei virheitä.",
     "noRuns": "Eheystarkistuksia ei ole vielä suoritettu.",
     "ok": "OK",

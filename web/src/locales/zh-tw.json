@@ -1649,6 +1649,7 @@
     "mode": "模式",
     "modeFull": "完整（重新計算內容雜湊）",
     "modeQuick": "快速（檢查郵件 blob 是否存在）",
+    "noAccountsConfigured": "尚未設定任何帳戶。請先新增帳戶，再執行完整性檢查。",
     "noFailures": "未發現失敗項。",
     "noRuns": "尚未執行過完整性檢查。",
     "ok": "正常",

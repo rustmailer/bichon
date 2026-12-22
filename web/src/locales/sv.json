@@ -1649,6 +1649,7 @@
     "mode": "Läge",
     "modeFull": "Fullständig (beräkna om innehållshashar)",
     "modeQuick": "Snabb (kontrollera att e-postblobbar finns)",
+    "noAccountsConfigured": "Inga konton är konfigurerade än. Lägg till ett konto innan du kör en integritetskontroll.",
     "noFailures": "Inga fel hittades.",
     "noRuns": "Ingen integritetskontroll har körts ännu.",
     "ok": "OK",

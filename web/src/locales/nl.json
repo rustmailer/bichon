@@ -1649,6 +1649,7 @@
     "mode": "Modus",
     "modeFull": "Volledig (inhouds-hashes herberekenen)",
     "modeQuick": "Snel (controleren dat e-mailblobs bestaan)",
+    "noAccountsConfigured": "Er zijn nog geen accounts geconfigureerd. Voeg een account toe voordat u een integriteitscontrole uitvoert.",
     "noFailures": "Geen fouten gevonden.",
     "noRuns": "Er zijn nog geen integriteitscontroles uitgevoerd.",
     "ok": "OK",

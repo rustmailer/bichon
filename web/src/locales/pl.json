@@ -1649,6 +1649,7 @@
     "mode": "Tryb",
     "modeFull": "Pełny (przelicz hashe treści)",
     "modeQuick": "Szybki (sprawdź czy bloby wiadomości istnieją)",
+    "noAccountsConfigured": "Nie skonfigurowano jeszcze żadnych kont. Dodaj konto przed uruchomieniem sprawdzania integralności.",
     "noFailures": "Nie znaleziono błędów.",
     "noRuns": "Nie uruchomiono jeszcze żadnego sprawdzania integralności.",
     "ok": "OK",

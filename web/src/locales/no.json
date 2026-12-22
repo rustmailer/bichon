@@ -1649,6 +1649,7 @@
     "mode": "Modus",
     "modeFull": "Full (regn om innholdshash)",
     "modeQuick": "Rask (kontroller at e-postblobber finnes)",
+    "noAccountsConfigured": "Ingen kontoer er konfigurert ennå. Legg til en konto før du kjører en integritetskontroll.",
     "noFailures": "Ingen feil funnet.",
     "noRuns": "Ingen integritetssjekk er kjørt ennå.",
     "ok": "OK",

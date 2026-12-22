@@ -1649,6 +1649,7 @@
     "mode": "模式",
     "modeFull": "完整（重算内容哈希）",
     "modeQuick": "快速（检查邮件 blob 是否存在）",
+    "noAccountsConfigured": "尚未配置任何账户。请先添加账户，再运行完整性检查。",
     "noFailures": "未发现失败项。",
     "noRuns": "尚未运行过完整性检查。",
     "ok": "正常",

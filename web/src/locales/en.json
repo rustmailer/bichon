@@ -1649,6 +1649,7 @@
     "mode": "Mode",
     "modeFull": "Full (recompute content hashes)",
     "modeQuick": "Quick (check email blobs exist)",
+    "noAccountsConfigured": "No accounts are configured yet. Add an account before running an integrity check.",
     "noFailures": "No failures found.",
     "noRuns": "No integrity checks have been run yet.",
     "ok": "OK",

@@ -1649,6 +1649,7 @@
     "mode": "Modo",
     "modeFull": "Completo (recalcular hash del contenido)",
     "modeQuick": "Rápido (comprobar que los blob del correo existen)",
+    "noAccountsConfigured": "Todavía no hay cuentas configuradas. Añada una cuenta antes de ejecutar una comprobación de integridad.",
     "noFailures": "No se encontraron fallos.",
     "noRuns": "Aún no se han ejecutado comprobaciones de integridad.",
     "ok": "OK",

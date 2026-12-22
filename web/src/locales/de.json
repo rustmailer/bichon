@@ -1649,6 +1649,7 @@
     "mode": "Modus",
     "modeFull": "Vollständig (Inhalts-Hashes neu berechnen)",
     "modeQuick": "Schnell (prüft, ob E-Mail-Blobs existieren)",
+    "noAccountsConfigured": "Es sind noch keine Konten konfiguriert. Fügen Sie ein Konto hinzu, bevor Sie eine Integritätsprüfung starten.",
     "noFailures": "Keine Fehler gefunden.",
     "noRuns": "Es wurden noch keine Integritätschecks durchgeführt.",
     "ok": "OK",

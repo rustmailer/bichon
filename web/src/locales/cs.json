@@ -1649,6 +1649,7 @@
     "mode": "Režim",
     "modeFull": "Úplný (přepočítat hashe obsahu)",
     "modeQuick": "Rychlý (ověřit existenci blobů e-mailů)",
+    "noAccountsConfigured": "Zatím nejsou nakonfigurovány žádné účty. Před spuštěním kontroly integrity přidejte účet.",
     "noFailures": "Nebyly nalezeny žádné chyby.",
     "noRuns": "Zatím neproběhly žádné kontroly integrity.",
     "ok": "OK",

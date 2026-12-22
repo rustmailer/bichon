@@ -1649,6 +1649,7 @@
     "mode": "Tilstand",
     "modeFull": "Fuld (genberegn indholds-hash)",
     "modeQuick": "Hurtig (kontrollér at e-mail-blobs findes)",
+    "noAccountsConfigured": "Der er endnu ikke konfigureret nogen konti. Tilføj en konto, før du kører en integritetskontrol.",
     "noFailures": "Ingen fejl fundet.",
     "noRuns": "Der er endnu ikke kørt nogen integritetskontrol.",
     "ok": "OK",

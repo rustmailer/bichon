@@ -1649,6 +1649,7 @@
     "mode": "모드",
     "modeFull": "전체(콘텐츠 해시 재계산)",
     "modeQuick": "빠른(이메일 blob 존재 확인)",
+    "noAccountsConfigured": "아직 구성된 계정이 없습니다. 무결성 검사를 실행하기 전에 계정을 추가하세요.",
     "noFailures": "오류가 없습니다.",
     "noRuns": "아직 무결성 검사가 실행되지 않았습니다.",
     "ok": "OK",
