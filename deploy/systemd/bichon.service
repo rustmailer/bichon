@@ -60,7 +60,7 @@ EnvironmentFile=/etc/bichon/bichon.env
 
 ExecStart=/opt/bichon/bichon-server
 
-Restart=on-failure
+Restart=always
 RestartSec=5s
 TimeoutStopSec=30s
 KillSignal=SIGTERM

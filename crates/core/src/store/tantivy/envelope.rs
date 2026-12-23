@@ -611,6 +611,16 @@ impl IndexManager {
     pub fn search_ids(
         &self,
         scope: Option<Vec<ViewScopeGroup>>,
+        filter: EmailSearchFilter,
+    ) -> BichonResult<Vec<(u64, String)>> {
+        crate::store::tantivy::catch_search_panic("message search", || {
+            self.search_ids_inner(scope, filter)
+        })
+    }
+
+    fn search_ids_inner(
+        &self,
+        scope: Option<Vec<ViewScopeGroup>>,
         mut filter: EmailSearchFilter,
     ) -> BichonResult<Vec<(u64, String)>> {
         if scope.is_some() {
@@ -1011,6 +1021,7 @@ impl IndexManager {
         scope: Option<&[ViewScopeGroup]>,
         filter: EmailSearchFilter,
     ) -> BichonResult<Box<dyn Query>> {
+        filter.validate_text_lengths()?;
         let f = SchemaTools::email_fields();
         let mut subqueries: Vec<(Occur, Box<dyn Query>)> = Vec::new();
 
@@ -2736,6 +2747,20 @@ impl IndexManager {
     }
 
     fn search_inner(
+        &self,
+        scope: Option<&[ViewScopeGroup]>,
+        filter: EmailSearchFilter,
+        page: u64,
+        page_size: u64,
+        desc: bool,
+        sort_by: SortBy,
+    ) -> BichonResult<DataPage<Envelope>> {
+        crate::store::tantivy::catch_search_panic("message search", || {
+            self.search_inner_unwrapped(scope, filter, page, page_size, desc, sort_by)
+        })
+    }
+
+    fn search_inner_unwrapped(
         &self,
         scope: Option<&[ViewScopeGroup]>,
         filter: EmailSearchFilter,

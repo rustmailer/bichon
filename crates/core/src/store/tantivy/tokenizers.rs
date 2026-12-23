@@ -246,7 +246,62 @@ pub fn any_term_parser(index: &Index, fields: Vec<Field>) -> QueryParser {
 ///
 /// A query that is only punctuation becomes an empty query (matches nothing)
 /// rather than an error; the WebUI can then show "no results" honestly.
+/// Maximum number of recursive query constructs (`(` groups and `NOT`
+/// operators) accepted from a user query.
+///
+/// Tantivy's query grammar is a recursive-descent parser with no depth limit:
+/// each nested `(` group or `NOT` prefix adds stack frames in
+/// `leaf`/`leaf_infallible`, and the resulting AST is also walked and dropped
+/// recursively. A few kilobytes of `(((…` or `NOT NOT …` therefore overflows
+/// the worker thread's stack, which aborts the whole server in Rust. Legitimate
+/// mail searches use a handful of groups at most, so anything past this bound
+/// is rejected before it reaches the parser.
+pub const MAX_QUERY_RECURSION_OPERATORS: usize = 50;
+
+/// Whether `raw` contains more than [`MAX_QUERY_RECURSION_OPERATORS`] `(` or
+/// standalone `NOT` tokens.
+///
+/// Deliberately conservative: `(` and `NOT` inside quotes or escapes are still
+/// counted. Over-counting only rejects absurd queries (50+ literal
+/// parentheses or NOT words), whereas under-counting would let a crafted query
+/// reach the recursive parser through the lenient or sanitized fallback path
+/// (which strips quotes and punctuation and can expose `NOT` tokens).
+pub fn query_exceeds_recursion_limit(raw: &str) -> bool {
+    let bytes = raw.as_bytes();
+    let mut count = 0usize;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'(' {
+            count += 1;
+        } else if bytes[i..].starts_with(b"NOT") {
+            let before_boundary = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+            let after = i + 3;
+            let after_boundary = after >= bytes.len() || !bytes[after].is_ascii_alphanumeric();
+            if before_boundary && after_boundary {
+                count += 1;
+                i = after;
+                if count > MAX_QUERY_RECURSION_OPERATORS {
+                    return true;
+                }
+                continue;
+            }
+        }
+        if count > MAX_QUERY_RECURSION_OPERATORS {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 pub fn parse_user_query(parser: &QueryParser, raw: &str) -> Box<dyn Query> {
+    // Reject pathological nesting before handing the text to Tantivy's
+    // recursive-descent grammar parser. Returning an empty query keeps the
+    // existing "no results" behaviour for unusable input without letting the
+    // request abort the process.
+    if query_exceeds_recursion_limit(raw) {
+        return Box::new(EmptyQuery);
+    }
     // A hyphen inside a word (`Re-issue`) is a literal, not the exclude
     // operator; the grammar treats `-` as syntax unless escaped. A leading
     // `-word` keeps its documented exclusion meaning.
@@ -359,5 +414,40 @@ mod tests {
             vec!["kro", "roa", "oat", "ati", "tie", "ien", "ens"]
         );
         assert_eq!(trigrams("Été"), vec!["ete"]);
+    }
+
+    #[test]
+    fn recursion_limit_counts_only_grammar_operators() {
+        assert!(!query_exceeds_recursion_limit("invoice (paid OR pending)"));
+        assert!(!query_exceeds_recursion_limit("NOT paid"));
+        assert!(!query_exceeds_recursion_limit(&"NOTIFY ".repeat(100)));
+        let at_limit = "NOT ".repeat(MAX_QUERY_RECURSION_OPERATORS);
+        assert!(!query_exceeds_recursion_limit(&at_limit));
+        let over_not = "NOT ".repeat(MAX_QUERY_RECURSION_OPERATORS + 1);
+        assert!(query_exceeds_recursion_limit(&over_not));
+        let over_parens = "(".repeat(MAX_QUERY_RECURSION_OPERATORS + 1);
+        assert!(query_exceeds_recursion_limit(&over_parens));
+        let deep = format!("{}a{}", "(".repeat(2000), ")".repeat(2000));
+        assert!(query_exceeds_recursion_limit(&deep));
+    }
+
+    /// Regression: deeply nested queries used to overflow the stack inside
+    /// Tantivy's recursive-descent query grammar and abort the whole server.
+    #[test]
+    fn parse_user_query_rejects_pathological_nesting() {
+        let mut builder = tantivy::schema::Schema::builder();
+        let field = builder.add_text_field("body", tantivy::schema::TEXT);
+        let index = Index::create_in_ram(builder.build());
+        let parser = QueryParser::for_index(&index, vec![field]);
+
+        let deep_parens = format!("{}a{}", "(".repeat(2000), ")".repeat(2000));
+        let _ = parse_user_query(&parser, &deep_parens);
+        let repeated_not = format!("{}a", "NOT ".repeat(3000));
+        let _ = parse_user_query(&parser, &repeated_not);
+        // The sanitized fallback path must also stay bounded.
+        let quoted_not = format!("\"{}a", "NOT ".repeat(3000));
+        let _ = parse_user_query(&parser, &quoted_not);
+        // Ordinary queries still parse.
+        let _ = parse_user_query(&parser, "invoice (paid OR pending)");
     }
 }

@@ -25,6 +25,34 @@ use crate::{
     raise_error,
 };
 
+/// Run a search operation, turning an ordinary panic (unwinding) into an
+/// `InternalError` instead of letting it tear down the caller's task.
+///
+/// This is a last-resort guard for query construction and execution. It cannot
+/// catch a stack overflow — that aborts the process in Rust — which is why
+/// user query text is also depth-checked before reaching Tantivy's recursive
+/// parser.
+pub fn catch_search_panic<T>(
+    label: &str,
+    f: impl FnOnce() -> BichonResult<T>,
+) -> BichonResult<T> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(result) => result,
+        Err(payload) => {
+            let detail = payload
+                .downcast_ref::<&str>()
+                .map(|s| (*s).to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "unknown panic payload".to_string());
+            tracing::error!("{label} panicked: {detail}");
+            Err(raise_error!(
+                format!("{label} failed unexpectedly."),
+                ErrorCode::InternalError
+            ))
+        }
+    }
+}
+
 /// Holds an `IndexWriter` behind the index manager's mutex.
 ///
 /// Tantivy's only deterministic "wait for all in-flight merges" API
@@ -262,5 +290,13 @@ mod tests {
         let mut slot = WriterSlot::new(test_writer());
         let _ = slot.take();
         let _ = slot.commit_opstamp();
+    }
+
+    #[test]
+    fn catch_search_panic_turns_panic_into_error() {
+        let err = catch_search_panic::<()>("test search", || panic!("boom")).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::InternalError);
+        let ok = catch_search_panic("test search", || Ok(42)).unwrap();
+        assert_eq!(ok, 42);
     }
 }

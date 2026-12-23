@@ -588,6 +588,7 @@ impl IndexManager {
         accounts: Option<HashSet<u64>>,
         filter: AttachmentSearchFilter,
     ) -> BichonResult<Box<dyn Query>> {
+        filter.validate_text_lengths()?;
         let f = SchemaTools::attachment_fields();
         let mut subqueries: Vec<(Occur, Box<dyn Query>)> = Vec::new();
 
@@ -1124,6 +1125,20 @@ impl IndexManager {
     }
 
     pub fn search(
+        &self,
+        accounts: Option<HashSet<u64>>,
+        filter: AttachmentSearchFilter,
+        page: u64,
+        page_size: u64,
+        desc: bool,
+        sort_by: SortBy,
+    ) -> BichonResult<DataPage<AttachmentModel>> {
+        crate::store::tantivy::catch_search_panic("attachment search", || {
+            self.search_unwrapped(accounts, filter, page, page_size, desc, sort_by)
+        })
+    }
+
+    fn search_unwrapped(
         &self,
         accounts: Option<HashSet<u64>>,
         filter: AttachmentSearchFilter,

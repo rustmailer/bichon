@@ -114,6 +114,7 @@ mkdir -p ./bichon-data
 
 docker run -d \
   --name bichon \
+  --restart unless-stopped \
   -p 15630:15630 \
   -v $(pwd)/bichon-data:/data \
   --user 1000:1000 \

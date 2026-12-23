@@ -36,6 +36,27 @@ use crate::{
     },
 };
 
+/// Maximum accepted length, in characters, of a single search text field.
+///
+/// Real searches are a few dozen characters; this generous bound protects the
+/// query parser and the index from oversized payloads without rejecting normal
+/// pasted subjects or phrases. Anything longer is rejected with a 400 rather
+/// than silently truncated.
+pub const MAX_SEARCH_QUERY_CHARS: usize = 2048;
+
+/// Reject a search field longer than [`MAX_SEARCH_QUERY_CHARS`].
+pub fn ensure_search_text_len(field: &str, value: &str) -> BichonResult<()> {
+    if value.chars().count() > MAX_SEARCH_QUERY_CHARS {
+        return Err(raise_error!(
+            format!(
+                "The search field '{field}' exceeds the maximum length of {MAX_SEARCH_QUERY_CHARS} characters."
+            ),
+            ErrorCode::InvalidParameter
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "web-api", derive(poem_openapi::Object))]
 pub struct EmailSearchFilter {
@@ -92,6 +113,33 @@ pub struct EmailSearchFilter {
 }
 
 impl EmailSearchFilter {
+    /// Reject any text field longer than [`MAX_SEARCH_QUERY_CHARS`].
+    pub fn validate_text_lengths(&self) -> BichonResult<()> {
+        let fields: [(&str, &Option<String>); 15] = [
+            ("text", &self.text),
+            ("subject", &self.subject),
+            ("id", &self.id),
+            ("body", &self.body),
+            ("from", &self.from),
+            ("to", &self.to),
+            ("cc", &self.cc),
+            ("bcc", &self.bcc),
+            ("any_recipient", &self.any_recipient),
+            ("any_participant", &self.any_participant),
+            ("message_id", &self.message_id),
+            ("attachment_name", &self.attachment_name),
+            ("attachment_extension", &self.attachment_extension),
+            ("attachment_category", &self.attachment_category),
+            ("attachment_content_type", &self.attachment_content_type),
+        ];
+        for (name, value) in fields {
+            if let Some(value) = value {
+                ensure_search_text_len(name, value)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Whether the filter carries a usable tag selection. An empty set is
     /// treated as "no tag filter" by the query builder, so it does not
     /// contradict `has_tags = Some(false)`.
@@ -198,6 +246,7 @@ impl EmailSearchRequest {
                 ErrorCode::InvalidParameter
             ));
         }
+        self.filter.validate_text_lengths()?;
 
         // "untagged" and "has one of these tags" cannot both hold, so the
         // combination is a caller mistake rather than an empty result the
@@ -312,7 +361,31 @@ impl AttachmentSearchRequest {
                 ErrorCode::InvalidParameter
             ));
         }
+        self.filter.validate_text_lengths()?;
 
+        Ok(())
+    }
+}
+
+impl AttachmentSearchFilter {
+    /// Reject any text field longer than [`MAX_SEARCH_QUERY_CHARS`].
+    pub fn validate_text_lengths(&self) -> BichonResult<()> {
+        let fields: [(&str, &Option<String>); 9] = [
+            ("id", &self.id),
+            ("text", &self.text),
+            ("subject", &self.subject),
+            ("from", &self.from),
+            ("attachment_name", &self.attachment_name),
+            ("content_hash", &self.content_hash),
+            ("attachment_extension", &self.attachment_extension),
+            ("attachment_category", &self.attachment_category),
+            ("attachment_content_type", &self.attachment_content_type),
+        ];
+        for (name, value) in fields {
+            if let Some(value) = value {
+                ensure_search_text_len(name, value)?;
+            }
+        }
         Ok(())
     }
 }
@@ -610,5 +683,48 @@ mod tests {
         ] {
             assert!(!filter.is_empty(), "{filter:?} must count as a constraint");
         }
+    }
+
+    #[test]
+    fn oversized_search_fields_are_rejected() {
+        let at_limit = "a".repeat(MAX_SEARCH_QUERY_CHARS);
+        let over_limit = "a".repeat(MAX_SEARCH_QUERY_CHARS + 1);
+        // Characters, not bytes: multi-byte text within the limit is accepted.
+        let multibyte_at_limit = "邮".repeat(MAX_SEARCH_QUERY_CHARS);
+
+        let ok = email_request(EmailSearchFilter {
+            text: Some(at_limit.clone()),
+            ..Default::default()
+        });
+        assert!(ok.validate().is_ok());
+        let ok_multibyte = email_request(EmailSearchFilter {
+            subject: Some(multibyte_at_limit),
+            ..Default::default()
+        });
+        assert!(ok_multibyte.validate().is_ok());
+
+        let too_long = email_request(EmailSearchFilter {
+            text: Some(over_limit.clone()),
+            ..Default::default()
+        });
+        assert_eq!(
+            too_long.validate().unwrap_err().code(),
+            ErrorCode::InvalidParameter
+        );
+
+        let attachment_too_long = AttachmentSearchRequest {
+            filter: AttachmentSearchFilter {
+                attachment_name: Some(over_limit),
+                ..Default::default()
+            },
+            page: 1,
+            page_size: 20,
+            sort_by: None,
+            desc: None,
+        };
+        assert_eq!(
+            attachment_too_long.validate().unwrap_err().code(),
+            ErrorCode::InvalidParameter
+        );
     }
 }
