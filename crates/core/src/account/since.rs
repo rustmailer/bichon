@@ -198,7 +198,7 @@ impl DateSince {
         let now = Utc::now().date_naive();
 
         // Check if the date is in the future
-        if date >= now {
+        if date > now {
             return Err(raise_error!(
                 format!(
                     "Date cannot be in the future. Provided: '{}', Today: '{}'",
@@ -276,6 +276,20 @@ mod test {
             relative: None,
         };
         assert!(e.validate().is_err());
+    }
+
+    #[test]
+    fn fixed_date_today_valid() {
+        let e = DateSince {
+            fixed: Some(
+                chrono::Utc::now()
+                    .date_naive()
+                    .format("%Y-%m-%d")
+                    .to_string(),
+            ),
+            relative: None,
+        };
+        assert!(e.validate().is_ok());
     }
 
     #[test]
