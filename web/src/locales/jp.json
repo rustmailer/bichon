@@ -1582,6 +1582,7 @@
     "modeHeader": "メールヘッダーから自动検出",
     "modeHeaderDesc": "ファイルから X-Gmail-Labels / X-Bichon-Metadata を読み取ります。ない場合はファイル名を使用します。",
     "noAccountFound": "アカウントが見つかりません。",
+    "noAccountsHint": "有効なNoSyncローカルアカウントが割り当てられていません。管理者に作成またはアクセス権の付与を依頼してください。",
     "noFileYet": "ファイルが選択されていません",
     "noFilesSelected": "ファイルが選択されていません",
     "noMailboxFound": "メールボックスが見つかりません。",

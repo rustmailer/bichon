@@ -1582,6 +1582,7 @@
     "modeHeader": "Registrer automatisk fra e-postheadere",
     "modeHeaderDesc": "Leser X-Gmail-Labels / X-Bichon-Metadata fra filen. Faller tillbaka til filnavn.",
     "noAccountFound": "Ingen konto fundet.",
+    "noAccountsHint": "Du har ikke blitt tildelt noen aktivert lokal konto (NoSync). Be en administrator om å opprette en eller gi deg tilgang.",
     "noFileYet": "Ingen fil valgt ennå",
     "noFilesSelected": "Ingen filer valgt",
     "noMailboxFound": "Ingen postboks funnet.",

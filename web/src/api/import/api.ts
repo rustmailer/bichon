@@ -7,6 +7,16 @@ import axiosInstance from '@/api/axiosInstance';
 import { list_accounts } from '@/api/account/api';
 import type { AccountModel } from '@/api/account/api';
 
+export interface ImportLimits {
+  web_mbox_upload_limit_mb: number;
+  web_pst_upload_limit_mb: number;
+}
+
+export const get_import_limits = async (): Promise<ImportLimits> => {
+  const response = await axiosInstance.get<ImportLimits>('api/v1/import-limits');
+  return response.data;
+};
+
 export interface ImportProgress {
   import_id: string;
   status: 'Pending' | 'Processing' | 'Completed' | 'Failed';

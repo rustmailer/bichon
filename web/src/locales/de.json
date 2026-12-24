@@ -1582,6 +1582,7 @@
     "modeHeader": "Automatisch aus E-Mail-Headern erkennen",
     "modeHeaderDesc": "Liest X-Gmail-Labels / X-Bichon-Metadata aus der Datei. Fallback auf Dateiname.",
     "noAccountFound": "Kein Konto gefunden.",
+    "noAccountsHint": "Ihnen ist kein aktiviertes lokales Konto (NoSync) zugewiesen. Bitten Sie einen Administrator, eines zu erstellen oder Ihnen Zugriff zu gewähren.",
     "noFileYet": "Noch keine Datei ausgewählt",
     "noFilesSelected": "Keine Dateien ausgewählt",
     "noMailboxFound": "Kein Postfach gefunden.",

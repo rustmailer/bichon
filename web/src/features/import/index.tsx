@@ -37,12 +37,12 @@ import {
 import {
   upload_import,
   get_import_progress,
+  get_import_limits,
   get_nosync_accounts,
   list_import_history,
   type ImportProgress,
   type ImportHistory,
 } from '@/api/import/api';
-import { get_system_configurations } from '@/api/system/api';
 import { list_mailboxes } from '@/api/mailbox/api';
 import { extractFolderHint, type FolderHint } from './folder-hint';
 import { importFiles, errorMessage } from './import-files';
@@ -106,7 +106,7 @@ export default function ImportPage() {
     return () => { abortRef.current?.abort(); };
   }, []);
 
-  const { data: accounts = [] } = useQuery({
+  const { data: accounts = [], isFetched: accountsFetched } = useQuery({
     queryKey: ['nosync-accounts'],
     queryFn: get_nosync_accounts,
     staleTime: 30_000,
@@ -120,19 +120,19 @@ export default function ImportPage() {
   });
   const mailboxes = mailboxData?.mailboxes ?? [];
 
-  // Fetch system config to get the configured MBOX/PST upload limits.
-  // Falls back to defaults for non-root users or on error.
-  const { data: sysConfig } = useQuery({
-    queryKey: ['system-configurations'],
-    queryFn: get_system_configurations,
+  // Fetch the MBOX/PST upload limits from the import endpoint, which any
+  // authenticated user may read (the full system configuration is root-only).
+  const { data: importLimits } = useQuery({
+    queryKey: ['import-limits'],
+    queryFn: get_import_limits,
     staleTime: 300_000,
     retry: false,
   });
-  const maxMbox = sysConfig
-    ? sysConfig.bichon_web_mbox_upload_limit_mb * 1024 * 1024
+  const maxMbox = importLimits
+    ? importLimits.web_mbox_upload_limit_mb * 1024 * 1024
     : DEFAULT_MAX_MBOX;
-  const maxPst = sysConfig
-    ? sysConfig.bichon_web_pst_upload_limit_mb * 1024 * 1024
+  const maxPst = importLimits
+    ? importLimits.web_pst_upload_limit_mb * 1024 * 1024
     : DEFAULT_MAX_PST;
 
   // Import history
@@ -350,6 +350,14 @@ export default function ImportPage() {
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {accountsFetched && accounts.length === 0 && (
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    {t(
+                      'import.noAccountsHint',
+                      'No enabled NoSync account is assigned to you. Ask an administrator to create one or grant you access.',
+                    )}
+                  </p>
+                )}
                 {!accountId && (
                   <p className="text-xs text-destructive mt-1.5 flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />

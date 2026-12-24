@@ -1582,6 +1582,7 @@
     "modeHeader": "Automaticky zjistit z hlaviček e-mailu",
     "modeHeaderDesc": "Načte X-Gmail-Labels / X-Bichon-Metadata z nahraného souboru. Jinak se použije název souboru.",
     "noAccountFound": "Nebyl nalezen žádný účet.",
+    "noAccountsHint": "Nemáte přiřazen žádný zapnutý lokální účet (NoSync). Požádejte správce, aby vám jeden vytvořil nebo vám udělil přístup.",
     "noFileYet": "Zatím nebyl vybrán žádný soubor",
     "noFilesSelected": "Nejsou vybrány žádné soubory",
     "noMailboxFound": "Nebyla nalezena žádná schránka.",

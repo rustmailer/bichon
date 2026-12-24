@@ -46,6 +46,17 @@ use crate::{
     rest::{api::ApiTags, ApiResult},
 };
 
+/// Upload size limits shown on the WebUI import page.
+///
+/// Any authenticated user may read these non-sensitive numbers so account
+/// managers can import into their own NoSync accounts without access to the
+/// root-only `/system-configurations` endpoint.
+#[derive(Debug, Clone, poem_openapi::Object)]
+pub struct ImportLimits {
+    pub web_mbox_upload_limit_mb: u64,
+    pub web_pst_upload_limit_mb: u64,
+}
+
 pub struct ImportApi;
 
 #[OpenApi(prefix_path = "/api/v1", tag = "ApiTags::Import")]
@@ -327,6 +338,25 @@ impl ImportApi {
     async fn check_disk_space(&self, _context: WrappedContext) -> ApiResult<Json<u64>> {
         let free = check_temp_disk_space()?;
         Ok(Json(free))
+    }
+
+    /// Upload size limits for the WebUI import page.
+    ///
+    /// Available to any authenticated user so non-root account managers can
+    /// import into their own NoSync accounts.
+    #[oai(
+        path = "/import-limits",
+        method = "get",
+        operation_id = "get_import_limits"
+    )]
+    async fn get_import_limits(
+        &self,
+        _context: WrappedContext,
+    ) -> ApiResult<Json<ImportLimits>> {
+        Ok(Json(ImportLimits {
+            web_mbox_upload_limit_mb: runtime::web_mbox_upload_limit_mb(),
+            web_pst_upload_limit_mb: runtime::web_pst_upload_limit_mb(),
+        }))
     }
 
     /// List import history for the current user (latest first, up to 5

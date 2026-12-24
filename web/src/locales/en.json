@@ -1582,6 +1582,7 @@
     "modeHeader": "Auto-detect from email headers",
     "modeHeaderDesc": "Read X-Gmail-Labels / X-Bichon-Metadata from the uploaded file. Falls back to filename.",
     "noAccountFound": "No account found.",
+    "noAccountsHint": "No enabled NoSync account is assigned to you. Ask an administrator to create one or grant you access.",
     "noFileYet": "No file selected yet",
     "noFilesSelected": "No files selected",
     "noMailboxFound": "No mailbox found.",

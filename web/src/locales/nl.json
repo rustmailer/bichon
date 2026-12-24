@@ -1582,6 +1582,7 @@
     "modeHeader": "Automatisch detecteren uit e-mailheaders",
     "modeHeaderDesc": "Leest X-Gmail-Labels / X-Bichon-Metadata uit het bestand. Valt terug op bestandsnaam.",
     "noAccountFound": "Geen account gevonden.",
+    "noAccountsHint": "Je hebt geen ingeschakeld lokaal account (NoSync) toegewezen gekregen. Vraag een beheerder om er een aan te maken of je toegang te geven.",
     "noFileYet": "Nog geen bestand geselecteerd",
     "noFilesSelected": "Geen bestanden geselecteerd",
     "noMailboxFound": "Geen mailbox gevonden.",

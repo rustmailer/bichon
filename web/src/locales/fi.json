@@ -1582,6 +1582,7 @@
     "modeHeader": "Tunnista automaattisesti sähköpostiviestien otsakkeista",
     "modeHeaderDesc": "Lue X-Gmail-Labels / X-Bichon-Metadata tiedostosta. Varajärjestelmänä tiedostonimi.",
     "noAccountFound": "Tiliä ei löytynyt.",
+    "noAccountsHint": "Sinulle ei ole määritetty yhtään käytössä olevaa paikallista tiliä (NoSync). Pyydä järjestelmänvalvojaa luomaan sellainen tai myöntämään sinulle pääsy.",
     "noFileYet": "Ei valittua tiedostoa",
     "noFilesSelected": "Ei valittuja tiedostoja",
     "noMailboxFound": "Postilaatikkoa ei löytynyt.",

@@ -1582,6 +1582,7 @@
     "modeHeader": "Détection auto depuis les en-têtes",
     "modeHeaderDesc": "Lit X-Gmail-Labels / X-Bichon-Metadata depuis le fichier. Alternative : nom du fichier.",
     "noAccountFound": "Aucun compte trouvé.",
+    "noAccountsHint": "Aucun compte local (NoSync) activé ne vous est attribué. Demandez à un administrateur d’en créer un ou de vous accorder l’accès.",
     "noFileYet": "Aucun fichier sélectionné",
     "noFilesSelected": "Aucun fichier sélectionné",
     "noMailboxFound": "Aucune boîte aux lettres trouvée.",

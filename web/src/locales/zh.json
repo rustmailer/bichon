@@ -1582,6 +1582,7 @@
     "modeHeader": "从邮件标头自动识别",
     "modeHeaderDesc": "读取文件中的 X-Gmail-Labels / X-Bichon-Metadata 标签，未识别时默认使用文件名。",
     "noAccountFound": "未找到相关账户。",
+    "noAccountsHint": "未为你分配任何已启用的本地账户 (NoSync)。请联系管理员创建一个或为你授予访问权限。",
     "noFileYet": "尚未选择任何文件",
     "noFilesSelected": "未选择任何文件",
     "noMailboxFound": "未找到邮箱。",

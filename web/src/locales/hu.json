@@ -1582,6 +1582,7 @@
     "modeHeader": "Automatikus felismerés az e-mail-fejlécekből",
     "modeHeaderDesc": "X-Gmail-Labels / X-Bichon-Metadata olvasása a feltöltött fájlból. Ha nincs, a fájlnévből származtatja.",
     "noAccountFound": "Nem található fiók.",
+    "noAccountsHint": "Nincs hozzád rendelve egyetlen engedélyezett helyi fiók (NoSync) sem. Kérj meg egy rendszergazdát, hogy hozzon létre egyet, vagy adjon hozzáférést.",
     "noFileYet": "Még nincs fájl kiválasztva",
     "noFilesSelected": "Nincs fájl kiválasztva",
     "noMailboxFound": "Nem található postafiók.",

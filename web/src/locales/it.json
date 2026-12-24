@@ -1582,6 +1582,7 @@
     "modeHeader": "Rilevamento automatico dagli header",
     "modeHeaderDesc": "Legge X-Gmail-Labels / X-Bichon-Metadata dal file. Alternativa: nome del file.",
     "noAccountFound": "Nessun account trovato.",
+    "noAccountsHint": "Non ti è assegnato alcun account locale (NoSync) abilitato. Chiedi a un amministratore di crearne uno o di concederti l’accesso.",
     "noFileYet": "Nessun file selezionato",
     "noFilesSelected": "Nessun file selezionato",
     "noMailboxFound": "Nessuna casella postale trouvata.",

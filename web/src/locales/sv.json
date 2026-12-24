@@ -1582,6 +1582,7 @@
     "modeHeader": "Identifiera automatiskt från e-posthuvuden",
     "modeHeaderDesc": "Läser X-Gmail-Labels / X-Bichon-Metadata från filen. Faller tillbaka på filnamn.",
     "noAccountFound": "Inget konto hittades.",
+    "noAccountsHint": "Du har inte tilldelats något aktiverat lokalt konto (NoSync). Be en administratör att skapa ett eller ge dig åtkomst.",
     "noFileYet": "Ingen fil har valts än",
     "noFilesSelected": "Inga filer valda",
     "noMailboxFound": "Ingen brevlåda hittades.",

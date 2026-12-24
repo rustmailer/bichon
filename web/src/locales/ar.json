@@ -1582,6 +1582,7 @@
     "modeHeader": "كشف تلقائي من ترويسات البريد",
     "modeHeaderDesc": "قراءة X-Gmail-Labels / X-Bichon-Metadata من الملف. يعتمد على اسم الملف كبديل.",
     "noAccountFound": "لم يتم العثور على حساب.",
+    "noAccountsHint": "لا يوجد حساب محلي (NoSync) مفعّل مخصص لك. اطلب من المسؤول إنشاء واحد أو منحك حق الوصول.",
     "noFileYet": "لم يتم اختيار أي ملف بعد",
     "noFilesSelected": "لم يتم تحديد أي ملفات",
     "noMailboxFound": "لم يتم العثور على صندوق بريد.",

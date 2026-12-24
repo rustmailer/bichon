@@ -1582,6 +1582,7 @@
     "modeHeader": "Detectar automaticamente dos cabeçalhos",
     "modeHeaderDesc": "Lê X-Gmail-Labels / X-Bichon-Metadata do arquivo. Alternativa: nome do arquivo.",
     "noAccountFound": "Nenhuma conta encontrada.",
+    "noAccountsHint": "Não lhe foi atribuída nenhuma conta local (NoSync) ativa. Peça a um administrador para criar uma ou conceder-lhe acesso.",
     "noFileYet": "Nenhum arquivo selecionado",
     "noFilesSelected": "Nenhum arquivo selecionado",
     "noMailboxFound": "Nenhuma caixa de correio encontrada.",
