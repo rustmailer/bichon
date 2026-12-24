@@ -16,7 +16,6 @@ mail-parser.workspace = true
 reqwest.workspace = true
 toml = "0.9.8"
 memmap2 = "0.9.10"
-outlook-pst = { git = "https://github.com/rustmailer/outlook-pst-rs.git", branch = "main" }
 chrono.workspace = true
 base64.workspace = true
 indicatif.workspace = true

@@ -80,9 +80,11 @@ cron = "0.17"
 quick-xml = { version = "0.41.0", features = ["serialize"] }
 hickory-resolver = "0.26.1"
 memmap2 = "0.9.10"
-outlook-pst = { git = "https://github.com/rustmailer/outlook-pst-rs.git", branch = "main" }
-compressed-rtf = "1.0.1"
-codepage-strings = "1.0.2"
+# Outlook .pst / MIME / RTF parsing (MIT OR Apache-2.0); pinned commit.
+craft-pst = { git = "https://github.com/storytold/craft-libs", rev = "4b66070560b139325173734f67c5ecd5fe3bf32d" }
+craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "4b66070560b139325173734f67c5ecd5fe3bf32d" }
+craft-rtf = { git = "https://github.com/storytold/craft-libs", rev = "4b66070560b139325173734f67c5ecd5fe3bf32d", features = ["outlook"] }
+mime_guess = "2"
 hex.workspace = true
 object_store = { version = "0.14.2", features = ["aws", "http"] }
 flate2 = "1.1.10"
@@ -90,3 +92,4 @@ prometheus.workspace = true
 
 [dev-dependencies]
 rcgen.workspace = true
+craft-pst = { git = "https://github.com/storytold/craft-libs", rev = "4b66070560b139325173734f67c5ecd5fe3bf32d", features = ["test-support"] }

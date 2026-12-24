@@ -52,3 +52,18 @@ accepted = ["AGPL-3.0"]
 
 [bichon-server]
 accepted = ["AGPL-3.0"]
+
+[bichon-blob]
+accepted = ["AGPL-3.0"]
+
+[bichon-memdb]
+accepted = ["AGPL-3.0"]
+
+[bichon-smtp]
+accepted = ["AGPL-3.0"]
+
+[bichon-cli]
+accepted = ["AGPL-3.0"]
+
+[bichon-admin]
+accepted = ["AGPL-3.0"]

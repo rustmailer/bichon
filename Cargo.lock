@@ -9,20 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "ahash"
-version = "0.8.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
-dependencies = [
- "cfg-if",
- "getrandom 0.4.4",
- "once_cell",
- "serde",
- "version_check",
- "zerocopy",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -399,7 +385,6 @@ dependencies = [
  "indicatif",
  "mail-parser",
  "memmap2",
- "outlook-pst",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -420,8 +405,9 @@ dependencies = [
  "bytes",
  "chrono",
  "clap",
- "codepage-strings",
- "compressed-rtf",
+ "craft-mime",
+ "craft-pst",
+ "craft-rtf",
  "crc32fast",
  "cron",
  "dashmap",
@@ -442,11 +428,11 @@ dependencies = [
  "mail-parser",
  "mail-send",
  "memmap2",
+ "mime_guess",
  "murmur3",
  "num_cpus",
  "oauth2",
  "object_store",
- "outlook-pst",
  "poem-openapi",
  "prometheus",
  "quick-xml 0.41.0",
@@ -893,26 +879,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "codepage"
-version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bdff162541cd8b79de82e2edcc7eff3a8c2a6dc3d75152636028f96d93de3b26"
-dependencies = [
- "encoding_rs",
-]
-
-[[package]]
-name = "codepage-strings"
-version = "1.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96e0dcc0fce1af8fe139537bcd0c2522296a701bf11eb6b143ca88ff8c742523"
-dependencies = [
- "codepage",
- "encoding_rs",
- "oem_cp",
-]
-
-[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -923,16 +889,6 @@ name = "compare"
 version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea0095f6103c2a8b44acd6fd15960c801dafebf02e21940360833e0673f48ba7"
-
-[[package]]
-name = "compressed-rtf"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51b7f2aaf6791c6517669240b82ef12c1283b39772f0cad3bc5c73f19f6e7f16"
-dependencies = [
- "byteorder",
- "thiserror 2.0.18",
-]
 
 [[package]]
 name = "compression-codecs"
@@ -1037,6 +993,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "craft-codepage"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=4b66070560b139325173734f67c5ecd5fe3bf32d#4b66070560b139325173734f67c5ecd5fe3bf32d"
+
+[[package]]
+name = "craft-mime"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=4b66070560b139325173734f67c5ecd5fe3bf32d#4b66070560b139325173734f67c5ecd5fe3bf32d"
+dependencies = [
+ "chrono",
+ "craft-codepage",
+ "encoding_rs",
+]
+
+[[package]]
+name = "craft-pst"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=4b66070560b139325173734f67c5ecd5fe3bf32d#4b66070560b139325173734f67c5ecd5fe3bf32d"
+
+[[package]]
+name = "craft-rtf"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=4b66070560b139325173734f67c5ecd5fe3bf32d#4b66070560b139325173734f67c5ecd5fe3bf32d"
+dependencies = [
+ "craft-codepage",
+ "craft-mime",
+ "encoding_rs",
 ]
 
 [[package]]
@@ -3214,16 +3200,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oem_cp"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a95602f5a6eec5b15394516448c0b6fc2f2ef4ca2a9ab2951a91a18cec516bf0"
-dependencies = [
- "ahash",
- "lazy_static",
-]
-
-[[package]]
 name = "oid-registry"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3310,16 +3286,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f59006ce1e204c30956638535b74d317bca99477b9356dfaec54c37f6f600ab"
 dependencies = [
  "num-traits",
-]
-
-[[package]]
-name = "outlook-pst"
-version = "1.1.0"
-source = "git+https://github.com/rustmailer/outlook-pst-rs.git?branch=main#3d36200fa359161a127287f47ca031ea8b802e48"
-dependencies = [
- "byteorder",
- "thiserror 2.0.18",
- "tracing",
 ]
 
 [[package]]
