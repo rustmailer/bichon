@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import { enUS, zhCN, zhTW, arSA, cs, de, es, fi, fr, it, ja, ko, nl, ptBR, ru, da, sv, nb, Locale } from 'date-fns/locale';
+import { enUS, zhCN, zhTW, arSA, cs, de, el, es, fi, fr, hu, it, ja, ko, nl, pl, ptBR, ru, da, sv, nb, Locale } from 'date-fns/locale';
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
@@ -149,12 +149,16 @@ export const dateFnsLocaleMap: Record<string, Locale> = {
   'cs-cz': cs,
   de: de,
   'de-de': de,
+  el: el,
+  'el-gr': el,
   es: es,
   'es-es': es,
   fi: fi,
   'fi-fi': fi,
   fr: fr,
   'fr-fr': fr,
+  hu: hu,
+  'hu-hu': hu,
   it: it,
   'it-it': it,
   jp: ja,
@@ -164,6 +168,8 @@ export const dateFnsLocaleMap: Record<string, Locale> = {
   'ko-kr': ko,
   nl: nl,
   'nl-nl': nl,
+  pl: pl,
+  'pl-pl': pl,
   pt: ptBR,
   'pt-br': ptBR,
   ru: ru,

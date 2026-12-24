@@ -66,7 +66,7 @@
 - **Backup & restore** — incremental, content-addressed backups to S3-compatible storage or a local directory, with per-restore-point manifests and retention.
 - **Access control** — RBAC with custom roles, account-level isolation, MFA/TOTP and scoped API tokens.
 - **Compliance** — audit trail, legal hold, retention locks, GDPR erasure and dual control (Pro/Enterprise).
-- **Interfaces** — WebUI in 19 languages, OpenAPI 3.0 at `/api-docs`, plus `bichon-cli` and `bichon-admin`.
+- **Interfaces** — WebUI in 21 languages, OpenAPI 3.0 at `/api-docs`, plus `bichon-cli` and `bichon-admin`.
 - **Deployment** — a single Rust binary or Docker image; no external database, search engine or message queue.
 
 ## Editions and Product Philosophy

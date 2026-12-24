@@ -2274,7 +2274,7 @@
       "error_title": "删除失败",
       "irreversible": "此操作无法撤销。",
       "placeholder": "键入 \"{{id}}\" 以确认",
-      "success_desc": "用户角色 \"{{name}}\" (ID: {{id}}) 已成功移除。",
+      "success_desc": "用户角色 \"{{name}}\" 已成功移除。",
       "success_title": "角色已删除",
       "warning_text": "您即将永久删除角色 {{name}} (ID: {{id}})。"
     },
@@ -3284,7 +3284,7 @@
         "toast": {
           "failed_fallback": "删除用户失败，请重试。",
           "failed_title": "删除失败",
-          "success_desc": "用户 \"{{name}}\" (ID: {{id}}) 已成功移除。",
+          "success_desc": "用户 \"{{name}}\" 已成功移除。",
           "success_title": "用户已删除"
         }
       },

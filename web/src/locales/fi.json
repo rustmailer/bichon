@@ -1145,7 +1145,7 @@
       "enabled": "Varmuuskopiointi käytössä",
       "enabledHint": "Kun käytössä, ajoitetut varmuuskopioinnit suoritetaan määritetyn aikataulun mukaan.",
       "execAt": "klo",
-      "execOn": "",
+      "execOn": "päivänä",
       "execTime": "Suoritusaika",
       "forbidden": "Varmuuskopiointikohteen määrittäminen vaatii backup:manage- tai system:root-oikeuden.",
       "freqDaily": "Päivittäin",

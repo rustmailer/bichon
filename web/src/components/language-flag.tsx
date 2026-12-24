@@ -25,10 +25,12 @@ import ArFlag from 'country-flag-icons/string/3x2/SA'
 import CsFlag from 'country-flag-icons/string/3x2/CZ'
 import DaFlag from 'country-flag-icons/string/3x2/DK'
 import DeFlag from 'country-flag-icons/string/3x2/DE'
+import ElFlag from 'country-flag-icons/string/3x2/GR'
 import EnFlag from 'country-flag-icons/string/3x2/GB'
 import EsFlag from 'country-flag-icons/string/3x2/ES'
 import FiFlag from 'country-flag-icons/string/3x2/FI'
 import FrFlag from 'country-flag-icons/string/3x2/FR'
+import HuFlag from 'country-flag-icons/string/3x2/HU'
 import ItFlag from 'country-flag-icons/string/3x2/IT'
 import JpFlag from 'country-flag-icons/string/3x2/JP'
 import KoFlag from 'country-flag-icons/string/3x2/KR'
@@ -48,10 +50,12 @@ const FLAG_SVGS: Record<string, string> = {
   cs: CsFlag,
   da: DaFlag,
   de: DeFlag,
+  el: ElFlag,
   en: EnFlag,
   es: EsFlag,
   fi: FiFlag,
   fr: FrFlag,
+  hu: HuFlag,
   it: ItFlag,
   jp: JpFlag,
   ko: KoFlag,

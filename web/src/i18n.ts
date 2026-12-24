@@ -25,9 +25,11 @@ import en from './locales/en.json'
 import zh from './locales/zh.json'
 import ar from './locales/ar.json'
 import de from './locales/de.json'
+import el from './locales/el.json'
 import es from './locales/es.json'
 import fi from './locales/fi.json'
 import fr from './locales/fr.json'
+import hu from './locales/hu.json'
 import it from './locales/it.json'
 import jp from './locales/jp.json'
 import ko from './locales/ko.json'
@@ -61,9 +63,11 @@ i18n
       cs: { translation: cs },
       da: { translation: da },
       de: { translation: de },
+      el: { translation: el },
       es: { translation: es },
       fi: { translation: fi },
       fr: { translation: fr },
+      hu: { translation: hu },
       it: { translation: it },
       jp: { translation: jp },
       ko: { translation: ko },

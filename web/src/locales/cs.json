@@ -3007,7 +3007,7 @@
       "hmacSecretHint": "Podpis se odesílá v hlavičce X-Siem-Signature jako sha256=<hex> nezpracovaného těla požadavku.",
       "loadFailed": "Konfiguraci SIEM se nepodařilo načíst",
       "mapping": "Mapování polí",
-      "mappingHint": "Jedno pravidlo na řádek: set <cesta> = \"literál\" · set <cesta> = {{field}} · copy <z> = <do> · rename <z> = <do> · drop <cesta> … Cesty se zapisují s tečkami; {{field}} vloží řetězcovou podobu, samotné {{field}} zkopíruje hodnotu beze změny. Pravidla se na každou událost uplatňují shora dolů.",
+      "mappingHint": "Jedno pravidlo na řádek: set <path> = \"literál\" · set <path> = {{field}} · copy <from> = <to> · rename <from> = <to> · drop <path> … Cesty se zapisují s tečkami; {{field}} vloží řetězcovou podobu, samotné {{field}} zkopíruje hodnotu beze změny. Pravidla se na každou událost uplatňují shora dolů.",
       "mappingPlaceholder": "set payload.host = \"bichon\"\nrename user = actor\ncopy seq = event_id\ndrop prev_hash",
       "pollInterval": "Interval dotazování (s)",
       "retryBaseDelay": "Základní prodleva (s)",
