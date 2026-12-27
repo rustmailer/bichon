@@ -9,17 +9,23 @@
 // (at your option) any later version.
 //
 
+import type { ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
-import { Mail, Users, Inbox, Zap, Paperclip } from 'lucide-react';
-import { formatBytes, formatNumber } from '@/lib/utils';
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import {
+  Database,
+  Inbox,
+  LayoutDashboard,
+  Mail,
+  Paperclip,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import { cn, formatBytes, formatNumber } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { get_dashboard_stats, Group, INITIAL_DASHBOARD_STATS, TimeBucket } from '@/api/system/api';
 import { MinimalAccount } from '@/api/account/api';
-//import { MOCK_DASHBOARD_STATS } from '@/api/system/mock-dashboard';
 import { Main } from '@/components/layout/main';
 import { FixedHeader } from '@/components/layout/fixed-header';
 import { useTranslation } from 'react-i18next';
@@ -36,61 +42,175 @@ import {
 
 interface DailyActivity {
   date: string;
+  fullDate: string;
   count: number;
   timestamp_ms: number;
 }
 
+type QuickSearchParams = {
+  pageSize?: number;
+  sortOrder?: 'asc' | 'desc';
+};
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CARD_CLASS = 'rounded-xl border shadow-none';
+
 function convertRecentActivity(timeBuckets: TimeBucket[], locale: string): DailyActivity[] {
-  const dateFormatter = new Intl.DateTimeFormat(locale, {
+  const shortFormatter = new Intl.DateTimeFormat(locale, {
     month: 'short',
+    day: 'numeric',
+  });
+  const fullFormatter = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'long',
     day: 'numeric',
   });
 
   return timeBuckets.map(bucket => {
     const date = new Date(bucket.timestamp_ms);
     return {
-      date: dateFormatter.format(date),
+      date: shortFormatter.format(date),
+      fullDate: fullFormatter.format(date),
       count: bucket.count,
       timestamp_ms: bucket.timestamp_ms,
     };
   });
 }
 
-const formatTooltipDate = (timestamp_ms: number, locale: string): string => {
-  const date = new Date(timestamp_ms);
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(date);
-};
-
-const MetricCardSkeleton = () => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-4 w-4" />
-    </CardHeader>
-    <CardContent>
-      <Skeleton className="h-8 w-24 mb-1" />
-      <Skeleton className="h-3 w-20" />
-    </CardContent>
-  </Card>
-);
-
-const EmptyChart = ({ title }: { title: string }) => (
-  <div className="h-36 flex flex-col items-center justify-center text-muted-foreground">
-    <Inbox className="h-12 w-12 mb-3 opacity-40" />
-    <p className="text-xs font-medium">{title}</p>
+const MetricCellSkeleton = () => (
+  <div className="space-y-2.5 bg-card p-5">
+    <Skeleton className="h-4 w-24" />
+    <Skeleton className="h-7 w-28" />
+    <Skeleton className="h-3 w-20" />
   </div>
 );
 
-const EmptyTable = ({ title }: { title: string }) => (
-  <div className="py-10 text-center text-muted-foreground">
-    <Inbox className="h-10 w-10 mx-auto mb-3 opacity-40" />
-    <p className="text-xs font-medium">{title}</p>
-  </div>
-);
+function StatCell({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  hint: ReactNode;
+  icon: LucideIcon;
+}) {
+  return (
+    <div className="flex flex-col bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <Icon className="h-4 w-4 shrink-0 text-chart-1" aria-hidden="true" />
+      </div>
+      <p className="mt-2 text-[28px] font-semibold leading-none tracking-tight text-foreground">
+        {value}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+function LegendRow({
+  swatch,
+  label,
+  value,
+}: {
+  swatch: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
+        <span className={cn('h-1.5 w-4 shrink-0 rounded-full', swatch)} aria-hidden="true" />
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className="shrink-0 font-medium tabular-nums text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+interface TopListRow {
+  id: string;
+  label: string;
+  tooltip?: string;
+  value: string;
+  weight: number;
+  onSelect: () => void;
+}
+
+function TopListCard({
+  title,
+  rows,
+  emptyText,
+}: {
+  title: string;
+  rows: TopListRow[];
+  emptyText: string;
+}) {
+  const maxWeight = Math.max(...rows.map(row => row.weight), 1);
+
+  return (
+    <Card className={cn(CARD_CLASS, 'flex flex-col')}>
+      <CardHeader className="border-b border-border/60 px-5 py-3.5">
+        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        {rows.length > 0 ? (
+          <ul className="p-2">
+            {rows.map((row, index) => {
+              const barPercent =
+                row.weight > 0 ? Math.max(4, Math.min(100, (row.weight / maxWeight) * 100)) : 0;
+              return (
+                <li key={row.id}>
+                  <TooltipUI>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={row.onSelect}
+                        className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors duration-150 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card motion-reduce:transition-none"
+                      >
+                        <span className="w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground/90 transition-colors group-hover:text-foreground group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-2 motion-reduce:transition-none">
+                            {row.label}
+                          </span>
+                          <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-muted">
+                            <span
+                              className="block h-full rounded-full bg-chart-1/80"
+                              style={{ width: `${barPercent}%` }}
+                            />
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">
+                          {row.value}
+                        </span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-md break-all">
+                      {row.tooltip || row.label}
+                    </TooltipContent>
+                  </TooltipUI>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="flex flex-col items-center justify-center px-4 py-10 text-center text-muted-foreground">
+            <Inbox className="mb-2 h-8 w-8 opacity-40" aria-hidden="true" />
+            <p className="text-xs font-medium">{emptyText}</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function MailArchiveDashboard() {
   const token = getToken();
@@ -105,13 +225,11 @@ export default function MailArchiveDashboard() {
   const { t, i18n } = useTranslation();
   const currentLocale = i18n.resolvedLanguage || i18n.language || navigator.language;
 
-
   const stats1 = stats ?? INITIAL_DASHBOARD_STATS;
   const { edition } = useEdition();
   const brandName = editionBrandName(edition);
   const currentYear = new Date().getFullYear();
-  const copyrightYears = currentYear > 2025 ? `2025-${currentYear}` : '2025';
-
+  const copyrightYears = currentYear > 2025 ? `2025–${currentYear}` : '2025';
 
   // Filesystem usage cannot be attributed per account. A restricted caller
   // gets scoped email counts but no physical storage figures; the backend
@@ -123,23 +241,30 @@ export default function MailArchiveDashboard() {
   // for information but deliberately excluded from the ratio.
   const emailDataSize = storageAvailable ? stats1.storage_usage_bytes ?? 0 : 0;
   const indexSize = storageAvailable ? stats1.index_usage_bytes ?? 0 : 0;
+  const savedBytes = storageAvailable ? Math.max(0, logicalSize - emailDataSize) : 0;
 
-  const savingsPercent = storageAvailable && logicalSize > 0
-    ? Math.max(0, ((1 - emailDataSize / logicalSize) * 100)).toFixed(1)
-    : null;
+  const savingsPercent =
+    storageAvailable && logicalSize > 0
+      ? Math.max(0, (1 - emailDataSize / logicalSize) * 100).toFixed(1)
+      : null;
 
   // Scale by the larger of the two so the bar never overflows when the stored
   // data exceeds the original size. The empty part is the saved space.
   const barScale = Math.max(logicalSize, emailDataSize, 1);
-  const blobWidth = (emailDataSize / barScale) * 100;
+  const storedWidth = storageAvailable && logicalSize > 0 ? (emailDataSize / barScale) * 100 : 0;
+  const savedWidth = storageAvailable && logicalSize > 0 ? (savedBytes / barScale) * 100 : 0;
 
-  const totalAttachments = (stats1.with_attachment_count ?? 0) + (stats1.without_attachment_count ?? 0);
-  const attachmentRatio = totalAttachments > 0 ? (stats1.with_attachment_count ?? 0) / totalAttachments : 0;
+  const withAttachmentCount = stats1.with_attachment_count ?? 0;
+  const withoutAttachmentCount = stats1.without_attachment_count ?? 0;
+  const totalAttachments = withAttachmentCount + withoutAttachmentCount;
+  const attachmentRatio = totalAttachments > 0 ? withAttachmentCount / totalAttachments : 0;
+  const withAttachmentPercent = attachmentRatio * 100;
 
-  const hasRecentActivity = stats1.recent_activity && stats1.recent_activity.length > 0;
-  const hasTopSenders = stats1.top_senders && stats1.top_senders.length > 0;
-  const hasTopEmails = stats1.top_largest_emails && stats1.top_largest_emails.length > 0;
-  const hasTopAccounts = stats1.top_accounts && stats1.top_accounts.length > 0;
+  const activity = stats1.recent_activity?.length
+    ? convertRecentActivity(stats1.recent_activity, currentLocale)
+    : [];
+  const hasRecentActivity = activity.length > 0;
+  const activityTotal = activity.reduce((sum, bucket) => sum + bucket.count, 0);
 
   const { minimalList } = useMinimalAccountList();
   // Resolve the account a top_accounts row refers to. The row key is the
@@ -155,527 +280,454 @@ export default function MailArchiveDashboard() {
     return minimalList.find(a => a.email === acc.key) ?? null;
   };
 
-  const handleQuickSearch = (filter: Record<string, any>) => {
+  const handleQuickSearch = (filter: Record<string, unknown>) => {
     navigate({
       to: '/search',
-      search: (prev: any) => ({
+      search: (prev: QuickSearchParams) => ({
         page: 1,
         pageSize: prev.pageSize ?? 50,
         // Leave sortBy unset: the backend defaults to RELEVANCE when the
         // query has a text term, DATE otherwise.
-        sortOrder: prev.sortOrder ?? "desc",
+        sortOrder: prev.sortOrder ?? 'desc',
         q: JSON.stringify(filter),
       }),
     });
   };
 
-
-  const handleQuickAttachmentSearch = (filter: Record<string, any>) => {
+  const handleQuickAttachmentSearch = (filter: Record<string, unknown>) => {
     navigate({
       to: '/attachment',
-      search: (prev: any) => ({
+      search: (prev: QuickSearchParams) => ({
         page: 1,
         pageSize: prev.pageSize ?? 50,
         // Leave sortBy unset: the backend defaults to RELEVANCE when the
         // query has a text term, DATE otherwise.
-        sortOrder: prev.sortOrder ?? "desc",
+        sortOrder: prev.sortOrder ?? 'desc',
         q: JSON.stringify(filter),
       }),
     });
   };
 
-  const attachmentData = totalAttachments > 0
-    ? [
-      { name: 'With Attachments', value: attachmentRatio, fill: 'hsl(var(--primary))' },
-      { name: 'No Attachments', value: 1 - attachmentRatio, fill: 'hsl(var(--muted))' },
-    ]
-    : [
-      { name: 'No Data', value: 1, fill: 'hsl(var(--muted))' },
-    ];
+  const senderRows: TopListRow[] = (stats1.top_senders ?? []).slice(0, 10).map((s, i) => ({
+    id: `${s.key}-${i}`,
+    label: s.key,
+    tooltip: s.key,
+    value: formatNumber(s.count),
+    weight: s.count,
+    onSelect: () => handleQuickSearch({ from: s.key }),
+  }));
+
+  const largeEmailRows: TopListRow[] = (stats1.top_largest_emails ?? []).slice(0, 10).map((m, i) => {
+    const subject = m.subject || t('dashboard.noSubject');
+    return {
+      id: `${m.id}-${i}`,
+      label: subject,
+      tooltip: subject,
+      value: formatBytes(m.size_bytes),
+      weight: m.size_bytes,
+      onSelect: () => handleQuickSearch({ id: m.id }),
+    };
+  });
+
+  const largeAttachmentRows: TopListRow[] = (stats1.top_largest_attachments ?? [])
+    .slice(0, 10)
+    .map((a, i) => {
+      const name = a.name || 'Unnamed';
+      return {
+        id: `${a.id}-${i}`,
+        label: name,
+        tooltip: name,
+        value: formatBytes(a.size_bytes),
+        weight: a.size_bytes,
+        onSelect: () => handleQuickAttachmentSearch({ id: a.id }),
+      };
+    });
+
+  const topAccountRows: TopListRow[] = (stats1.top_accounts ?? []).slice(0, 10).map((acc, i) => {
+    const account = resolveTopAccount(acc);
+    return {
+      id: `${acc.account_id ?? acc.key}-${i}`,
+      label: account?.name || acc.key,
+      tooltip: acc.key,
+      value: formatNumber(acc.count),
+      weight: acc.count,
+      onSelect: () => handleQuickSearch({ account_ids: [account?.id || 0] }),
+    };
+  });
 
   if (isLoading) {
     return (
-      <div className="flex-1 space-y-6 p-6 md:p-8">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {[...Array(4)].map((_, i) => <MetricCardSkeleton key={i} />)}
-        </div>
-        <Skeleton className="h-36 w-full" />
-      </div>
+      <>
+        <FixedHeader />
+        <Main>
+          <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-8">
+            <Skeleton className="h-8 w-40" />
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <MetricCellSkeleton key={i} />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
+              <Skeleton className="h-[300px] rounded-xl lg:col-span-2 xl:col-span-6" />
+              <Skeleton className="h-[300px] rounded-xl xl:col-span-3" />
+              <Skeleton className="h-[300px] rounded-xl xl:col-span-3" />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-[440px] rounded-xl" />
+              ))}
+            </div>
+          </div>
+        </Main>
+      </>
     );
   }
 
   return (
     <TooltipProvider delayDuration={200}>
       <FixedHeader />
-      <Main fixed higher>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-3 pb-0 md:px-8 xl:overflow-hidden">
-          {/* Top Metrics */}
-          <div className="grid shrink-0 gap-4 grid-cols-1 md:grid-cols-12">
-            <Card className="md:col-span-2 lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.mailAccounts')}</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">{formatNumber(stats1.account_count)}</div>
-                <p className="text-xs text-muted-foreground">{t('dashboard.connected')}</p>
-              </CardContent>
-            </Card>
+      <Main>
+        <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-8">
+          {/* Page title */}
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border bg-card text-chart-1">
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h1 className="text-xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
+          </div>
 
-            <Card className="md:col-span-2 lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.totalEmails')}</CardTitle>
-                <Mail className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">{formatNumber(stats1.email_count)}</div>
-                <p className="text-xs text-muted-foreground">{t('dashboard.syncedLocally')}</p>
-              </CardContent>
-            </Card>
+          {/* KPI band */}
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
+            <StatCell
+              label={t('dashboard.mailAccounts')}
+              value={formatNumber(stats1.account_count)}
+              hint={t('dashboard.connected')}
+              icon={Users}
+            />
+            <StatCell
+              label={t('dashboard.totalEmails')}
+              value={formatNumber(stats1.email_count)}
+              hint={t('dashboard.syncedLocally')}
+              icon={Mail}
+            />
+            <StatCell
+              label={t('dashboard.totalAttachments')}
+              value={formatNumber(stats1.attachment_count)}
+              hint={t('dashboard.regularAttachments')}
+              icon={Paperclip}
+            />
+            <StatCell
+              label={t('dashboard.totalEmailSize')}
+              value={formatBytes(logicalSize)}
+              hint={
+                <>
+                  {t('dashboard.actualDiskUsage')}
+                  {': '}
+                  {storageAvailable ? formatBytes(emailDataSize) : '—'}
+                </>
+              }
+              icon={Database}
+            />
+          </div>
 
-            <Card className="md:col-span-2 lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.totalAttachments')}</CardTitle>
-                <Paperclip className="h-4 w-4 text-muted-foreground" />
+          {/* Analytics row */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
+            <Card className={cn(CARD_CLASS, 'flex flex-col lg:col-span-2 xl:col-span-6')}>
+              <CardHeader className="space-y-1 px-5 pb-3 pt-4">
+                <CardTitle className="text-sm font-semibold">{t('dashboard.newEmails')}</CardTitle>
+                <CardDescription className="text-xs">{t('dashboard.dayTrend')}</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="text-xl font-bold">{formatNumber(stats1.attachment_count)}</div>
-                <p className="text-xs text-muted-foreground">{t('dashboard.regularAttachments')}</p>
-              </CardContent>
-            </Card>
-            <Card className="md:col-span-6 lg:col-span-6">
-              <CardHeader className="flex flex-row items-center justify-between pt-2 pb-1 px-4">
-                <CardTitle className="text-xs font-bold flex items-center gap-1 uppercase">
-                  <Zap className="h-3.5 w-3.5" />
-                  {t('dashboard.efficiency')}
-                </CardTitle>
-                <div className="flex flex-col items-end leading-none">
-                  <span className="text-sm font-black text-primary">
-                    {savingsPercent === null ? '—' : `${savingsPercent}%`}
-                  </span>
-                  <span className="text-[9px] font-bold text-primary uppercase">{t('dashboard.saved', 'Saved')}</span>
-                </div>
-              </CardHeader>
-              <CardContent className="py-2.5 space-y-2">
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden flex">
-                  <div className="h-full bg-primary transition-all" style={{ width: `${blobWidth}%` }} />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <div className="flex justify-between items-center text-[11px]">
-                    <div className="flex items-center gap-1.5 overflow-hidden">
-                      <span className="text-muted-foreground uppercase text-[9px] shrink-0">{t('dashboard.logicalVolume')}:</span>
-                      <span className="font-bold tracking-tight truncate">{formatBytes(logicalSize)}</span>
+              <CardContent className="px-5 pb-5 pt-0">
+                {hasRecentActivity ? (
+                  <>
+                    <div
+                      className="h-[220px] w-full"
+                      role="img"
+                      aria-label={`${t('dashboard.newEmails')} — ${t('dashboard.dayTrend')}: ${formatNumber(activityTotal)} ${t('dashboard.emails')}`}
+                    >
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={activity} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                          <defs>
+                            <linearGradient
+                              id="dashboard-activity-bar"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                offset="0%"
+                                stopColor="hsl(var(--chart-1))"
+                                stopOpacity={1}
+                              />
+                              <stop
+                                offset="100%"
+                                stopColor="hsl(var(--chart-1))"
+                                stopOpacity={0.7}
+                              />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid
+                            vertical={false}
+                            stroke="hsl(var(--border))"
+                            strokeOpacity={0.7}
+                          />
+                          <XAxis
+                            dataKey="date"
+                            tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                            tickLine={false}
+                            axisLine={{ stroke: 'hsl(var(--border))' }}
+                            tickMargin={10}
+                            interval="preserveStartEnd"
+                            minTickGap={28}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                            tickLine={false}
+                            axisLine={false}
+                            allowDecimals={false}
+                            tickCount={4}
+                            width={44}
+                            tickFormatter={(v) => formatNumber(v as number)}
+                          />
+                          <Tooltip
+                            cursor={{ fill: 'hsl(var(--muted))' }}
+                            content={({ active, payload }) => {
+                              if (!active || !payload?.length) return null;
+                              const point = payload[0].payload as DailyActivity;
+                              return (
+                                <div className="rounded-lg border bg-popover px-3 py-2 text-popover-foreground shadow-sm">
+                                  <p className="text-xs font-medium">{point.fullDate}</p>
+                                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                    <span
+                                      className="h-1.5 w-3 rounded-full bg-chart-1"
+                                      aria-hidden="true"
+                                    />
+                                    {t('dashboard.emails')}:{' '}
+                                    <span className="font-semibold tabular-nums text-foreground">
+                                      {formatNumber(point.count)}
+                                    </span>
+                                  </p>
+                                </div>
+                              );
+                            }}
+                          />
+                          <Bar
+                            dataKey="count"
+                            fill="url(#dashboard-activity-bar)"
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={20}
+                            isAnimationActive={!prefersReducedMotion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
                     </div>
-                    <div className="flex items-center gap-1.5 overflow-hidden ml-2">
-                      <span className="text-muted-foreground uppercase text-[9px] shrink-0">{t('dashboard.actualDiskUsage')}:</span>
-                      <span className="font-bold tracking-tight truncate">
-                        {storageAvailable ? formatBytes(emailDataSize) : '—'}
-                      </span>
-                    </div>
+                    <table className="sr-only">
+                      <caption>{t('dashboard.newEmails')}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">{t('dashboard.dayTrend')}</th>
+                          <th scope="col">{t('dashboard.emails')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activity.map(bucket => (
+                          <tr key={bucket.timestamp_ms}>
+                            <td>{bucket.fullDate}</td>
+                            <td>{formatNumber(bucket.count)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  <div className="flex h-[220px] flex-col items-center justify-center text-center text-muted-foreground">
+                    <Inbox className="mb-2 h-10 w-10 opacity-40" aria-hidden="true" />
+                    <p className="text-xs font-medium">{t('dashboard.noRecentActivity')}</p>
                   </div>
-                  <div className="flex justify-between items-center text-[10px]">
-                    <div className="flex items-center gap-1.5 overflow-hidden">
-                      <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                      <span className="text-muted-foreground truncate">
-                        {t('dashboard.dataStorage')}: <span className="text-foreground font-medium">
-                          {storageAvailable ? formatBytes(emailDataSize) : '—'}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 overflow-hidden ml-2">
-                      <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" />
-                      <span className="text-muted-foreground truncate text-right">
-                        {t('dashboard.indexSize')}: <span className="text-foreground font-medium">
-                          {storageAvailable ? formatBytes(indexSize) : '—'}
-                        </span>
-                        {storageAvailable && (
-                          <span className="text-[9px] text-muted-foreground">
-                            ({t('dashboard.indexNotInRatio', 'not in ratio')})
-                          </span>
-                        )}
-                      </span>
-                    </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className={cn(CARD_CLASS, 'flex flex-col xl:col-span-3')}>
+              <CardHeader className="px-5 pb-3 pt-4">
+                <CardTitle className="text-sm font-semibold">{t('dashboard.efficiency')}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-5 px-5 pb-5 pt-0">
+                <div className="space-y-3">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-semibold leading-none tracking-tight text-foreground">
+                      {savingsPercent === null ? '—' : `${savingsPercent}%`}
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t('dashboard.saved')}
+                    </span>
                   </div>
-                  {!storageAvailable && (
-                    <p className="text-[10px] text-muted-foreground">
-                      {t(
-                        'dashboard.storageAdminOnly',
-                        'Storage and compression figures are only available to administrators.'
+                  {storedWidth > 0 || savedWidth > 0 ? (
+                    <div
+                      className="flex h-2 w-full gap-[2px]"
+                      role="img"
+                      aria-label={`${t('dashboard.dataStorage')}: ${formatBytes(emailDataSize)}, ${t('dashboard.logicalVolume')}: ${formatBytes(logicalSize)}`}
+                    >
+                      {storedWidth > 0 && (
+                        <div
+                          className="h-full rounded-full bg-chart-1"
+                          style={{ width: `${storedWidth}%` }}
+                        />
                       )}
-                    </p>
+                      {savedWidth > 0 && (
+                        <div className="h-full flex-1 rounded-full bg-muted-foreground/20" />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="h-2 w-full rounded-full bg-muted" />
                   )}
                 </div>
+
+                <dl className="mt-auto space-y-2.5 text-xs">
+                  <LegendRow
+                    swatch="bg-chart-1"
+                    label={t('dashboard.dataStorage')}
+                    value={storageAvailable ? formatBytes(emailDataSize) : '—'}
+                  />
+                  <LegendRow
+                    swatch="bg-chart-2"
+                    label={t('dashboard.indexSize')}
+                    value={storageAvailable ? formatBytes(indexSize) : '—'}
+                  />
+                  <LegendRow
+                    swatch="bg-muted-foreground/40"
+                    label={t('dashboard.logicalVolume')}
+                    value={formatBytes(logicalSize)}
+                  />
+                </dl>
+
+                <p className="border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">
+                  {storageAvailable ? (
+                    <>
+                      {t('dashboard.indexSize')}: {t('dashboard.indexNotInRatio')}
+                    </>
+                  ) : (
+                    t(
+                      'dashboard.storageAdminOnly',
+                      'Storage and compression figures are only available to administrators.'
+                    )
+                  )}
+                </p>
               </CardContent>
             </Card>
-          </div>
-          <div className="grid shrink-0 grid-cols-1 lg:grid-cols-[3fr_1fr] gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className='text-xs'>{t('dashboard.newEmails')}</CardTitle>
-                <CardDescription className='text-xs'>{t('dashboard.messageDistribution')}</CardDescription>
-              </CardHeader>
-              <CardContent className="h-36">
-                {hasRecentActivity ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={convertRecentActivity(stats1.recent_activity, currentLocale)} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        vertical={false}
-                        stroke="hsl(var(--border))"
-                      />
-                      <XAxis
-                        dataKey="date"
-                        tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                        interval="preserveStart"
-                        tickCount={10}
-                        stroke="hsl(var(--border))"
-                      />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                        stroke="hsl(var(--border))"
-                      />
-                      <Tooltip
-                        cursor={{ fill: 'hsla(var(--primary) / 0.08)' }}
-                        formatter={(v) => formatNumber(v as number)}
-                        content={({ payload }) => {
-                          if (payload && payload.length) {
-                            const dataPoint = payload[0].payload;
-                            const fullDate = formatTooltipDate(dataPoint.timestamp_ms, currentLocale);
-                            return (
-                              <div className="p-2 border rounded-lg shadow-md bg-background">
-                                <p className="font-semibold text-xs mb-1 text-foreground">{fullDate}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {t('dashboard.emails')}: <span className="font-medium text-foreground">{formatNumber(dataPoint.count)}</span>
-                                </p>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Bar dataKey="count" fill="currentColor" className="text-primary" radius={[4, 4, 0, 0]} barSize={26} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <EmptyChart title={t('dashboard.noRecentActivity')} />
-                )}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className='text-xs'>{t('dashboard.attachmentRatio')}</CardTitle>
-                <CardDescription className='text-xs'>
-                  {totalAttachments > 0
-                    ? t('dashboard.attachmentRatioDesc', { percent: (attachmentRatio * 100).toFixed(1) })
-                    : t('dashboard.noEmailsSynced')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex items-center justify-center h-36">
-                <ResponsiveContainer width={220} height={220}>
-                  <PieChart>
-                    <Pie
-                      data={attachmentData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={38}
-                      outerRadius={68}
-                      paddingAngle={4}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {attachmentData.map((entry, i) => (
-                        <Cell key={`cell-${i}`} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(v) =>
-                        totalAttachments > 0 ? `${((v as number) * 100).toFixed(1)}%` : '0%'
-                      }
-                      contentStyle={{
-                        fontSize: '12px',
-                        padding: '4px 8px',
-                        borderRadius: 'var(--radius)',
-                        backgroundColor: 'hsl(var(--background))',
-                        border: '1px solid hsl(var(--border))',
-                        color: 'hsl(var(--foreground))',
-                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-                      }}
-                      itemStyle={{
-                        fontSize: '12px',
-                        color: 'hsl(var(--foreground))',
-                      }}
-                      labelStyle={{
-                        fontSize: '12px',
-                        color: 'hsl(var(--foreground))',
-                        fontWeight: 600,
-                      }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:min-h-0 xl:flex-1">
-            <Card className="overflow-hidden xl:flex xl:flex-col xl:min-h-0">
-              <CardHeader className="!px-4 !pt-4 !pb-1">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.top10Senders')}</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 xl:min-h-0 xl:flex-1">
-                <ScrollArea className="w-full xl:h-full">
-                {hasTopSenders ? (
-                  <Table className="table-fixed">
-                    <TableHeader className="sticky top-0 z-10 bg-card">
-                      <TableRow>
-                        <TableHead className="text-xs">{t('dashboard.sender')}</TableHead>
-                        <TableHead className="w-[96px] text-right text-xs pr-3">{t('dashboard.count')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {stats1.top_senders.map((s) => (
-                        <TableRow key={s.key}>
-                          <TableCell>
-                            <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
-                              <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                              <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center min-w-0">
-                                  <TooltipUI>
-                                    <TooltipTrigger asChild>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleQuickSearch({ from: s.key })
-                                        }}
-                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
-                                      >
-                                        {s.key}
-                                      </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-md break-all">
-                                      {s.key}
-                                    </TooltipContent>
-                                  </TooltipUI>
-                                </span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs pr-3">{formatNumber(s.count)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <EmptyTable title={t('dashboard.noSendersData')} />
-                )}
-                </ScrollArea>
-              </CardContent>
-            </Card>
-            <Card className="overflow-hidden xl:flex xl:flex-col xl:min-h-0">
-              <CardHeader className="!px-4 !pt-4 !pb-1">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.top10LargestEmails')}</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 xl:min-h-0 xl:flex-1">
-                <ScrollArea className="w-full xl:h-full">
-                {hasTopEmails ? (
-                  <Table className="table-fixed">
-                    <TableHeader className="sticky top-0 z-10 bg-card">
-                      <TableRow>
-                        <TableHead className="text-xs">{t('dashboard.subject')}</TableHead>
-                        <TableHead className="w-[96px] text-right text-xs pr-3">{t('dashboard.size')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {stats1.top_largest_emails.map((m, i) => (
-                        <TableRow key={i}>
-                          <TableCell>
-                            <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
-                              <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                              <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center min-w-0">
-                                  <TooltipUI>
-                                    <TooltipTrigger asChild>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleQuickSearch({ id: m.id })
-                                        }}
-                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
-                                      >
-                                        {m.subject || t('dashboard.noSubject')}
-                                      </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-md break-all">
-                                      {m.subject || t('dashboard.noSubject')}
-                                    </TooltipContent>
-                                  </TooltipUI>
-                                </span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs pr-3">{formatBytes(m.size_bytes)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <EmptyTable title={t('dashboard.noLargeEmails')} />
-                )}
-                </ScrollArea>
-              </CardContent>
-            </Card>
-            <Card className="overflow-hidden xl:flex xl:flex-col xl:min-h-0">
-              <CardHeader className="!px-4 !pt-4 !pb-1">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">
-                  {t('dashboard.top10LargestAttachments')}
+
+            <Card className={cn(CARD_CLASS, 'flex flex-col xl:col-span-3')}>
+              <CardHeader className="px-5 pb-3 pt-4">
+                <CardTitle className="text-sm font-semibold">
+                  {t('dashboard.attachmentRatio')}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-0 xl:min-h-0 xl:flex-1">
-                <ScrollArea className="w-full xl:h-full">
-                {stats?.top_largest_attachments?.length ? (
-                  <Table className="table-fixed">
-                    <TableHeader className="sticky top-0 z-10 bg-card">
-                      <TableRow>
-                        <TableHead className="text-xs">{t('attachment.name')}</TableHead>
-                        <TableHead className="w-[96px] text-right text-xs pr-3">{t('dashboard.size')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {stats.top_largest_attachments.slice(0, 10).map((a, i) => (
-                        <TableRow
-                          key={i}
-                          onClick={() => handleQuickAttachmentSearch({ id: a.id })}
-                        >
-                          <TableCell>
-                            <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
-                              <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                              <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center min-w-0">
-                                  <TooltipUI>
-                                    <TooltipTrigger asChild>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleQuickAttachmentSearch({ id: a.id })
-                                        }}
-                                        className="block max-w-[160px] md:max-w-[140px] lg:max-w-[180px] xl:max-w-[200px] truncate text-left hover:text-primary hover:underline transition-colors"
-                                      >
-                                        {a.name || 'Unnamed'}
-                                      </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-md break-all">
-                                      {a.name || 'Unnamed'}
-                                    </TooltipContent>
-                                  </TooltipUI>
-                                </span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs pr-3">
-                            {formatBytes(a.size_bytes)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+              <CardContent className="flex flex-1 flex-col gap-5 px-5 pb-5 pt-0">
+                {totalAttachments > 0 ? (
+                  <>
+                    <div className="space-y-3">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-semibold leading-none tracking-tight text-foreground">
+                          {withAttachmentPercent.toFixed(1)}%
+                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {t('dashboard.withAttachments')}
+                        </span>
+                      </div>
+                      <div
+                        className="flex h-2 w-full gap-[2px]"
+                        role="img"
+                        aria-label={t('dashboard.attachmentRatioDesc', {
+                          percent: withAttachmentPercent.toFixed(1),
+                        })}
+                      >
+                        {withAttachmentPercent > 0 && (
+                          <div
+                            className="h-full rounded-full bg-chart-1"
+                            style={{ width: `${withAttachmentPercent}%` }}
+                          />
+                        )}
+                        {withAttachmentPercent < 100 && (
+                          <div className="h-full flex-1 rounded-full bg-muted-foreground/20" />
+                        )}
+                      </div>
+                    </div>
+
+                    <dl className="mt-auto space-y-2.5 text-xs">
+                      <LegendRow
+                        swatch="bg-chart-1"
+                        label={t('dashboard.withAttachments')}
+                        value={formatNumber(withAttachmentCount)}
+                      />
+                      <LegendRow
+                        swatch="bg-muted-foreground/40"
+                        label={t('dashboard.noAttachments')}
+                        value={formatNumber(withoutAttachmentCount)}
+                      />
+                    </dl>
+                  </>
                 ) : (
-                  <EmptyTable title="No attachment data" />
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
+                    <Inbox className="h-10 w-10 opacity-40" aria-hidden="true" />
+                    <p className="text-xs font-medium">{t('dashboard.noEmailsSynced')}</p>
+                  </div>
                 )}
-                </ScrollArea>
               </CardContent>
             </Card>
-            <Card className="overflow-hidden xl:flex xl:flex-col xl:min-h-0">
-              <CardHeader className="!px-4 !pt-4 !pb-1">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider">{t('dashboard.top10Accounts')}</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 xl:min-h-0 xl:flex-1">
-                <ScrollArea className="w-full xl:h-full">
-                {hasTopAccounts ? (
-                  <Table className="table-fixed">
-                    <TableHeader className="sticky top-0 z-10 bg-card">
-                      <TableRow>
-                        <TableHead className="text-xs">{t('dashboard.account')}</TableHead>
-                        <TableHead className="w-[96px] text-right text-xs pr-3">{t('dashboard.emails')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {stats1.top_accounts.map((acc) => (
-                        <TableRow key={acc.account_id ?? acc.key}>
-                          <TableCell>
-                            <div className="group relative flex items-center w-full min-w-0 h-full px-2 overflow-hidden">
-                              <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                              <div className="text-xs flex flex-wrap gap-x-1 min-w-0 flex-1">
-                                <span className="flex items-center min-w-0">
-                                  {(() => {
-                                    const account = resolveTopAccount(acc);
-                                    const label = account?.name || acc.key;
-                                    const btn = (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleQuickSearch({ account_ids: [account?.id || 0] })
-                                        }}
-                                        className="block max-w-[180px] md:max-w-[160px] lg:max-w-[200px] xl:max-w-[220px] truncate text-left hover:text-primary hover:underline transition-colors"
-                                      >
-                                        {label}
-                                      </button>
-                                    );
-                                    return (
-                                      <TooltipUI>
-                                        <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                                        <TooltipContent side="top" className="max-w-md break-all">
-                                          {acc.key}
-                                        </TooltipContent>
-                                      </TooltipUI>
-                                    );
-                                  })()}
-                                </span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs pr-3">{formatNumber(acc.count)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <EmptyTable title={t('dashboard.noAccountData')} />
-                )}
-                </ScrollArea>
-              </CardContent>
-            </Card>
+          </div>
+
+          {/* Top lists */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <TopListCard
+              title={t('dashboard.top10Senders')}
+              rows={senderRows}
+              emptyText={t('dashboard.noSendersData')}
+            />
+            <TopListCard
+              title={t('dashboard.top10LargestEmails')}
+              rows={largeEmailRows}
+              emptyText={t('dashboard.noLargeEmails')}
+            />
+            <TopListCard
+              title={t('dashboard.top10LargestAttachments')}
+              rows={largeAttachmentRows}
+              emptyText={t('dashboard.noAttachments')}
+            />
+            <TopListCard
+              title={t('dashboard.top10Accounts')}
+              rows={topAccountRows}
+              emptyText={t('dashboard.noAccountData')}
+            />
           </div>
         </div>
       </Main>
 
-      <div className="mt-auto shrink-0 px-6 py-2 text-center text-xs text-muted-foreground border-t">
-        <p>
-          © {copyrightYears}{" "}
-          <a
-            href="https://bichon.rustmailer.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline font-medium"
-          >
-            {brandName}
-          </a>
+      <footer className="mt-auto shrink-0 border-t">
+        <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground">
+          <p>
+            © {copyrightYears}{' '}
+            <a
+              href="https://bichon.rustmailer.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground/80 hover:text-foreground hover:underline"
+            >
+              {brandName}
+            </a>
+          </p>
           {stats1.system_version && (
-            <>
-              <span className="mx-2 opacity-50">•</span>
-              <a
-                href={`https://github.com/rustmailer/bichon/releases/tag/${stats1.system_version}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline font-mono"
-              >
-                v{stats1.system_version}
-              </a>
-            </>
+            <a
+              href={`https://github.com/rustmailer/bichon/releases/tag/${stats1.system_version}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-foreground hover:underline"
+            >
+              v{stats1.system_version}
+            </a>
           )}
-        </p>
-      </div>
+        </div>
+      </footer>
     </TooltipProvider>
   );
 }
