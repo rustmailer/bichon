@@ -1197,9 +1197,9 @@ export default function DocumentsPage() {
                                         {entry.effective.correspondent_name}
                                       </span>
                                     )}
-                                    {invoice?.counterparty_vat && (
+                                    {entry.effective?.correspondent_vat && (
                                       <span className='font-mono'>
-                                        {invoice.counterparty_vat}
+                                        {entry.effective.correspondent_vat}
                                       </span>
                                     )}
                                     {entry.hidden && (

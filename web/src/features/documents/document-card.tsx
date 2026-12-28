@@ -108,10 +108,13 @@ function CardTags({
  */
 function InvoiceThumb({
   invoice,
+  vat,
   tags,
   onTagClick,
 }: {
   invoice: InvoiceFields
+  /** Effective counterparty VAT (correspondent override wins). */
+  vat?: string | null
   tags: DocumentTag[]
   onTagClick?: (tagId: number) => void
 }) {
@@ -127,6 +130,11 @@ function InvoiceThumb({
           <p className='mt-0.5 truncate font-mono text-[10px] leading-tight text-muted-foreground'>
             {invoice.document_number ?? ''}
           </p>
+          {vat && (
+            <p className='mt-0.5 truncate font-mono text-[10px] leading-tight text-muted-foreground'>
+              {vat}
+            </p>
+          )}
           <p className='mt-0.5 truncate text-[10px] leading-tight text-muted-foreground'>
             {subtypeLabel(invoice.subtype)}
             {invoice.country_code ? ` · ${invoice.country_code}` : ''}
@@ -290,6 +298,7 @@ export function DocumentCard({
           {invoice ? (
             <InvoiceThumb
               invoice={invoice}
+              vat={entry.effective?.correspondent_vat}
               tags={ownTags}
               onTagClick={onTagClick}
             />

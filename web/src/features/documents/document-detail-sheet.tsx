@@ -170,7 +170,14 @@ function Field({
 }
 
 /** The "paper slip": the extracted invoice facts laid out like an invoice. */
-function InvoiceSlip({ invoice }: { invoice: InvoiceFields }) {
+function InvoiceSlip({
+  invoice,
+  sellerVat,
+}: {
+  invoice: InvoiceFields
+  /** Effective counterparty VAT (correspondent override wins). */
+  sellerVat?: string | null
+}) {
   const { t } = useTranslation()
   const currency = invoice.currency ?? null
   const warnings = invoice.payload?.warnings ?? []
@@ -184,8 +191,8 @@ function InvoiceSlip({ invoice }: { invoice: InvoiceFields }) {
   if (invoice.buyer_name) {
     facts.push([t('documents.buyer', 'Buyer'), invoice.buyer_name])
   }
-  if (invoice.counterparty_vat) {
-    facts.push([t('documents.sellerVat', 'Seller VAT'), invoice.counterparty_vat])
+  if (sellerVat) {
+    facts.push([t('documents.sellerVat', 'Seller VAT'), sellerVat])
   }
   if (invoice.buyer_vat) {
     facts.push([t('documents.buyerVat', 'Buyer VAT'), invoice.buyer_vat])
@@ -574,6 +581,11 @@ export function DocumentDetailSheet({
                 {detail.effective?.correspondent_name && (
                   <span>{detail.effective.correspondent_name}</span>
                 )}
+                {detail.effective?.correspondent_vat && (
+                  <span className='font-mono'>
+                    {detail.effective.correspondent_vat}
+                  </span>
+                )}
                 {accountEmail && <span>{accountEmail}</span>}
               </div>
             </SheetHeader>
@@ -581,7 +593,10 @@ export function DocumentDetailSheet({
             <ScrollArea className='min-h-0 flex-1'>
               <div className='space-y-8 px-6 py-5'>
                 {invoice ? (
-                  <InvoiceSlip invoice={invoice} />
+                  <InvoiceSlip
+                    invoice={invoice}
+                    sellerVat={detail.effective?.correspondent_vat}
+                  />
                 ) : (
                   <div className='flex items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground'>
                     <ReceiptText className='h-4 w-4 shrink-0' />

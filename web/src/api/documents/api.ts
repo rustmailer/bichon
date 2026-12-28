@@ -100,6 +100,9 @@ export interface DocumentEntry {
     title?: string | null
     correspondent_id?: number | null
     correspondent_name?: string | null
+    /** Effective counterparty VAT: the linked correspondent's VAT, or the
+     *  parsed invoice value when no correspondent is linked. */
+    correspondent_vat?: string | null
     document_date?: string | null
   }
   occurrences?: DocumentOccurrence[]
