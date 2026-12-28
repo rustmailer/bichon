@@ -25,7 +25,7 @@ import {
   type SettingsNavItem,
 } from './components/nav-model'
 import { SettingsMobileNav, SettingsRail } from './components/settings-nav'
-import { BadgeCheck, Bot, Brush, Building2, FileCode2, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
+import { BadgeCheck, Bot, Brush, Building2, FileCode2, FileText, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -161,6 +161,13 @@ export default function Settings() {
       group: groups.administration,
       wide: true,
       visible: !isDesktop && canGlobal('system:root'),
+    },
+    {
+      title: t('settings.sidebar.documents', 'Documents'),
+      href: '/settings/documents',
+      icon: <FileText size={iconSize} />,
+      group: groups.administration,
+      visible: (isPro || isDesktop) && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       // Pro-only: Community always checks for updates and has no switch.

@@ -486,3 +486,25 @@ export async function batch_update_documents(
     failed: data?.failed ?? [],
   }
 }
+
+export interface DocumentsSettings {
+  enabled: boolean
+}
+
+/** Pro/Enterprise/Desktop: site-wide document library switch. */
+export async function get_documents_settings(): Promise<DocumentsSettings> {
+  const { data } = await axiosInstance.get<DocumentsSettings>(
+    'api/v1/documents/settings'
+  )
+  return data
+}
+
+export async function update_documents_settings(
+  enabled: boolean
+): Promise<DocumentsSettings> {
+  const { data } = await axiosInstance.put<DocumentsSettings>(
+    'api/v1/documents/settings',
+    { enabled }
+  )
+  return data
+}

@@ -152,7 +152,12 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 
 export default function DocumentsPage() {
   const { t } = useTranslation()
-  const { isLoading: editionLoading, isPro, isDesktop } = useEdition()
+  const {
+    isLoading: editionLoading,
+    isPro,
+    isDesktop,
+    documentsEnabled,
+  } = useEdition()
   const { minimalList } = useMinimalAccountList()
   const { require_any_permission } = useCurrentUser()
   const queryClient = useQueryClient()
@@ -271,7 +276,7 @@ export default function DocumentsPage() {
         tags,
       }
     },
-    enabled: scopeAccountIds.length > 0,
+    enabled: scopeAccountIds.length > 0 && documentsEnabled,
   })
 
   // Seed the per-account caches used by the detail sheet / manage dialog so
@@ -627,7 +632,7 @@ export default function DocumentsPage() {
     queryKey: ['documents-export-count', selectedAccount, typeId, correspondentId, status, dateFromStr, dateToStr, tagId, q],
     queryFn: () =>
       list_documents({ ...exportParams(), page: 1, page_size: 1 }),
-    enabled: exportOpen && showHidden,
+    enabled: exportOpen && showHidden && documentsEnabled,
   })
   const exportCount = showHidden
     ? exportCountQuery.data?.total_items
@@ -796,6 +801,21 @@ export default function DocumentsPage() {
         <Main>
           <p className='text-sm text-muted-foreground'>
             {t('common.noPermission')}
+          </p>
+        </Main>
+      </>
+    )
+  }
+  if (!editionLoading && !documentsEnabled) {
+    return (
+      <>
+        <FixedHeader />
+        <Main>
+          <p className='text-sm text-muted-foreground'>
+            {t(
+              'documents.disabled',
+              'The document library is turned off. An administrator can enable it in Settings.'
+            )}
           </p>
         </Main>
       </>

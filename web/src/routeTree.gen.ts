@@ -91,6 +91,9 @@ const AuthenticatedUsersApiTokensLazyImport = createFileRoute(
 const AuthenticatedSettingsUpdatesLazyImport = createFileRoute(
   '/_authenticated/settings/updates',
 )()
+const AuthenticatedSettingsDocumentsLazyImport = createFileRoute(
+  '/_authenticated/settings/documents',
+)()
 const AuthenticatedSettingsSsoLazyImport = createFileRoute(
   '/_authenticated/settings/sso',
 )()
@@ -439,6 +442,17 @@ const AuthenticatedSettingsUpdatesLazyRoute =
     getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/settings/updates.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+
+const AuthenticatedSettingsDocumentsLazyRoute =
+  AuthenticatedSettingsDocumentsLazyImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/documents.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -895,6 +909,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsSsoLazyImport
       parentRoute: typeof AuthenticatedSettingsRouteLazyImport
     }
+    '/_authenticated/settings/documents': {
+      id: '/_authenticated/settings/documents'
+      path: '/documents'
+      fullPath: '/settings/documents'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsLazyImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
+    }
     '/_authenticated/settings/updates': {
       id: '/_authenticated/settings/updates'
       path: '/updates'
@@ -1023,6 +1044,7 @@ interface AuthenticatedSettingsRouteLazyRouteChildren {
   AuthenticatedSettingsSiemLazyRoute: typeof AuthenticatedSettingsSiemLazyRoute
   AuthenticatedSettingsSsoLazyRoute: typeof AuthenticatedSettingsSsoLazyRoute
   AuthenticatedSettingsUpdatesLazyRoute: typeof AuthenticatedSettingsUpdatesLazyRoute
+  AuthenticatedSettingsDocumentsLazyRoute: typeof AuthenticatedSettingsDocumentsLazyRoute
   AuthenticatedSettingsIndexLazyRoute: typeof AuthenticatedSettingsIndexLazyRoute
 }
 
@@ -1055,6 +1077,8 @@ const AuthenticatedSettingsRouteLazyRouteChildren: AuthenticatedSettingsRouteLaz
     AuthenticatedSettingsSsoLazyRoute: AuthenticatedSettingsSsoLazyRoute,
     AuthenticatedSettingsUpdatesLazyRoute:
       AuthenticatedSettingsUpdatesLazyRoute,
+    AuthenticatedSettingsDocumentsLazyRoute:
+      AuthenticatedSettingsDocumentsLazyRoute,
     AuthenticatedSettingsIndexLazyRoute: AuthenticatedSettingsIndexLazyRoute,
   }
 
@@ -1183,6 +1207,7 @@ export interface FileRoutesByFullPath {
   '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
   '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
   '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
   '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
   '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
   '/attachment': typeof AuthenticatedAttachmentIndexRoute
@@ -1235,6 +1260,7 @@ export interface FileRoutesByTo {
   '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
   '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
   '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
   '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
   '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
   '/attachment': typeof AuthenticatedAttachmentIndexRoute
@@ -1292,6 +1318,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
   '/_authenticated/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
   '/_authenticated/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/_authenticated/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
   '/_authenticated/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
   '/_authenticated/users/roles': typeof AuthenticatedUsersRolesLazyRoute
   '/_authenticated/attachment/': typeof AuthenticatedAttachmentIndexRoute
@@ -1349,6 +1376,7 @@ export interface FileRouteTypes {
     | '/settings/siem'
     | '/settings/sso'
     | '/settings/updates'
+    | '/settings/documents'
     | '/users/api-tokens'
     | '/users/roles'
     | '/attachment'
@@ -1399,6 +1427,7 @@ export interface FileRouteTypes {
     | '/settings/siem'
     | '/settings/sso'
     | '/settings/updates'
+    | '/settings/documents'
     | '/users/api-tokens'
     | '/users/roles'
     | '/attachment'
@@ -1454,6 +1483,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/siem'
     | '/_authenticated/settings/sso'
     | '/_authenticated/settings/updates'
+    | '/_authenticated/settings/documents'
     | '/_authenticated/users/api-tokens'
     | '/_authenticated/users/roles'
     | '/_authenticated/attachment/'
@@ -1569,6 +1599,7 @@ export const routeTree = rootRoute
         "/_authenticated/settings/siem",
         "/_authenticated/settings/sso",
         "/_authenticated/settings/updates",
+        "/_authenticated/settings/documents",
         "/_authenticated/settings/"
       ]
     },
@@ -1710,6 +1741,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/settings/updates": {
       "filePath": "_authenticated/settings/updates.lazy.tsx",
+      "parent": "/_authenticated/settings"
+    },
+    "/_authenticated/settings/documents": {
+      "filePath": "_authenticated/settings/documents.lazy.tsx",
       "parent": "/_authenticated/settings"
     },
     "/_authenticated/users/api-tokens": {
