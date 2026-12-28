@@ -63,7 +63,7 @@ export function DatePicker({
           variant='outline'
           data-empty={!selected}
           className={cn(
-            'h-9 w-[240px] justify-start text-start text-sm font-normal',
+            'h-9 w-[240px] justify-start text-start text-xs font-normal',
             'data-[empty=true]:text-muted-foreground',
             className
           )}
@@ -80,6 +80,7 @@ export function DatePicker({
         <Calendar
           mode='single'
           captionLayout='dropdown'
+          className='text-xs'
           selected={selected}
           month={month}
           onMonthChange={setMonth}

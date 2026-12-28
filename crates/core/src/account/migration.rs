@@ -1204,6 +1204,8 @@ impl Account {
         ENVELOPE_MANAGER
             .delete_account_envelopes(account_id)
             .await?;
+        // Pro/Enterprise per-account data (e.g. the document library).
+        crate::ext::account_cleanup::run_cleanups(account_id);
         info!("Account {}: deletion step 6/6 - account record", account_id);
         Self::delete_account(account)?;
         info!("Sequential cleanup completed for account: {}", account_id);

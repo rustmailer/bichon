@@ -1407,6 +1407,68 @@ impl IndexManager {
         }
     }
 
+    /// Batch [`get_envelope_by_id`](Self::get_envelope_by_id): resolve many
+    /// `(account_id, envelope_id)` pairs with one reader reload and one search
+    /// per chunk. Used by view-scope visibility checks that otherwise reload
+    /// the index once per occurrence.
+    pub fn get_envelopes_by_ids(
+        &self,
+        ids: &[(u64, String)],
+    ) -> BichonResult<HashMap<(u64, String), EnvelopeWithAttachments>> {
+        const ID_BATCH: usize = 128;
+        let mut out = HashMap::new();
+        if ids.is_empty() {
+            return Ok(out);
+        }
+        let searcher = self.create_searcher()?;
+        let f = SchemaTools::email_fields();
+        let mut seen = HashSet::new();
+        let unique: Vec<&(u64, String)> = ids
+            .iter()
+            .filter(|(account_id, envelope_id)| seen.insert((*account_id, envelope_id.clone())))
+            .collect();
+        for chunk in unique.chunks(ID_BATCH) {
+            let should_queries: Vec<(Occur, Box<dyn Query>)> = chunk
+                .iter()
+                .map(|(account_id, envelope_id)| {
+                    let query = BooleanQuery::new(vec![
+                        (
+                            Occur::Must,
+                            Box::new(TermQuery::new(
+                                Term::from_field_u64(f.f_account_id, *account_id),
+                                IndexRecordOption::Basic,
+                            )) as Box<dyn Query>,
+                        ),
+                        (
+                            Occur::Must,
+                            Box::new(TermQuery::new(
+                                Term::from_field_text(f.f_id, envelope_id),
+                                IndexRecordOption::Basic,
+                            )) as Box<dyn Query>,
+                        ),
+                    ]);
+                    (Occur::Should, Box::new(query) as Box<dyn Query>)
+                })
+                .collect();
+            let query = BooleanQuery::new(should_queries);
+            let addresses = searcher
+                .search(&query, &DocSetCollector)
+                .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+            for addr in addresses {
+                let doc: TantivyDocument = searcher
+                    .doc(addr)
+                    .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+                if let Some(envelope) = EnvelopeWithAttachments::from_tantivy_doc_opt(&doc)? {
+                    out.insert(
+                        (envelope.envelope.account_id, envelope.envelope.id.clone()),
+                        envelope,
+                    );
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// Resolve an envelope id from its content hash within one account.
     ///
     /// The same content hash may occur in several mailboxes; any of them is

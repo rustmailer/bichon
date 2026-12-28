@@ -145,6 +145,11 @@ export function TopNav() {
                             >
                               {Icon ? <Icon className='h-4 w-4 shrink-0' /> : null}
                               <span className='truncate'>{link.title}</span>
+                              {link.badge ? (
+                                <span className='ml-auto shrink-0 rounded-full bg-primary px-1.5 py-0 text-[10px] font-bold uppercase leading-4 tracking-wide text-primary-foreground'>
+                                  {link.badge}
+                                </span>
+                              ) : null}
                             </Link>
                           </NavigationMenuLink>
                         </li>

@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useTranslation } from 'react-i18next'
-import { Copy, Download, Eye, MoreVertical, Wrench } from 'lucide-react'
+import { Copy, Download, Eye, FilePlus2, MoreVertical, Wrench } from 'lucide-react'
 import { AttachmentModel } from '@/api/attachment/api'
 import { useSearchAttachments } from '@/hooks/use-search-attachments'
 import { useToast } from '@/hooks/use-toast'
@@ -38,6 +38,9 @@ import { download_attachment } from '@/api/mailbox/envelope/api'
 import AttachmentPreview from '@/features/attachment/attachment-preview'
 import { useAttachmentContext } from '@/features/attachment/context'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { useEdition } from '@/hooks/use-edition'
+import { AddToDocumentsDialog } from '@/features/documents/add-to-documents-dialog'
+import { formatYmd } from '@/lib/date'
 
 interface DataTableRowActionsProps {
   row: Row<AttachmentModel>
@@ -49,12 +52,22 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const { toast } = useToast();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [addDocOpen, setAddDocOpen] = useState(false);
   const { require_any_permission } = useCurrentUser()
+  const { isPro, isDesktop, documentsEnabled } = useEdition()
 
   const canRepair = require_any_permission(
     ['system:root', 'data:manage', 'data:manage:all'],
     row.original.account_id
   )
+
+  const canAddToDocuments =
+    (isPro || isDesktop) &&
+    documentsEnabled &&
+    require_any_permission(
+      ['data:manage', 'data:manage:all'],
+      row.original.account_id
+    )
 
   const downloadMutation = useMutation({
     mutationFn: (content_hash: string) =>
@@ -64,10 +77,10 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         content_hash,
         row.original.name ?? row.original.id
       ),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: t('mail.failedToDownloadFile'),
-        description: error.message,
+        description: error instanceof Error ? error.message : String(error),
         variant: 'destructive',
       });
     },
@@ -90,7 +103,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
             className='text-xs'
             onClick={(e) => {
               e.stopPropagation()
-              setFilter((prev: any) => ({ ...prev, content_hash: row.original.content_hash }));
+              setFilter((prev: Record<string, unknown>) => ({ ...prev, content_hash: row.original.content_hash }));
             }}
           >
             {t('attachment.showDuplicates')}
@@ -127,6 +140,23 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
               <Download size={16} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          {canAddToDocuments && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className='text-xs'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setAddDocOpen(true)
+                }}
+              >
+                {t('documents.addToLibrary', 'Add to library')}
+                <DropdownMenuShortcut>
+                  <FilePlus2 size={16} />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </>
+          )}
           {canRepair && (
             <>
               <DropdownMenuSeparator />
@@ -157,6 +187,20 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         contentType={row.original.content_type}
         fileName={row.original.name ?? row.original.id}
       />
+      {canAddToDocuments && (
+        <AddToDocumentsDialog
+          open={addDocOpen}
+          onOpenChange={setAddDocOpen}
+          accountId={row.original.account_id}
+          contentHash={row.original.content_hash}
+          filename={row.original.name ?? row.original.id}
+          defaultDocumentDate={
+            row.original.date
+              ? formatYmd(new Date(row.original.date))
+              : undefined
+          }
+        />
+      )}
     </>
   )
 }

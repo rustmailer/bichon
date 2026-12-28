@@ -104,7 +104,7 @@ function StatCell({
     <div className="flex flex-col bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <Icon className="h-4 w-4 shrink-0 text-chart-1" aria-hidden="true" />
+        <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       </div>
       <p className="mt-2 text-[28px] font-semibold leading-none tracking-tight text-foreground">
         {value}
@@ -183,7 +183,7 @@ function TopListCard({
                           </span>
                           <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-muted">
                             <span
-                              className="block h-full rounded-full bg-chart-1/80"
+                              className="block h-full rounded-full bg-primary/80"
                               style={{ width: `${barPercent}%` }}
                             />
                           </span>
@@ -390,7 +390,7 @@ export default function MailArchiveDashboard() {
         <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 pb-8">
           {/* Page title */}
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border bg-card text-chart-1">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border bg-card text-primary">
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
             </span>
             <h1 className="text-xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
@@ -457,12 +457,12 @@ export default function MailArchiveDashboard() {
                             >
                               <stop
                                 offset="0%"
-                                stopColor="hsl(var(--chart-1))"
+                                stopColor="hsl(var(--primary))"
                                 stopOpacity={1}
                               />
                               <stop
                                 offset="100%"
-                                stopColor="hsl(var(--chart-1))"
+                                stopColor="hsl(var(--primary))"
                                 stopOpacity={0.7}
                               />
                             </linearGradient>
@@ -500,7 +500,7 @@ export default function MailArchiveDashboard() {
                                   <p className="text-xs font-medium">{point.fullDate}</p>
                                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <span
-                                      className="h-1.5 w-3 rounded-full bg-chart-1"
+                                      className="h-1.5 w-3 rounded-full bg-primary"
                                       aria-hidden="true"
                                     />
                                     {t('dashboard.emails')}:{' '}
@@ -571,7 +571,7 @@ export default function MailArchiveDashboard() {
                     >
                       {storedWidth > 0 && (
                         <div
-                          className="h-full rounded-full bg-chart-1"
+                          className="h-full rounded-full bg-primary"
                           style={{ width: `${storedWidth}%` }}
                         />
                       )}
@@ -586,12 +586,12 @@ export default function MailArchiveDashboard() {
 
                 <dl className="mt-auto space-y-2.5 text-xs">
                   <LegendRow
-                    swatch="bg-chart-1"
+                    swatch="bg-primary"
                     label={t('dashboard.dataStorage')}
                     value={storageAvailable ? formatBytes(emailDataSize) : '—'}
                   />
                   <LegendRow
-                    swatch="bg-chart-2"
+                    swatch="bg-primary/50"
                     label={t('dashboard.indexSize')}
                     value={storageAvailable ? formatBytes(indexSize) : '—'}
                   />
@@ -644,7 +644,7 @@ export default function MailArchiveDashboard() {
                       >
                         {withAttachmentPercent > 0 && (
                           <div
-                            className="h-full rounded-full bg-chart-1"
+                            className="h-full rounded-full bg-primary"
                             style={{ width: `${withAttachmentPercent}%` }}
                           />
                         )}
@@ -656,7 +656,7 @@ export default function MailArchiveDashboard() {
 
                     <dl className="mt-auto space-y-2.5 text-xs">
                       <LegendRow
-                        swatch="bg-chart-1"
+                        swatch="bg-primary"
                         label={t('dashboard.withAttachments')}
                         value={formatNumber(withAttachmentCount)}
                       />

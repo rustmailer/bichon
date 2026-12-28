@@ -34,4 +34,5 @@ pub mod license_gate;
 pub mod retention_policy;
 pub mod text_extractor;
 pub mod timestamp;
+pub mod account_cleanup;
 pub mod user_cleanup;

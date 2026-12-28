@@ -133,6 +133,10 @@ pub struct ManifestObjects {
     pub approval_details: Option<ObjectRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<ObjectRef>,
+    /// Document library database (`documents/documents.db`). Absent in backups
+    /// written before this artifact existed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub documents: Option<ObjectRef>,
     /// Deployment identity package (`instance-id` + optional `license.txt`).
     /// Absent in backups written before this artifact existed.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -222,6 +226,7 @@ impl Manifest {
             ArtifactKey::Tombstones => self.objects.tombstones = Some(obj),
             ArtifactKey::ApprovalDetails => self.objects.approval_details = Some(obj),
             ArtifactKey::TimestampAnchor => self.objects.timestamp = Some(obj),
+            ArtifactKey::Documents => self.objects.documents = Some(obj),
             ArtifactKey::DeploymentIdentity => self.objects.deployment = Some(obj),
         }
         Ok(())
@@ -253,6 +258,7 @@ impl Manifest {
             &self.objects.tombstones,
             &self.objects.approval_details,
             &self.objects.timestamp,
+            &self.objects.documents,
             &self.objects.deployment,
         ]
         .into_iter()
@@ -286,6 +292,7 @@ impl Manifest {
             &self.objects.tombstones,
             &self.objects.approval_details,
             &self.objects.timestamp,
+            &self.objects.documents,
             &self.objects.deployment,
         ]
         .into_iter()

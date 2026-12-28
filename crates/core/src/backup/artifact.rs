@@ -56,6 +56,10 @@ pub enum ArtifactKey {
     IntegrityFailures,
     /// Full timestamp anchor database copy.
     TimestampAnchor,
+    /// Full document library database copy (`documents/documents.db`). Holds
+    /// user-curated metadata (types, tags, status, notes) plus the derived
+    /// invoice parse cache, which can be rebuilt from the archive.
+    Documents,
     /// Source-UID tombstones (`tombstones/` packaged as one artifact). Without
     /// them a restored archive would re-download messages the operator had
     /// deleted.
@@ -89,6 +93,7 @@ impl ArtifactKey {
             ArtifactKey::ApprovalDetails => "approval-details",
             ArtifactKey::Integrity | ArtifactKey::IntegrityFailures => "integrity",
             ArtifactKey::TimestampAnchor => "timestamp",
+            ArtifactKey::Documents => "documents",
             ArtifactKey::DeploymentIdentity => "deployment",
         }
     }

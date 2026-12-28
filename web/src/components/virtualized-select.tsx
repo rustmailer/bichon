@@ -28,6 +28,12 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { CheckIcon, ChevronsUpDown } from 'lucide-react';
@@ -37,7 +43,59 @@ type Option = {
   value: string;
   label: string;
   description?: string;
+  /** Optional swatch rendered before the label (e.g. tag colors). */
+  color?: string;
 };
+
+/**
+ * Text that truncates to the available width and reveals its full value in a
+ * tooltip only when it is actually cut off. Long account emails overflow both
+ * the narrow filter rail and the dropdown rows, so the ellipsis needs a way
+ * to read the whole value.
+ */
+function OverflowTooltip({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [overflowing, setOverflowing] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    // +1 guards against sub-pixel rounding reporting a phantom overflow.
+    const measure = () =>
+      setOverflowing(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  const textNode = (
+    <span ref={ref} className={cn('truncate', className)}>
+      {text}
+    </span>
+  );
+  if (!overflowing) return textNode;
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>{textNode}</TooltipTrigger>
+        <TooltipContent side='top' className='max-w-xs break-all'>
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 interface VirtualizedCommandProps {
   height: string;
@@ -52,6 +110,8 @@ interface VirtualizedCommandProps {
   scrollArea?: boolean;
   inputClassName?: string;
   itemClassName?: string;
+  /** Reveal truncated option labels and trigger text in a tooltip. */
+  tooltipOnOverflow?: boolean;
   selectedOptions: string[];
   onSelectOption?: (options: string[]) => void;
   noItemsComponent?: React.ReactNode;
@@ -70,6 +130,7 @@ const VirtualizedCommand = ({
   scrollArea = false,
   inputClassName,
   itemClassName,
+  tooltipOnOverflow = false,
   selectedOptions,
   onSelectOption,
   noItemsComponent = <div>No items available</div>,
@@ -209,13 +270,41 @@ const VirtualizedCommand = ({
                     <CheckIcon className="h-4 w-4" />
                   </div>
                 )}
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">{option.label}</span>
-                  {option.description && (
-                    <span className="truncate text-xs text-gray-500">
-                      {option.description}
-                    </span>
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  {option.color && (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: option.color }}
+                    />
                   )}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    {tooltipOnOverflow ? (
+                      <>
+                        <OverflowTooltip
+                          text={option.label}
+                          className="min-w-0 flex-1"
+                        />
+                        {option.description && (
+                          <OverflowTooltip
+                            text={option.description}
+                            className="text-xs text-gray-500"
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">
+                          {option.label}
+                        </span>
+                        {option.description && (
+                          <span className="truncate text-xs text-gray-500">
+                            {option.description}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
                 {/* Single-select: mark the current value with a check, so it
                     stays distinguishable from the transient hover highlight. */}
@@ -285,6 +374,8 @@ interface VirtualizedSelectProps {
   scrollArea?: boolean;
   inputClassName?: string;
   itemClassName?: string;
+  /** Show the full value in a tooltip when the trigger or an option truncates. */
+  tooltipOnOverflow?: boolean;
   className?: string;
   isLoading: boolean;
   disabled?: boolean;
@@ -312,6 +403,7 @@ export function VirtualizedSelect({
   scrollArea = false,
   inputClassName,
   itemClassName,
+  tooltipOnOverflow = false,
   noItemsComponent,
   multiple = false,
 }: VirtualizedSelectProps) {
@@ -367,7 +459,42 @@ export function VirtualizedSelect({
             className={cn('justify-between', className)}
             disabled={isLoading || disabled}
           >
-            <span className='truncate'>{getDisplayText()}</span>
+            {(() => {
+              const selectedColor = !multiple
+                ? options.find(
+                    (option) => option.value === selectedOptions[0]
+                  )?.color
+                : undefined
+              if (tooltipOnOverflow) {
+                return (
+                  <span className='flex min-w-0 flex-1 items-center gap-1.5 text-left'>
+                    {selectedColor && (
+                      <span
+                        aria-hidden='true'
+                        className='inline-block h-2 w-2 shrink-0 rounded-full'
+                        style={{ backgroundColor: selectedColor }}
+                      />
+                    )}
+                    <OverflowTooltip
+                      text={getDisplayText()}
+                      className='min-w-0 flex-1'
+                    />
+                  </span>
+                )
+              }
+              return (
+                <span className='flex min-w-0 flex-1 items-center gap-1.5'>
+                  {selectedColor && (
+                    <span
+                      aria-hidden='true'
+                      className='inline-block h-2 w-2 shrink-0 rounded-full'
+                      style={{ backgroundColor: selectedColor }}
+                    />
+                  )}
+                  <span className='truncate'>{getDisplayText()}</span>
+                </span>
+              )
+            })()}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
@@ -382,6 +509,7 @@ export function VirtualizedSelect({
               scrollArea={scrollArea}
               inputClassName={inputClassName}
               itemClassName={itemClassName}
+              tooltipOnOverflow={tooltipOnOverflow}
               selectedOptions={selectedOptions}
               onSelectOption={(newSelectedOptions) => {
                 setSelectedOptions(newSelectedOptions);

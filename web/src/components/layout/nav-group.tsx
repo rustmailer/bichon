@@ -26,6 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 import { NavCollapsible, NavItem, NavLink, type NavGroup } from './types'
 
 // One localStorage key holding the open/close state of every nav group (a
@@ -123,18 +124,31 @@ export function NavGroup({ id, title, items, defaultOpen }: NavGroup) {
   )
 }
 
-const NavBadge = ({ children }: { children: ReactNode }) => (
-  <Badge className='text-xs rounded-full px-1 py-0'>{children}</Badge>
+const NavBadge = ({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) => (
+  <Badge
+    className={cn(
+      'shrink-0 rounded-full border-transparent bg-primary px-1.5 py-0 text-[10px] font-bold uppercase leading-4 tracking-wide text-primary-foreground shadow-none hover:bg-primary',
+      className
+    )}
+  >
+    {children}
+  </Badge>
 )
 
 const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
-  const { setOpenMobile } = useSidebar()
+  const { setOpenMobile, state } = useSidebar()
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
         isActive={checkIsActive(href, item)}
-        tooltip={item.title}
+        tooltip={item.badge ? `${item.title} (${item.badge})` : item.title}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon />}
@@ -142,6 +156,14 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
         </Link>
       </SidebarMenuButton>
+      {/* In the icon-only rail the badge is clipped with the label, so keep a
+          colored dot on the corner of the icon as the signal. */}
+      {item.badge && state === 'collapsed' && (
+        <span
+          aria-hidden='true'
+          className='pointer-events-none absolute left-[21px] top-0.5 z-10 h-2 w-2 rounded-full bg-primary ring-2 ring-sidebar'
+        />
+      )}
     </SidebarMenuItem>
   )
 }

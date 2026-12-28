@@ -43,7 +43,11 @@ interface PaginationProps {
   hasNextPage: () => boolean
   setPageIndex: (pageIndex: number) => void
   setPageSize: (pageSize: number) => void
+  /** Sizes offered in the rows-per-page selector (defaults to the shared list). */
+  pageSizeOptions?: number[]
 }
+
+const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50, 100, 200]
 
 export function TablePagination({
   totalItems,
@@ -52,6 +56,7 @@ export function TablePagination({
   hasNextPage,
   setPageIndex,
   setPageSize,
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
 }: PaginationProps) {
   const { t } = useTranslation()
   const [pageInput, setPageInput] = useState(pageIndex + 1)
@@ -78,6 +83,10 @@ export function TablePagination({
 
   const currentPage = pageIndex + 1
   const pageNumbers = showNumbers(currentPage, pageCount)
+  // Always include the active size so the trigger never renders empty.
+  const sizeOptions = pageSizeOptions.includes(pageSize)
+    ? pageSizeOptions
+    : [...pageSizeOptions, pageSize].sort((a, b) => a - b)
 
   return (
     <div className='flex items-center justify-between space-x-2 overflow-auto px-2'>
@@ -95,7 +104,7 @@ export function TablePagination({
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side='top'>
-              {[10, 20, 30, 40, 50, 100, 200].map((size) => (
+              {sizeOptions.map((size) => (
                 <SelectItem key={size} value={`${size}`} className='text-xs'>
                   {size}
                 </SelectItem>

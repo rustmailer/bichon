@@ -21,6 +21,9 @@ export interface EditionInfo {
   /** False when a Pro/Enterprise administrator turned update checks off.
    *  Community always reports true. */
   check_updates: boolean
+  /** Document library (e-invoices first). True for active Pro/Enterprise and
+   *  Desktop builds; omitted by older servers. */
+  documents?: boolean
   /** True when served by the embedded desktop build (field omitted otherwise).
    *  Hides login and multi-user administration surfaces; all other features
    *  stay available. */
@@ -70,6 +73,11 @@ export function useEdition() {
     /** Defaults to false until `/features` answers, so the star button never
      *  fires a GitHub request before the switch is known. */
     checkUpdates: data?.check_updates ?? false,
+    documentsEnabled:
+      data?.documents ??
+      (data?.edition === 'pro' ||
+        data?.edition === 'enterprise' ||
+        (data?.desktop ?? false)),
     isDesktop: data?.desktop ?? false,
     desktopLicense: data?.desktop_license ?? null,
   } as const

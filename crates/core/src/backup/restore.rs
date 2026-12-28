@@ -79,6 +79,8 @@ pub(crate) const TOMBSTONES_DIR: &str = "tombstones";
 pub(crate) const APPROVAL_DETAILS_DIR: &str = "approval-details";
 pub(crate) const INTEGRITY_DB_FILE: &str = "integrity.db";
 pub(crate) const TIMESTAMP_DIR: &str = "timestamp";
+pub(crate) const DOCUMENTS_DIR: &str = "documents";
+pub(crate) const DOCUMENTS_DB_FILE: &str = "documents.db";
 pub(crate) const ANCHOR_DB_FILE: &str = "anchor.db";
 pub(crate) const INDICES_DIR: &str = "bichon-indices";
 pub(crate) const ENVELOPE_INDEX_DIR: &str = "mail_metadata";
@@ -219,6 +221,8 @@ pub struct RestoreReport {
     /// File-backed integrity failure reports (`integrity/*.csv`) were restored.
     pub integrity_failures_restored: bool,
     pub timestamp_restored: bool,
+    /// Document library database (`documents/documents.db`) was restored.
+    pub documents_restored: bool,
     /// Source-UID tombstones were restored, so gap-fill in the restored
     /// archive will not re-download locally deleted messages.
     pub tombstones_restored: bool,
@@ -988,6 +992,20 @@ async fn restore_into(
         download(engine, obj, &dest, report).await?;
         report.timestamp_restored = true;
     }
+    if let Some(obj) = &manifest.objects.documents {
+        let dest = targets.root.join(DOCUMENTS_DIR).join(DOCUMENTS_DB_FILE);
+        // Drop stale WAL sidecars so SQLite opens the restored snapshot
+        // cleanly instead of replaying an old WAL over it.
+        for suffix in ["-wal", "-shm"] {
+            let sidecar = targets
+                .root
+                .join(DOCUMENTS_DIR)
+                .join(format!("{DOCUMENTS_DB_FILE}{suffix}"));
+            let _ = std::fs::remove_file(sidecar);
+        }
+        download(engine, obj, &dest, report).await?;
+        report.documents_restored = true;
+    }
 
     // Source-UID tombstones: a packaged directory of compressed bitmaps.
     if let Some(obj) = &manifest.objects.tombstones {
@@ -1067,6 +1085,7 @@ fn manifest_refs(m: &Manifest) -> Vec<(&str, &str, u64)> {
         &m.objects.tombstones,
         &m.objects.approval_details,
         &m.objects.timestamp,
+        &m.objects.documents,
         &m.objects.deployment,
     ]
     .into_iter()
@@ -1161,6 +1180,7 @@ fn assert_sufficient_space(targets: &RestoreTargets, m: &Manifest) -> BichonResu
         + m.objects.tombstones.as_ref().map_or(0, |o| o.bytes)
         + m.objects.approval_details.as_ref().map_or(0, |o| o.bytes)
         + m.objects.timestamp.as_ref().map_or(0, |o| o.bytes)
+        + m.objects.documents.as_ref().map_or(0, |o| o.bytes)
         + m.objects.deployment.as_ref().map_or(0, |o| o.bytes)
         + m.objects.audit.as_ref().map_or(0, |a| {
             a.base.bytes + a.deltas.iter().map(|d| d.obj.bytes).sum::<u64>()
@@ -1251,6 +1271,9 @@ pub fn format_restore_report(report: &RestoreReport) -> String {
             "  timestamp anchor: {}\n",
             yes(report.timestamp_restored)
         ));
+        if report.documents_restored {
+            out.push_str("  documents       : yes\n");
+        }
         out.push_str(&format!(
             "  tombstones      : {}\n",
             yes(report.tombstones_restored)

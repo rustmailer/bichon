@@ -21,6 +21,7 @@ import {
   BarChart3,
   Download,
   FileCheck2,
+  FileText,
   Fingerprint,
   FolderOpen,
   Gauge,
@@ -39,12 +40,13 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
 import { type SidebarData } from '../types'
+import type { LinkProps } from '@tanstack/react-router'
 
 export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
 
   const { require_any_permission } = useCurrentUser()
-  const { isPro, isEnterprise, isDesktop } = useEdition()
+  const { isPro, isEnterprise, isDesktop, documentsEnabled } = useEdition()
 
   return {
     navGroups: [
@@ -84,6 +86,22 @@ export function useSidebarData(): SidebarData {
             title: t('navigation.attachment'),
             url: '/attachment',
             icon: Paperclip,
+          },
+          {
+            title: t('navigation.documents', 'Documents'),
+            url: '/documents' as LinkProps['to'],
+            icon: FileText,
+            badge: t('navigation.new', 'NEW'),
+            visible:
+              (isPro || isDesktop) &&
+              documentsEnabled &&
+              require_any_permission([
+                'system:root',
+                'user:manage',
+                'data:read:all',
+                'data:read',
+                'account:manage',
+              ]),
           },
           {
             title: t('navigation.analytics', 'Analytics'),

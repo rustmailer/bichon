@@ -53,6 +53,9 @@ const AuthenticatedApprovalsLazyImport = createFileRoute(
 const AuthenticatedAnalyticsLazyImport = createFileRoute(
   '/_authenticated/analytics',
 )()
+const AuthenticatedDocumentsLazyImport = createFileRoute(
+  '/_authenticated/documents',
+)()
 const errors503LazyImport = createFileRoute('/(errors)/503')()
 const errors500LazyImport = createFileRoute('/(errors)/500')()
 const errors404LazyImport = createFileRoute('/(errors)/404')()
@@ -245,6 +248,15 @@ const AuthenticatedAnalyticsLazyRoute = AuthenticatedAnalyticsLazyImport.update(
 ).lazy(() =>
   import('./routes/_authenticated/analytics.lazy').then((d) => d.Route),
 )
+
+const AuthenticatedDocumentsLazyRoute =
+  AuthenticatedDocumentsLazyImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/documents.lazy').then((d) => d.Route),
+  )
 
 const errors503LazyRoute = errors503LazyImport
   .update({
@@ -694,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAnalyticsLazyImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/documents': {
+      id: '/_authenticated/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AuthenticatedDocumentsLazyImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/approvals': {
       id: '/_authenticated/approvals'
       path: '/approvals'
@@ -1066,6 +1085,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteLazyRoute: typeof AuthenticatedSettingsRouteLazyRouteWithChildren
   AuthenticatedUsersRouteLazyRoute: typeof AuthenticatedUsersRouteLazyRouteWithChildren
   AuthenticatedAnalyticsLazyRoute: typeof AuthenticatedAnalyticsLazyRoute
+  AuthenticatedDocumentsLazyRoute: typeof AuthenticatedDocumentsLazyRoute
   AuthenticatedApprovalsLazyRoute: typeof AuthenticatedApprovalsLazyRoute
   AuthenticatedAuditLogLazyRoute: typeof AuthenticatedAuditLogLazyRoute
   AuthenticatedComplianceDashboardLazyRoute: typeof AuthenticatedComplianceDashboardLazyRoute
@@ -1094,6 +1114,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRouteLazyRoute:
     AuthenticatedUsersRouteLazyRouteWithChildren,
   AuthenticatedAnalyticsLazyRoute: AuthenticatedAnalyticsLazyRoute,
+  AuthenticatedDocumentsLazyRoute: AuthenticatedDocumentsLazyRoute,
   AuthenticatedApprovalsLazyRoute: AuthenticatedApprovalsLazyRoute,
   AuthenticatedAuditLogLazyRoute: AuthenticatedAuditLogLazyRoute,
   AuthenticatedComplianceDashboardLazyRoute:
@@ -1134,6 +1155,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404LazyRoute
   '/503': typeof errors503LazyRoute
   '/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/documents': typeof AuthenticatedDocumentsLazyRoute
   '/approvals': typeof AuthenticatedApprovalsLazyRoute
   '/audit-log': typeof AuthenticatedAuditLogLazyRoute
   '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
@@ -1185,6 +1207,7 @@ export interface FileRoutesByTo {
   '/404': typeof errors404LazyRoute
   '/503': typeof errors503LazyRoute
   '/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/documents': typeof AuthenticatedDocumentsLazyRoute
   '/approvals': typeof AuthenticatedApprovalsLazyRoute
   '/audit-log': typeof AuthenticatedAuditLogLazyRoute
   '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
@@ -1241,6 +1264,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500LazyRoute
   '/(errors)/503': typeof errors503LazyRoute
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/_authenticated/documents': typeof AuthenticatedDocumentsLazyRoute
   '/_authenticated/approvals': typeof AuthenticatedApprovalsLazyRoute
   '/_authenticated/audit-log': typeof AuthenticatedAuditLogLazyRoute
   '/_authenticated/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
@@ -1297,6 +1321,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/503'
     | '/analytics'
+    | '/documents'
     | '/approvals'
     | '/audit-log'
     | '/compliance-dashboard'
@@ -1401,6 +1426,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/analytics'
+    | '/_authenticated/documents'
     | '/_authenticated/approvals'
     | '/_authenticated/audit-log'
     | '/_authenticated/compliance-dashboard'
@@ -1493,6 +1519,7 @@ export const routeTree = rootRoute
         "/_authenticated/settings",
         "/_authenticated/users",
         "/_authenticated/analytics",
+        "/_authenticated/documents",
         "/_authenticated/approvals",
         "/_authenticated/audit-log",
         "/_authenticated/compliance-dashboard",
@@ -1571,6 +1598,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/analytics": {
       "filePath": "_authenticated/analytics.lazy.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/documents": {
+      "filePath": "_authenticated/documents.lazy.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/approvals": {
