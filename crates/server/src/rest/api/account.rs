@@ -180,6 +180,13 @@ impl AccountApi {
     ) -> ApiResult<()> {
         let account_id = account_id.0;
         context.require_permission(Some(account_id), Permission::ACCOUNT_MANAGE)?;
+        // The IMAP connection settings decide where the stored mailbox
+        // credentials are sent on the next sync. A caller who may manage the
+        // account but cannot read its mail must not be able to redirect them
+        // to another server.
+        if payload.0.imap.is_some() {
+            context.require_permission(Some(account_id), Permission::DATA_READ)?;
+        }
         // Retention is changed through the dedicated endpoint: a weakening
         // change may need a second signature, and this handler has no way to
         // freeze only the two retention fields out of an arbitrary account

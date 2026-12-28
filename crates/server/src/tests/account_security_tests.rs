@@ -226,3 +226,110 @@ async fn duplicate_account_email_is_rejected() {
     }
     let _ = first;
 }
+
+/// Changing an account's IMAP connection settings can redirect the stored
+/// mailbox credentials to another server on the next sync. A global
+/// `account:manage:all` holder without `data:read` must not be able to do it.
+#[tokio::test]
+async fn imap_connection_change_requires_data_read() {
+    setup().await;
+    let admin = admin_token().await;
+    let cli = api_client(build_api_route());
+
+    let resp = cli
+        .post("/api/v1/account")
+        .header("Authorization", &format!("Bearer {}", admin))
+        .body_json(&serde_json::json!({
+            "email": "acctsec-imap@example.com",
+            "enabled": false,
+            "account_type": "IMAP",
+            "use_dangerous": false,
+            "download_interval_min": 60,
+            "imap": {
+                "host": "127.0.0.1",
+                "port": 1,
+                "encryption": "Ssl",
+                "auth": { "auth_type": "Password", "password": "mailbox-secret" },
+                "use_proxy": null
+            }
+        }))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    let account: AccountView = resp.json().await.value().deserialize();
+    let account_id = account.id;
+
+    let manager_role = create_role(
+        &admin,
+        "acctsec-imap-manager",
+        "Global",
+        &["account:manage:all"],
+    )
+    .await;
+    create_user(
+        &admin,
+        "acctsecimapmgr",
+        "ManagerPass123!",
+        vec![manager_role],
+        Default::default(),
+    )
+    .await;
+    let manager = login("acctsecimapmgr", "ManagerPass123!").await;
+
+    // Redirecting the IMAP host while keeping the stored password is refused.
+    let resp = cli
+        .post(&format!("/api/v1/account/{}", account_id))
+        .header("Authorization", &format!("Bearer {}", manager))
+        .body_json(&serde_json::json!({
+            "imap": {
+                "host": "attacker.example",
+                "port": 993,
+                "encryption": "Ssl",
+                "auth": { "auth_type": "Password", "password": null },
+                "use_proxy": null
+            }
+        }))
+        .send()
+        .await;
+    assert_eq!(
+        resp.0.status().as_u16(),
+        403,
+        "changing IMAP connection settings without data:read must be forbidden"
+    );
+
+    // The stored configuration is untouched.
+    let resp = cli
+        .get(&format!("/api/v1/account/{}", account_id))
+        .header("Authorization", &format!("Bearer {}", admin))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    let body: serde_json::Value = resp.json().await.value().deserialize();
+    assert_eq!(body["imap"]["host"], serde_json::json!("127.0.0.1"));
+
+    // Non-connection settings remain manageable without data:read.
+    let resp = cli
+        .post(&format!("/api/v1/account/{}", account_id))
+        .header("Authorization", &format!("Bearer {}", manager))
+        .body_json(&serde_json::json!({ "account_name": "renamed by manager" }))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+
+    // A caller who can read the mail may still change the connection.
+    let resp = cli
+        .post(&format!("/api/v1/account/{}", account_id))
+        .header("Authorization", &format!("Bearer {}", admin))
+        .body_json(&serde_json::json!({
+            "imap": {
+                "host": "imap2.example.com",
+                "port": 993,
+                "encryption": "Ssl",
+                "auth": { "auth_type": "Password", "password": null },
+                "use_proxy": null
+            }
+        }))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+}
