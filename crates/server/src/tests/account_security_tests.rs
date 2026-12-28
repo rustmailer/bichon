@@ -141,42 +141,30 @@ async fn create_nosync_account(token: &str, email: &str) -> u64 {
         .body_json(&payload)
         .send()
         .await;
-    resp.assert_status_is_ok();
+    let status = resp.0.status();
+    if !status.is_success() {
+        let text = resp.0.into_body().into_string().await.unwrap_or_default();
+        panic!("create account failed {status}: {text}");
+    }
     let account: AccountView = resp.json().await.value().deserialize();
     account.id
 }
 
-/// Two local accounts must not share an email address: SMTP delivery resolves
-/// a recipient by address, so a duplicate could shadow the real mailbox.
+/// Account email addresses are allowed to repeat by design (views, several
+/// accounts for one mailbox). SMTP delivery must still resolve only local
+/// (NoSync) accounts and fail closed if two local accounts share an address.
 #[tokio::test]
-async fn duplicate_account_email_is_rejected() {
+async fn duplicate_account_email_is_allowed_but_delivery_fails_closed() {
     setup().await;
     let admin = admin_token().await;
     let cli = api_client(build_api_route());
 
+    // Creating a second local account with the same address is allowed.
     let email = "acctsec-dup@example.com";
-    let first = create_nosync_account(&admin, email).await;
+    let _first = create_nosync_account(&admin, email).await;
+    let _second = create_nosync_account(&admin, email).await;
 
-    // Creating a second non-view account with the same address (any case) fails.
-    let payload = serde_json::json!({
-        "email": "ACCTSEC-DUP@example.com",
-        "enabled": false,
-        "account_type": "NoSync",
-        "use_dangerous": false,
-    });
-    let resp = cli
-        .post("/api/v1/account")
-        .header("Authorization", &format!("Bearer {}", admin))
-        .body_json(&payload)
-        .send()
-        .await;
-    assert_eq!(
-        resp.0.status().as_u16(),
-        409,
-        "a duplicate local account email must be rejected"
-    );
-
-    // Changing another account's email to the taken address fails too.
+    // Renaming another account to the same address is allowed too.
     let other = create_nosync_account(&admin, "acctsec-dup-other@example.com").await;
     let resp = cli
         .post(&format!("/api/v1/account/{}", other))
@@ -184,47 +172,71 @@ async fn duplicate_account_email_is_rejected() {
         .body_json(&serde_json::json!({ "email": email }))
         .send()
         .await;
-    assert_eq!(
-        resp.0.status().as_u16(),
-        409,
-        "renaming an account to a taken email must be rejected"
-    );
-
-    // Keeping its own address (even with different case) is still allowed.
-    let resp = cli
-        .post(&format!("/api/v1/account/{}", other))
-        .header("Authorization", &format!("Bearer {}", admin))
-        .body_json(&serde_json::json!({ "email": "ACCTSEC-DUP-OTHER@example.com" }))
-        .send()
-        .await;
     resp.assert_status_is_ok();
 
-    // Legacy duplicates that bypassed creation (direct DB rows) fail closed on
-    // delivery lookup instead of picking whichever id sorts first.
-    let legacy_email = "acctsec-legacy-dup@example.com";
-    let mut ids = Vec::new();
+    // With several local accounts sharing the address, SMTP lookup fails
+    // closed instead of delivering to whichever id sorts first.
+    let ambig_email = "acctsec-ambig@example.com";
+    let mut ambiguous_ids = Vec::new();
     for user_id in [1u64, 2u64] {
         let account = AccountModel::new(
             user_id,
             AccountCreateRequest {
-                email: legacy_email.to_string(),
+                email: ambig_email.to_string(),
                 enabled: false,
                 account_type: AccountType::NoSync,
                 ..Default::default()
             },
         )
         .unwrap();
-        ids.push(account.id);
+        ambiguous_ids.push(account.id);
         insert_impl(DB_MANAGER.db(), account).unwrap();
     }
-    assert!(
-        AccountModel::find_by_email(legacy_email).is_err(),
-        "ambiguous delivery targets must fail closed"
+    let err = AccountModel::find_by_email(ambig_email)
+        .expect_err("ambiguous local delivery targets must fail closed");
+    assert_eq!(
+        err.code(),
+        bichon_core::error::code::ErrorCode::AlreadyExists,
+        "the SMTP layer must recognise the ambiguity error explicitly"
     );
-    for id in ids {
+    for id in ambiguous_ids {
         let _ = delete_impl::<AccountModel>(DB_MANAGER.db(), &id.to_string());
     }
-    let _ = first;
+
+    // A view or IMAP account sharing the address never shadows the local one.
+    let shadow_email = "acctsec-shadow@example.com";
+    let local = AccountModel::new(
+        1,
+        AccountCreateRequest {
+            email: shadow_email.to_string(),
+            enabled: false,
+            account_type: AccountType::NoSync,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let local_id = local.id;
+    insert_impl(DB_MANAGER.db(), local).unwrap();
+    for (user_id, account_type) in [(1u64, AccountType::View), (2u64, AccountType::IMAP)] {
+        let account = AccountModel::new(
+            user_id,
+            AccountCreateRequest {
+                email: shadow_email.to_string(),
+                enabled: false,
+                account_type,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let id = account.id;
+        insert_impl(DB_MANAGER.db(), account).unwrap();
+        let resolved = AccountModel::find_by_email(shadow_email)
+            .unwrap()
+            .expect("local account must remain resolvable");
+        assert_eq!(resolved.id, local_id);
+        let _ = delete_impl::<AccountModel>(DB_MANAGER.db(), &id.to_string());
+    }
+    let _ = delete_impl::<AccountModel>(DB_MANAGER.db(), &local_id.to_string());
 }
 
 /// Changing an account's IMAP connection settings can redirect the stored

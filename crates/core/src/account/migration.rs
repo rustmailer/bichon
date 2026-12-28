@@ -841,9 +841,6 @@ impl Account {
         request: AccountCreateRequest,
         context: &ClientContext,
     ) -> BichonResult<AccountModel> {
-        if !matches!(request.account_type, AccountType::View) {
-            Self::ensure_email_available(&request.email, None)?;
-        }
         if matches!(request.account_type, AccountType::View) {
             let sources = request
                 .view
@@ -922,11 +919,6 @@ impl Account {
     ) -> BichonResult<()> {
         let account = AccountModel::get(account_id)?;
         request.validate_update_request(&account)?;
-        if let Some(email) = &request.email {
-            if matches!(account.account_type, AccountType::NoSync) {
-                Self::ensure_email_available(email, Some(account_id))?;
-            }
-        }
         if let Some(view) = &request.view {
             let old_sources = account
                 .view
@@ -1381,58 +1373,33 @@ impl Account {
         list_all_impl::<AccountModel>(DB_MANAGER.db())
     }
 
-    /// Refuse a second non-view account with the same address.
-    ///
-    /// SMTP delivery resolves a recipient by address, so two local accounts
-    /// sharing one address would let one shadow the other (or make delivery
-    /// ambiguous). Views are exempt: they never receive mail and are skipped
-    /// by [`Self::find_by_email`].
-    pub fn ensure_email_available(email: &str, except_id: Option<u64>) -> BichonResult<()> {
-        let target = email.trim().to_lowercase();
-        let clash = Self::list_all()?.into_iter().find(|acc| {
-            !acc.is_view_account()
-                && Some(acc.id) != except_id
-                && acc.email.trim().to_lowercase() == target
-        });
-        if let Some(existing) = clash {
-            return Err(raise_error!(
-                format!(
-                    "An account with email '{}' already exists (id {}).",
-                    existing.email, existing.id
-                ),
-                ErrorCode::AlreadyExists
-            ));
-        }
-        Ok(())
-    }
-
     /// Resolve a delivery target by address. Used by the SMTP server's RCPT TO.
     ///
-    /// **Views are skipped.** A view is commonly created with the same address
-    /// as the person it shows (the WebUI suggests it), and it never receives
-    /// mail. Without this filter a duplicate email could resolve to the view
-    /// depending on iteration order, and SMTP delivery to a real mailbox would
-    /// start failing with "not a local account". A view is not a delivery
-    /// target, so it must not shadow a real one.
+    /// Account email addresses are not unique by design (a view commonly
+    /// shares the address of the mailbox it shows, and several accounts may
+    /// archive the same address), so this must only consider accounts that
+    /// actually accept local SMTP delivery: `NoSync`. Views and IMAP accounts
+    /// are not delivery targets and must never shadow a local mailbox.
     ///
-    /// Duplicate non-view accounts are refused at creation/update time; if a
-    /// legacy database still holds two, delivery fails closed instead of
-    /// picking whichever id sorts first.
+    /// If more than one local account shares the address, delivery fails
+    /// closed instead of picking whichever id sorts first — otherwise anyone
+    /// with `account:create` could shadow an existing mailbox.
     pub fn find_by_email(email: &str) -> BichonResult<Option<AccountModel>> {
         let all: Vec<AccountModel> = list_all_impl::<AccountModel>(DB_MANAGER.db())?;
         let target_email = email.trim().to_lowercase();
 
-        let mut matches = all
-            .into_iter()
-            .filter(|acc| !acc.is_view_account() && acc.email.trim().to_lowercase() == target_email);
+        let mut matches = all.into_iter().filter(|acc| {
+            matches!(acc.account_type, AccountType::NoSync)
+                && acc.email.trim().to_lowercase() == target_email
+        });
         let first = matches.next();
         if matches.next().is_some() {
             return Err(raise_error!(
                 format!(
-                    "Multiple accounts share the address '{}'; refusing to guess a delivery target.",
+                    "Multiple local accounts share the address '{}'; refusing to guess a delivery target.",
                     target_email
                 ),
-                ErrorCode::InternalError
+                ErrorCode::AlreadyExists
             ));
         }
         Ok(first)

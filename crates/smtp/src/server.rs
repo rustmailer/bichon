@@ -532,12 +532,27 @@ where
                     stream.write_all(err.as_bytes()).await?;
                 }
                 Err(e) => {
-                    tracing::error!("SMTP: Account query error for {}: {:?}", addr, e);
-                    stream
-                        .write_all(
-                            b"451 4.3.0 Requested action aborted: local error in processing\r\n",
-                        )
-                        .await?;
+                    if e.code()
+                        == bichon_core::error::code::ErrorCode::AlreadyExists
+                    {
+                        tracing::warn!(
+                            "SMTP: ambiguous local delivery target for {}: {}",
+                            addr,
+                            e
+                        );
+                        let err = format!(
+                            "451 4.3.5 <{}>: multiple local accounts share this address; delivery is ambiguous\r\n",
+                            addr
+                        );
+                        stream.write_all(err.as_bytes()).await?;
+                    } else {
+                        tracing::error!("SMTP: Account query error for {}: {:?}", addr, e);
+                        stream
+                            .write_all(
+                                b"451 4.3.0 Requested action aborted: local error in processing\r\n",
+                            )
+                            .await?;
+                    }
                 }
             }
         }
