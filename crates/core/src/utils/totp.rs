@@ -114,10 +114,20 @@ pub fn totp_code_at(
     Ok(format!("{:0width$}", code, width = digits as usize))
 }
 
+/// Number of digits in a production TOTP code (matches `otpauth_uri`).
+pub const TOTP_DIGITS: u32 = 6;
+
 /// Verify a 6-digit code against the current time, tolerating `window` steps
 /// (each 30s) of clock drift on either side.
+///
+/// The expected code is always [`TOTP_DIGITS`] digits: deriving the digit
+/// count from the submitted string would let a one-digit guess match a
+/// one-digit TOTP (1-in-10 instead of 1-in-a-million).
 pub fn verify_code(secret_base32: &str, code: &str, window: u8) -> bool {
     let code = code.trim();
+    if code.len() != TOTP_DIGITS as usize || !code.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -125,7 +135,7 @@ pub fn verify_code(secret_base32: &str, code: &str, window: u8) -> bool {
     let now_i = now as i64;
     for w in -(window as i64)..=(window as i64) {
         let ts = (now_i + w * TIME_STEP_SECS as i64).max(0) as u64;
-        if let Ok(expected) = totp_code_at(secret_base32, ts, code.len() as u32) {
+        if let Ok(expected) = totp_code_at(secret_base32, ts, TOTP_DIGITS) {
             let a = code.as_bytes();
             let b = expected.as_bytes();
             if a.len() == b.len() && bool::from(a.ct_eq(b)) {
@@ -294,6 +304,29 @@ mod tests {
         let secret = generate_secret();
         assert_eq!(secret.len(), 32);
         assert_eq!(base32_decode(&secret).unwrap().len(), 20);
+    }
+
+    #[test]
+    fn verify_code_rejects_short_or_malformed_codes() {
+        let secret = generate_secret();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let valid = totp_code_at(&secret, now, 6).unwrap();
+        assert!(verify_code(&secret, &valid, 1), "the current 6-digit code verifies");
+
+        // A shortened code must never be verified against a shorter TOTP.
+        for d in '0'..='9' {
+            assert!(!verify_code(&secret, &d.to_string(), 1));
+        }
+        for prefix_len in 1..6 {
+            assert!(!verify_code(&secret, &valid[..prefix_len], 1));
+        }
+        assert!(!verify_code(&secret, &format!("{valid}0"), 1));
+        assert!(!verify_code(&secret, &format!("{valid}1"), 1));
+        assert!(!verify_code(&secret, "abcdef", 1));
+        assert!(!verify_code(&secret, "", 1));
     }
 
     #[test]

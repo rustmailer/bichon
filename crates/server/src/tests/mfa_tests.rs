@@ -166,3 +166,94 @@ async fn re_enroll_requires_current_factor_code() {
     assert!(login.mfa_required);
     assert!(login.access_token.is_none());
 }
+
+/// The login MFA-verify endpoint must only accept a full 6-digit TOTP code.
+/// A one- or five-digit guess used to be verified against a shorter TOTP
+/// derived from the submitted length, shrinking the keyspace to 1-in-10.
+#[tokio::test]
+async fn mfa_verify_rejects_short_totp_codes() {
+    setup().await;
+    let admin = admin_token().await;
+    let cli = TestClient::new(build_api_route())
+        .default_header("X-Forwarded-For", "127.0.0.1");
+
+    let username = "mfashort1";
+    let resp = cli
+        .post("/api/v1/users")
+        .header("Authorization", &format!("Bearer {}", admin))
+        .body_json(&CreateUserPayload {
+            username: username.into(),
+            email: "mfashort1@example.com".into(),
+            password: USER_PASSWORD.into(),
+            global_roles: vec![ADMIN_ROLE_ID],
+            account_access_map: Default::default(),
+        })
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+
+    let user_token = UserModel::authenticate_user(username.into(), USER_PASSWORD.into())
+        .expect("initial login")
+        .access_token
+        .expect("user token");
+    let auth = format!("Bearer {}", user_token);
+
+    let resp = cli
+        .post("/api/v1/mfa/enroll")
+        .header("Authorization", &auth)
+        .body_json(&serde_json::json!({}))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    let enroll: MfaEnrollResult = resp.json().await.value().deserialize();
+    let resp = cli
+        .post("/api/v1/mfa/confirm")
+        .header("Authorization", &auth)
+        .body_json(&serde_json::json!({ "code": current_code(&enroll.secret) }))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+
+    let login = UserModel::authenticate_user(username.into(), USER_PASSWORD.into())
+        .expect("password login with MFA");
+    assert!(login.mfa_required);
+    let challenge = login.mfa_challenge.expect("MFA challenge");
+
+    // Separate IP header so this test gets its own rate-limit bucket.
+    let verify_cli = TestClient::new(poem::Route::new().at(
+        "/api/auth/mfa/verify",
+        poem::post(crate::rest::public::mfa::mfa_verify),
+    ))
+    .default_header("X-Forwarded-For", "198.51.100.42");
+    let verify = |code: String, challenge: String| {
+        let cli = &verify_cli;
+        async move {
+            let resp = cli
+                .post("/api/auth/mfa/verify")
+                .body_json(&serde_json::json!({ "challenge": challenge, "code": code }))
+                .send()
+                .await;
+            resp.json().await.value().deserialize::<serde_json::Value>()
+        }
+    };
+
+    // Every single-digit guess must be rejected; the challenge survives.
+    for d in 0..5 {
+        let body = verify(d.to_string(), challenge.clone()).await;
+        assert_eq!(body["success"], serde_json::json!(false));
+        assert!(body["access_token"].is_null());
+    }
+    let body = verify("12345".into(), challenge.clone()).await;
+    assert_eq!(body["success"], serde_json::json!(false));
+    let body = verify(format!("{}0", current_code(&enroll.secret)), challenge.clone()).await;
+    assert_eq!(body["success"], serde_json::json!(false));
+
+    // The real 6-digit code still works and returns a session.
+    let body = verify(current_code(&enroll.secret), challenge.clone()).await;
+    assert_eq!(body["success"], serde_json::json!(true));
+    assert!(body["access_token"].as_str().is_some_and(|t| !t.is_empty()));
+
+    // The one-time challenge was consumed.
+    let body = verify(current_code(&enroll.secret), challenge).await;
+    assert_eq!(body["success"], serde_json::json!(false));
+}
