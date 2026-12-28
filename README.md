@@ -51,7 +51,8 @@
   <a href="https://bichon.rustmailer.com"><strong>Website</strong></a> ·
   <a href="https://bichon.rustmailer.com/docs"><strong>Documentation</strong></a> ·
   <a href="https://bichon.rustmailer.com/docs/quick-start"><strong>Quick Start</strong></a> ·
-  <a href="https://bichon.rustmailer.com/docs/api-reference"><strong>API Reference</strong></a>
+  <a href="https://bichon.rustmailer.com/docs/api-reference"><strong>API Reference</strong></a> ·
+  <a href="SECURITY.md"><strong>Security</strong></a>
 </p>
 
 ## Features
@@ -139,7 +140,8 @@ Full documentation lives at **[bichon.rustmailer.com/docs](https://bichon.rustma
 | Install & configure | [Quick Start](https://bichon.rustmailer.com/docs/quick-start) · [Configuration](https://bichon.rustmailer.com/docs/configuration) |
 | Accounts & sync | [Account Setup](https://bichon.rustmailer.com/docs/account-setup) · [Accounts](https://bichon.rustmailer.com/docs/accounts) · [Archive Filters](https://bichon.rustmailer.com/docs/archive-filters) · [Source Cleanup](https://bichon.rustmailer.com/docs/source-cleanup) |
 | Search & messages | [Search](https://bichon.rustmailer.com/docs/search) · [Batch Deletion](https://bichon.rustmailer.com/docs/batch-delete) · [Message Repair](https://bichon.rustmailer.com/docs/message-repair) |
-| Users & security | [Authentication](https://bichon.rustmailer.com/docs/authentication) · [Users & Access](https://bichon.rustmailer.com/docs/users-access) |
+| Users & security | [Authentication](https://bichon.rustmailer.com/docs/authentication) · [Users & Access](https://bichon.rustmailer.com/docs/users-access) · [Security Policy](SECURITY.md) |
+| Security & trust | [Security overview](https://bichon.rustmailer.com/security) · [Vulnerability disclosure](https://bichon.rustmailer.com/docs/trust/disclosure) · [Trust & assurance](https://bichon.rustmailer.com/docs/trust) |
 | Import, export & CLI | [Import & Export](https://bichon.rustmailer.com/docs/import-export) · [CLI Tools](https://bichon.rustmailer.com/docs/cli-tools) · [SMTP Receiver](https://bichon.rustmailer.com/docs/smtp-receiver) |
 | Operations | [Storage & Backup](https://bichon.rustmailer.com/docs/storage-backup) · [Monitoring](https://bichon.rustmailer.com/docs/monitoring) · [Migration](https://bichon.rustmailer.com/docs/migration) · [FAQ](https://bichon.rustmailer.com/docs/faq) |
 | Architecture & API | [Architecture](https://bichon.rustmailer.com/docs/architecture) · [Content Deduplication](https://bichon.rustmailer.com/docs/content-deduplication) · [API Reference](https://bichon.rustmailer.com/docs/api-reference) |
@@ -154,6 +156,10 @@ Rust (Tokio, Poem, Tantivy, bichon-blob, memdb) on the backend; React, TypeScrip
 ## Roadmap
 
 Planned work is tracked in [GitHub Issues](https://github.com/rustmailer/bichon/issues). Community interest — 👍 reactions and comments on an issue — helps us prioritize it.
+
+## Security
+
+We welcome good-faith security research, but please report suspected vulnerabilities **privately** — do not open a public issue, pull request or discussion. Read the full [Security Policy](SECURITY.md) for supported versions, scope, what makes a helpful report, common non-vulnerability categories and safe harbor, or email `rustmailer.git@gmail.com`. The security overview and trust documentation are at [bichon.rustmailer.com/security](https://bichon.rustmailer.com/security). There is no paid bug bounty.
 
 ## Contributing
 
