@@ -124,3 +124,30 @@ async fn forwarded_host_is_recognised_as_same_origin() {
     resp.assert_status_is_ok();
     resp.assert_header_is_not_exist(header::ACCESS_CONTROL_ALLOW_ORIGIN);
 }
+
+/// Docker reverse proxies commonly rewrite `Host` to the upstream container
+/// name (nginx `proxy_pass` without `proxy_set_header Host $host`). The
+/// browser-computed Fetch Metadata header still proves the request is
+/// same-origin, so the WebUI works with no `BICHON_CORS_ORIGINS` entry.
+#[tokio::test]
+async fn rewritten_host_with_same_origin_fetch_metadata_is_allowed() {
+    let cli = TestClient::new(app(None));
+    let resp = cli
+        .get("/")
+        .header(header::ORIGIN, "https://archive.example.com")
+        .header(header::HOST, "bichon:15630")
+        .header("sec-fetch-site", "same-origin")
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    resp.assert_header_is_not_exist(header::ACCESS_CONTROL_ALLOW_ORIGIN);
+
+    // A cross-site request with the same rewritten Host is still rejected.
+    cli.get("/")
+        .header(header::ORIGIN, "https://evil.example")
+        .header(header::HOST, "bichon:15630")
+        .header("sec-fetch-site", "cross-site")
+        .send()
+        .await
+        .assert_status(http::StatusCode::FORBIDDEN);
+}

@@ -63,8 +63,16 @@ pub fn cors_middleware(origins: Option<HashSet<String>>, max_age: i32) -> Cors {
     let allow_credentials = !origins.is_empty();
     Cors::new()
         .allow_origins_fn(move |origin| {
-            origins.iter().any(|allowed| allowed == origin)
-                || (allow_dev_loopback && is_loopback_origin(origin))
+            let allowed = origins.iter().any(|allowed| allowed == origin)
+                || (allow_dev_loopback && is_loopback_origin(origin));
+            if !allowed {
+                tracing::debug!(
+                    origin,
+                    "CORS: origin rejected; if this is your WebUI behind a proxy that rewrites Host, \
+                     set BICHON_PUBLIC_URL or list the origin in BICHON_CORS_ORIGINS"
+                );
+            }
+            allowed
         })
         .allow_credentials(allow_credentials)
         .allow_methods(&[
@@ -120,10 +128,31 @@ impl SameOriginPassthrough {
         };
         let scheme = scheme.to_ascii_lowercase();
 
+        // Browsers compute `Sec-Fetch-Site` from the page origin and the
+        // request URL; pages cannot set it. `same-origin` therefore proves
+        // the request came from our own WebUI even when a reverse proxy
+        // rewrites `Host` and forwards no `X-Forwarded-Host` (the common
+        // Docker + nginx default, where `proxy_pass` sets Host to the
+        // upstream container name). Older browsers without Fetch Metadata
+        // still fall through to the Host checks below.
+        if req
+            .headers()
+            .get(HeaderName::from_static("sec-fetch-site"))
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|site| site.eq_ignore_ascii_case("same-origin"))
+        {
+            return true;
+        }
+
         let forwarded_host = HeaderName::from_static("x-forwarded-host");
         let candidates = [
             req.headers().get(header::HOST).and_then(|v| v.to_str().ok()),
             req.headers().get(&forwarded_host).and_then(|v| v.to_str().ok()),
+            // HTTP/2 carries the authority in the request URI, not as a Host
+            // header. A browser talking HTTP/2 directly (built-in TLS or an
+            // h2-terminating proxy) would otherwise fail the Host check.
+            req.uri().authority().map(|a| a.as_str()),
+            req.original_uri().authority().map(|a| a.as_str()),
         ];
         if candidates
             .into_iter()
@@ -131,6 +160,20 @@ impl SameOriginPassthrough {
             .any(|host| authority_matches(&scheme, authority, host))
         {
             return true;
+        }
+
+        // Referer fallback for clients without Fetch Metadata. Bichon serves
+        // `Referrer-Policy: no-referrer`, so browsers usually omit it, but a
+        // proxy may forward it; a cross-site page cannot forge it.
+        if let Some(referer) = req.headers().get(header::REFERER).and_then(|v| v.to_str().ok()) {
+            if let Some((ref_scheme, ref_rest)) = referer.split_once("://") {
+                let ref_authority = ref_rest.split('/').next().unwrap_or("");
+                if ref_scheme.eq_ignore_ascii_case(&scheme)
+                    && normalize(&scheme, authority) == normalize(&scheme, ref_authority)
+                {
+                    return true;
+                }
+            }
         }
 
         match &self.public_origin {
@@ -290,5 +333,70 @@ mod tests {
     fn null_and_malformed_origins_are_not_self() {
         assert!(!same_origin("http://localhost", "null", Some("archive.example.com"), None));
         assert!(!same_origin("http://localhost", "archive.example.com", Some("archive.example.com"), None));
+    }
+
+    #[test]
+    fn http2_uri_authority_is_self_without_host_header() {
+        let req = Request::builder()
+            .method(Method::POST)
+            .uri_str("https://archive.example.com/api/login")
+            .header(header::ORIGIN, "https://archive.example.com")
+            .finish();
+        assert!(
+            SameOriginPassthrough::new("http://localhost:15630").is_same_origin(&req),
+            "HTTP/2 requests have no Host header; the :authority in the URI must count"
+        );
+        // An Origin that is not the URI authority is still cross-origin.
+        let evil = Request::builder()
+            .method(Method::POST)
+            .uri_str("https://archive.example.com/api/login")
+            .header(header::ORIGIN, "https://evil.example")
+            .finish();
+        assert!(!SameOriginPassthrough::new("http://localhost:15630").is_same_origin(&evil));
+    }
+
+    #[test]
+    fn fetch_metadata_same_origin_survives_a_rewritten_host() {
+        // Docker + nginx default: proxy_pass rewrites Host to the upstream
+        // container name and forwards no X-Forwarded-Host.
+        let builder = |fetch_site: &str| {
+            Request::builder()
+                .method(Method::POST)
+                .uri_str("/api/login")
+                .header(header::ORIGIN, "https://archive.example.com")
+                .header(header::HOST, "bichon:15630")
+                .header("sec-fetch-site", fetch_site)
+                .finish()
+        };
+        let passthrough = SameOriginPassthrough::new("http://localhost:15630");
+        assert!(
+            passthrough.is_same_origin(&builder("same-origin")),
+            "a browser-certified same-origin request must pass despite the rewritten Host"
+        );
+        assert!(
+            !passthrough.is_same_origin(&builder("cross-site")),
+            "cross-site requests must stay rejected"
+        );
+        assert!(
+            !passthrough.is_same_origin(&builder("same-site")),
+            "same-site is not same-origin"
+        );
+    }
+
+    #[test]
+    fn referer_origin_matches_origin_but_cross_site_referer_does_not() {
+        let build = |referer: &str| {
+            Request::builder()
+                .method(Method::POST)
+                .uri_str("/api/login")
+                .header(header::ORIGIN, "https://archive.example.com")
+                .header(header::HOST, "bichon:15630")
+                .header(header::REFERER, referer)
+                .finish()
+        };
+        let passthrough = SameOriginPassthrough::new("http://localhost:15630");
+        assert!(passthrough.is_same_origin(&build("https://archive.example.com/login")));
+        assert!(!passthrough.is_same_origin(&build("https://evil.example/archive.example.com")));
+        assert!(!passthrough.is_same_origin(&build("http://archive.example.com/login")));
     }
 }
