@@ -33,6 +33,15 @@ pub struct MfaCodePayload {
     pub code: String,
 }
 
+/// Optional body for `/mfa/enroll`. `code` is the current authenticator code
+/// or a one-time recovery code; it is required only when TOTP is already
+/// enabled, so replacing an active factor cannot be done with just a token.
+#[derive(Clone, Debug, Serialize, Deserialize, poem_openapi::Object)]
+pub struct MfaEnrollPayload {
+    #[serde(default)]
+    pub code: Option<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, poem_openapi::Object)]
 pub struct MfaConfirmResp {
     pub recovery_codes: Vec<String>,
@@ -50,9 +59,39 @@ impl MfaApi {
     }
 
     /// Start enrolling TOTP: generates a fresh secret and otpauth URI.
-    /// TOTP is only activated once `/mfa/confirm` succeeds.
+    /// TOTP is only activated once `/mfa/confirm` succeeds. When TOTP is
+    /// already enabled, the caller must supply the current code or a recovery
+    /// code; otherwise starting enrollment would silently disable the active
+    /// factor without passing the `/mfa/disable` check.
     #[oai(path = "/mfa/enroll", method = "post", operation_id = "mfa_enroll")]
-    async fn enroll(&self, context: WrappedContext) -> ApiResult<Json<MfaEnrollResp>> {
+    async fn enroll(
+        &self,
+        context: WrappedContext,
+        payload: Json<Option<MfaEnrollPayload>>,
+    ) -> ApiResult<Json<MfaEnrollResp>> {
+        if context.user.totp_enabled {
+            let code = payload
+                .0
+                .as_ref()
+                .and_then(|p| p.code.as_deref())
+                .map(str::trim)
+                .unwrap_or("");
+            let ok = !code.is_empty()
+                && (context.user.verify_totp_code(code, 1)?
+                    || context.user.verify_recovery_code(code)?);
+            if !ok {
+                return Err(raise_error!(
+                    "Enter a current authenticator code or a recovery code to re-enroll two-factor authentication."
+                        .into(),
+                    ErrorCode::InvalidParameter
+                )
+                .into());
+            }
+            emit(Event::MfaDisabled {
+                user: context.user.username.clone(),
+                ip: context.ip_addr,
+            });
+        }
         let secret = totp::generate_secret();
         context.user.set_totp_secret(&secret)?;
         let account = if context.user.email.is_empty() {

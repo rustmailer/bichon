@@ -11,6 +11,7 @@ pub mod cleanup_tests;
 pub mod cors_tests;
 pub mod import_tests;
 pub mod metrics_tests;
+pub mod mfa_tests;
 pub mod oauth2_tests;
 pub mod password_change_tests;
 pub mod proxy_tests;

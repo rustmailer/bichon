@@ -62,12 +62,16 @@ export function MfaSettings() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
   const [disableMode, setDisableMode] = useState(false)
   const [disableWithRecovery, setDisableWithRecovery] = useState(false)
+  const [reEnrollMode, setReEnrollMode] = useState(false)
+  const [reEnrollWithRecovery, setReEnrollWithRecovery] = useState(false)
 
   const enrollMutation = useMutation({
-    mutationFn: mfaEnroll,
+    mutationFn: (currentCode: string) => mfaEnroll(currentCode),
     onSuccess: async (data) => {
       setEnroll({ secret: data.secret, otpauth_uri: data.otpauth_uri })
       setRecoveryCodes(null)
+      setReEnrollMode(false)
+      setReEnrollWithRecovery(false)
       setCode('')
       try {
         setQrDataUrl(
@@ -374,13 +378,85 @@ export function MfaSettings() {
                   </Button>
                 </div>
               </>
+            ) : reEnrollMode ? (
+              <>
+                <div className='space-y-2'>
+                  <Label htmlFor='mfa-reenroll-code' className='text-xs'>
+                    {t('settings.mfa.codeLabel', 'Verification code')}
+                  </Label>
+                  {reEnrollWithRecovery ? (
+                    <Input
+                      id='mfa-reenroll-code'
+                      autoComplete='one-time-code'
+                      maxLength={12}
+                      value={code}
+                      onChange={(e) =>
+                        setCode(
+                          e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(),
+                        )
+                      }
+                      placeholder={t('settings.mfa.codePlaceholder', '000000')}
+                      className='w-56 font-mono text-xs md:text-xs'
+                    />
+                  ) : (
+                    <OtpInput
+                      id='mfa-reenroll-code'
+                      value={code}
+                      onChange={setCode}
+                      aria-label={t('settings.mfa.codeLabel', 'Verification code')}
+                    />
+                  )}
+                  <button
+                    type='button'
+                    className='block text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline'
+                    onClick={() => {
+                      setReEnrollWithRecovery((value) => !value)
+                      setCode('')
+                    }}
+                  >
+                    {reEnrollWithRecovery
+                      ? t('settings.mfa.useAuthenticatorCode', 'Use an authenticator code')
+                      : t('settings.mfa.useRecoveryCode', 'Use a recovery code instead')}
+                  </button>
+                </div>
+                <div className='flex gap-2'>
+                  <Button
+                    variant='outline'
+                    className='text-xs'
+                    disabled={enrollMutation.isPending || code.trim().length < 6}
+                    onClick={() => enrollMutation.mutate(code.trim())}
+                  >
+                    {enrollMutation.isPending && (
+                      <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                    )}
+                    {t('settings.mfa.reEnroll', 'Re-enroll')}
+                  </Button>
+                  <Button
+                    variant='outline'
+                    className='text-xs'
+                    onClick={() => {
+                      setReEnrollMode(false)
+                      setReEnrollWithRecovery(false)
+                      setCode('')
+                    }}
+                  >
+                    {t('settings.mfa.cancel', 'Cancel')}
+                  </Button>
+                </div>
+              </>
             ) : (
               <div className='flex gap-2'>
                 <Button
                   variant='outline'
                   className='text-xs'
                   disabled={enrollMutation.isPending}
-                  onClick={() => enrollMutation.mutate()}
+                  onClick={() => {
+                    setReEnrollMode(true)
+                    setReEnrollWithRecovery(false)
+                    setDisableMode(false)
+                    setDisableWithRecovery(false)
+                    setCode('')
+                  }}
                 >
                   {enrollMutation.isPending && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                   {t('settings.mfa.reEnroll', 'Re-enroll')}
@@ -391,6 +467,8 @@ export function MfaSettings() {
                   onClick={() => {
                     setDisableMode(true)
                     setDisableWithRecovery(false)
+                    setReEnrollMode(false)
+                    setReEnrollWithRecovery(false)
                     setCode('')
                   }}
                 >
@@ -413,7 +491,7 @@ export function MfaSettings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button className='text-xs' disabled={enrollMutation.isPending} onClick={() => enrollMutation.mutate()}>
+            <Button className='text-xs' disabled={enrollMutation.isPending} onClick={() => enrollMutation.mutate('')}>
               {enrollMutation.isPending && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
               {t('settings.mfa.enable', 'Enable two-factor authentication')}
             </Button>

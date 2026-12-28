@@ -207,8 +207,11 @@ export const mfaStatus = async () => {
     return response.data;
 };
 
-export const mfaEnroll = async () => {
-    const response = await axiosInstance.post<MfaEnrollResult>(`api/v1/mfa/enroll`);
+export const mfaEnroll = async (code?: string) => {
+    const response = await axiosInstance.post<MfaEnrollResult>(
+        `api/v1/mfa/enroll`,
+        code ? { code } : {},
+    );
     return response.data;
 };
 
