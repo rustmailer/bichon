@@ -297,6 +297,18 @@ pub enum Event {
         key: String,
         user: String,
     },
+    /// A batch metadata/tag update was applied to document library entries.
+    DocumentBatchUpdated {
+        user: String,
+        /// Entries updated successfully.
+        entries: u64,
+        /// Entries that could not be updated.
+        failed: u64,
+        /// Distinct accounts touched by the batch.
+        account_ids: Vec<u64>,
+        /// Compact description of the applied change (field=value pairs).
+        change: String,
+    },
     AttachmentDownloaded {
         email_id: String,
         /// The attachment's own content hash.

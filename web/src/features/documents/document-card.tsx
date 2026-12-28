@@ -47,6 +47,7 @@ import { download_attachment } from '@/api/mailbox/envelope/api'
 import AttachmentPreview from '@/features/attachment/attachment-preview'
 import { toast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   StatusPill,
   TagChip,
@@ -223,6 +224,8 @@ export function DocumentCard({
   entry,
   tags,
   canManage,
+  selected,
+  onToggleSelect,
   onOpen,
   onTagClick,
   onTypeClick,
@@ -230,6 +233,8 @@ export function DocumentCard({
   entry: DocumentEntry
   tags: DocumentTag[]
   canManage: boolean
+  selected?: boolean
+  onToggleSelect?: () => void
   onOpen: () => void
   onTagClick?: (tagId: number) => void
   onTypeClick?: (typeId: number) => void
@@ -339,7 +344,16 @@ export function DocumentCard({
         </div>
 
         {/* card-body bg-light */}
-        <div className='bg-muted/50 px-2.5 py-2'>
+        <div className='flex items-start gap-2 bg-muted/50 px-2.5 py-2'>
+          {canManage && onToggleSelect && (
+            <Checkbox
+              checked={selected ?? false}
+              onCheckedChange={() => onToggleSelect()}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={t('documents.selectDocument', 'Select document')}
+              className='mt-0.5'
+            />
+          )}
           <p className='break-words text-[13px] leading-snug'>
             {text.lead && (
               <span className='font-semibold text-primary'>{text.lead}</span>

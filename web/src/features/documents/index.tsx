@@ -42,6 +42,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
+  batch_update_documents,
   export_documents,
   get_document,
   list_documents,
@@ -104,6 +105,24 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 const PAGE_SIZE_STORAGE_KEY = 'bichon_documents_page_size'
 const VIEW_STORAGE_KEY = 'bichon.documents.view'
 type DocumentsView = 'table' | 'cards'
+
+/** Matches the server-side limit in POST /api/v1/documents/batch. */
+const MAX_BATCH_ENTRIES = 5000
+
+function entryKey(entry: { account_id: number; content_hash: string }): string {
+  return `${entry.account_id}:${entry.content_hash}`
+}
+
+function parseEntryKey(key: string): {
+  account_id: number
+  content_hash: string
+} {
+  const sep = key.indexOf(':')
+  return {
+    account_id: Number(key.slice(0, sep)),
+    content_hash: key.slice(sep + 1),
+  }
+}
 
 function readStoredPageSize(): number {
   try {
@@ -170,6 +189,9 @@ export default function DocumentsPage() {
     contentHash: string
   } | null>(null)
   const [previewOcc, setPreviewOcc] = useState<DocumentOccurrence | null>(null)
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+  const [selectAllBusy, setSelectAllBusy] = useState(false)
+  const [batchEpoch, setBatchEpoch] = useState(0)
 
   const accounts = useMemo(() => minimalList ?? [], [minimalList])
   // A plain Select is hard to use once the archive holds many accounts: the
@@ -322,6 +344,20 @@ export default function DocumentsPage() {
         ? 0
         : Number(correspondentId)
 
+  const listParams = (): DocumentListParams => ({
+    account_id: selectedAccount,
+    type_id: typeId === 'all' ? undefined : Number(typeId),
+    correspondent_id: selectedCorrespondent,
+    status: status === 'all' ? undefined : status,
+    date_from: dateFromStr,
+    date_to: dateToStr,
+    tag_id: tagId === 'all' ? undefined : Number(tagId),
+    q: q || undefined,
+    include_hidden: showHidden || undefined,
+    sort_by: sortBy,
+    sort_dir: sortDir,
+  })
+
   const listQuery = useQuery({
     queryKey: [
       'documents',
@@ -342,21 +378,11 @@ export default function DocumentsPage() {
     ],
     queryFn: () =>
       list_documents({
-        account_id: selectedAccount,
-        type_id: typeId === 'all' ? undefined : Number(typeId),
-        correspondent_id: selectedCorrespondent,
-        status: status === 'all' ? undefined : status,
-        date_from: dateFromStr,
-        date_to: dateToStr,
-        tag_id: tagId === 'all' ? undefined : Number(tagId),
-        q: q || undefined,
-        include_hidden: showHidden || undefined,
-        sort_by: sortBy,
-        sort_dir: sortDir,
+        ...listParams(),
         page,
         page_size: pageSize,
       }),
-    enabled: isPro || isDesktop,
+    enabled: (isPro || isDesktop) && documentsEnabled,
   })
 
   const types = metaQuery.data?.types ?? []
@@ -380,6 +406,173 @@ export default function DocumentsPage() {
   const items = listQuery.data?.items ?? []
   const total = listQuery.data?.total_items ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  // ── batch selection ──────────────────────────────────────────────────────
+  const canManageEntry = (entryAccountId: number) =>
+    require_any_permission(
+      ['data:manage', 'data:manage:all'],
+      entryAccountId
+    )
+  const selectionFilterKey = [
+    selectedAccount ?? 'all',
+    typeId,
+    correspondentId,
+    status,
+    dateFromStr ?? '',
+    dateToStr ?? '',
+    tagId,
+    q,
+    showHidden ? '1' : '0',
+  ].join('|')
+  // A changed filter defines a new result set: drop selections from the old
+  // one so a batch never touches entries the user can no longer see.
+  useEffect(() => {
+    setSelectedKeys(new Set())
+  }, [selectionFilterKey])
+
+  const pageSelectableKeys = items
+    .filter((entry) => canManageEntry(entry.account_id))
+    .map(entryKey)
+  const allPageSelected =
+    pageSelectableKeys.length > 0 &&
+    pageSelectableKeys.every((key) => selectedKeys.has(key))
+  const somePageSelected = pageSelectableKeys.some((key) =>
+    selectedKeys.has(key)
+  )
+  const toggleKey = (key: string, checked: boolean) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev)
+      if (checked) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  }
+  const togglePage = (checked: boolean) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev)
+      for (const key of pageSelectableKeys) {
+        if (checked) next.add(key)
+        else next.delete(key)
+      }
+      return next
+    })
+  }
+  const selectedEntries = useMemo(
+    () => [...selectedKeys].map(parseEntryKey),
+    [selectedKeys]
+  )
+  const selectedAccountIds = useMemo(
+    () => [...new Set(selectedEntries.map((entry) => entry.account_id))],
+    [selectedEntries]
+  )
+  // Tags and correspondents belong to one account; when the selection spans
+  // several accounts only shared built-in types are offered for those.
+  const singleSelectedAccount =
+    selectedAccountIds.length === 1 ? selectedAccountIds[0] : undefined
+  const batchTypes =
+    singleSelectedAccount !== undefined
+      ? (metaQuery.data?.typesByAccount[singleSelectedAccount] ?? types)
+      : types.filter((item) => item.builtin)
+  const batchTags =
+    singleSelectedAccount !== undefined
+      ? (tagsByAccount[singleSelectedAccount] ?? [])
+      : []
+  const batchCorrespondents =
+    singleSelectedAccount !== undefined
+      ? (correspondentsByAccount[singleSelectedAccount] ?? [])
+      : []
+
+  const batchMutation = useMutation({
+    mutationFn: (patch: {
+      set?: {
+        type_id?: number | null
+        correspondent_id?: number | null
+        status?: 'pending' | 'processed' | 'ignored'
+        hidden?: boolean
+      }
+      add_tags?: number[]
+      remove_tags?: number[]
+    }) =>
+      batch_update_documents({
+        entries: selectedEntries,
+        ...patch,
+      }),
+    onSuccess: (result) => {
+      if (result.failed.length > 0) {
+        toast({
+          title: t('documents.batchPartialFailed', {
+            defaultValue: '{{failed}} of {{total}} documents could not be updated',
+            failed: result.failed.length,
+            total: result.updated + result.failed.length,
+          }),
+          description: result.failed[0]?.error,
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: t('documents.batchApplied', {
+            defaultValue: '{{count}} documents updated',
+            count: result.updated,
+          }),
+        })
+      }
+      setSelectedKeys(new Set())
+      setBatchEpoch((epoch) => epoch + 1)
+      queryClient.invalidateQueries({ queryKey: ['documents'] })
+      queryClient.invalidateQueries({ queryKey: ['documents-meta'] })
+      queryClient.invalidateQueries({ queryKey: ['documents-export-count'] })
+      queryClient.invalidateQueries({ queryKey: ['document-detail'] })
+    },
+    onError: (error) => {
+      setBatchEpoch((epoch) => epoch + 1)
+      toast({
+        title: t('common.op_failed'),
+        description: getApiErrorMessage(error),
+        variant: 'destructive',
+      })
+    },
+  })
+
+  const selectAllMatching = async () => {
+    if (total > MAX_BATCH_ENTRIES) {
+      toast({
+        title: t('documents.batchTooMany', {
+          defaultValue: 'At most {{max}} documents can be selected per batch',
+          max: MAX_BATCH_ENTRIES,
+        }),
+        variant: 'destructive',
+      })
+      return
+    }
+    setSelectAllBusy(true)
+    try {
+      const all = new Set<string>()
+      const chunk = 200
+      let currentPage = 1
+      while (all.size < total) {
+        const res = await list_documents({
+          ...listParams(),
+          page: currentPage,
+          page_size: chunk,
+        })
+        if (res.items.length === 0) break
+        for (const entry of res.items) {
+          if (canManageEntry(entry.account_id)) all.add(entryKey(entry))
+        }
+        if (res.items.length < chunk) break
+        currentPage += 1
+      }
+      setSelectedKeys(all)
+    } catch (error) {
+      toast({
+        title: t('common.op_failed'),
+        description: getApiErrorMessage(error),
+        variant: 'destructive',
+      })
+    } finally {
+      setSelectAllBusy(false)
+    }
+  }
 
   useEffect(() => {
     setPage(1)
@@ -979,6 +1172,245 @@ export default function DocumentsPage() {
 
           {/* ── ledger ──────────────────────────────────────────────────── */}
           <section className='min-w-0 space-y-3'>
+            {selectedKeys.size > 0 && (
+              <div
+                role='region'
+                aria-label={t('documents.batchActions', 'Batch actions')}
+                className='flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs'>
+                <span className='font-medium'>
+                  {t('documents.selectedCount', {
+                    count: selectedKeys.size,
+                    defaultValue: '{{count}} selected',
+                  })}
+                </span>
+                {selectedKeys.size < total && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-7 text-xs'
+                    disabled={selectAllBusy || batchMutation.isPending}
+                    onClick={selectAllMatching}>
+                    {selectAllBusy && (
+                      <Loader2 className='h-3 w-3 animate-spin' />
+                    )}
+                    {t('documents.selectAllMatching', {
+                      count: total,
+                      defaultValue: 'Select all {{count}} matching',
+                    })}
+                  </Button>
+                )}
+                <span
+                  className='mx-1 hidden h-4 w-px bg-border sm:inline-block'
+                  aria-hidden='true'
+                />
+                {singleSelectedAccount !== undefined ? (
+                  <>
+                    <Select
+                      key={`batch-add-tag-${batchEpoch}`}
+                      onValueChange={(value) =>
+                        batchMutation.mutate({ add_tags: [Number(value)] })
+                      }>
+                      <SelectTrigger
+                        className='h-7 w-[150px] text-xs'
+                        disabled={
+                          batchMutation.isPending || batchTags.length === 0
+                        }
+                        aria-label={t(
+                          'documents.batchAddTag',
+                          'Add tag to selected'
+                        )}>
+                        <SelectValue
+                          placeholder={t('documents.batchAddTag', 'Add tag')}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {batchTags.map((tag) => (
+                          <SelectItem
+                            key={tag.id}
+                            value={String(tag.id)}
+                            className='text-xs'>
+                            {tag.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      key={`batch-remove-tag-${batchEpoch}`}
+                      onValueChange={(value) =>
+                        batchMutation.mutate({ remove_tags: [Number(value)] })
+                      }>
+                      <SelectTrigger
+                        className='h-7 w-[150px] text-xs'
+                        disabled={
+                          batchMutation.isPending || batchTags.length === 0
+                        }
+                        aria-label={t(
+                          'documents.batchRemoveTag',
+                          'Remove tag from selected'
+                        )}>
+                        <SelectValue
+                          placeholder={t(
+                            'documents.batchRemoveTag',
+                            'Remove tag'
+                          )}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {batchTags.map((tag) => (
+                          <SelectItem
+                            key={tag.id}
+                            value={String(tag.id)}
+                            className='text-xs'>
+                            {tag.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </>
+                ) : (
+                  <span className='text-muted-foreground'>
+                    {t(
+                      'documents.batchSingleAccountOnly',
+                      'Tags and correspondents apply to one account at a time'
+                    )}
+                  </span>
+                )}
+                <Select
+                  key={`batch-type-${batchEpoch}`}
+                  onValueChange={(value) =>
+                    batchMutation.mutate({
+                      set: {
+                        type_id: value === 'clear' ? null : Number(value),
+                      },
+                    })
+                  }>
+                  <SelectTrigger
+                    className='h-7 w-[170px] text-xs'
+                    disabled={batchMutation.isPending}
+                    aria-label={t('documents.batchSetType', 'Set type')}>
+                    <SelectValue
+                      placeholder={t('documents.batchSetType', 'Set type')}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='clear' className='text-xs'>
+                      {t('documents.batchClearType', 'Automatic type')}
+                    </SelectItem>
+                    {batchTypes.map((item) => (
+                      <SelectItem
+                        key={item.id}
+                        value={String(item.id)}
+                        className='text-xs'>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {singleSelectedAccount !== undefined && (
+                  <Select
+                    key={`batch-correspondent-${batchEpoch}`}
+                    onValueChange={(value) =>
+                      batchMutation.mutate({
+                        set: {
+                          correspondent_id:
+                            value === 'clear' ? null : Number(value),
+                        },
+                      })
+                    }>
+                    <SelectTrigger
+                      className='h-7 w-[170px] text-xs'
+                      disabled={batchMutation.isPending}
+                      aria-label={t(
+                        'documents.batchSetCorrespondent',
+                        'Set counterparty'
+                      )}>
+                      <SelectValue
+                        placeholder={t(
+                          'documents.batchSetCorrespondent',
+                          'Set counterparty'
+                        )}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='clear' className='text-xs'>
+                        {t(
+                          'documents.batchClearCorrespondent',
+                          'Automatic counterparty'
+                        )}
+                      </SelectItem>
+                      {batchCorrespondents.map((item) => (
+                        <SelectItem
+                          key={item.id}
+                          value={String(item.id)}
+                          className='text-xs'>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <Select
+                  key={`batch-status-${batchEpoch}`}
+                  onValueChange={(value) =>
+                    batchMutation.mutate({
+                      set: {
+                        status: value as 'pending' | 'processed' | 'ignored',
+                      },
+                    })
+                  }>
+                  <SelectTrigger
+                    className='h-7 w-[140px] text-xs'
+                    disabled={batchMutation.isPending}
+                    aria-label={t('documents.batchSetStatus', 'Set status')}>
+                    <SelectValue
+                      placeholder={t('documents.batchSetStatus', 'Set status')}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(['pending', 'processed', 'ignored'] as const).map((s) => (
+                      <SelectItem key={s} value={s} className='text-xs'>
+                        {typeLabel(s)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-7 text-xs'
+                  disabled={batchMutation.isPending}
+                  onClick={() =>
+                    batchMutation.mutate({ set: { hidden: true } })
+                  }>
+                  {t('documents.batchHide', 'Hide')}
+                </Button>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  className='h-7 text-xs'
+                  disabled={batchMutation.isPending}
+                  onClick={() =>
+                    batchMutation.mutate({ set: { hidden: false } })
+                  }>
+                  {t('documents.batchShow', 'Show')}
+                </Button>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  className='h-7 text-xs'
+                  disabled={batchMutation.isPending}
+                  onClick={() => setSelectedKeys(new Set())}>
+                  {t('documents.clearSelection', 'Clear selection')}
+                </Button>
+                {batchMutation.isPending && (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin text-muted-foreground' />
+                )}
+              </div>
+            )}
             {view === 'cards' &&
             !listQuery.isError &&
             (listQuery.isLoading || items.length > 0) ? (
@@ -1012,6 +1444,13 @@ export default function DocumentsPage() {
                         ['data:manage', 'data:manage:all'],
                         entry.account_id
                       )}
+                      selected={selectedKeys.has(entryKey(entry))}
+                      onToggleSelect={() =>
+                        toggleKey(
+                          entryKey(entry),
+                          !selectedKeys.has(entryKey(entry))
+                        )
+                      }
                       onOpen={() =>
                         setSelected({
                           accountId: entry.account_id,
@@ -1098,6 +1537,26 @@ export default function DocumentsPage() {
                   <table className='w-full table-fixed caption-bottom text-xs'>
                     <thead>
                       <tr className='border-b'>
+                        <th className='h-10 w-9 px-3 text-left'>
+                          <Checkbox
+                            checked={
+                              allPageSelected
+                                ? true
+                                : somePageSelected
+                                  ? 'indeterminate'
+                                  : false
+                            }
+                            disabled={pageSelectableKeys.length === 0}
+                            className='data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground'
+                            onCheckedChange={(value) =>
+                              togglePage(Boolean(value))
+                            }
+                            aria-label={t(
+                              'documents.selectPage',
+                              'Select all on this page'
+                            )}
+                          />
+                        </th>
                         <th
                           aria-sort={ariaSort('title')}
                           className='h-10 px-4 text-left text-xs font-medium text-muted-foreground'>
@@ -1167,6 +1626,21 @@ export default function DocumentsPage() {
                                 contentHash: entry.content_hash,
                               })
                             }>
+                            <td
+                              className='px-3 py-2.5'
+                              onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selectedKeys.has(entryKey(entry))}
+                                disabled={!manageEntry}
+                                onCheckedChange={(value) =>
+                                  toggleKey(entryKey(entry), Boolean(value))
+                                }
+                                aria-label={t(
+                                  'documents.selectDocument',
+                                  'Select document'
+                                )}
+                              />
+                            </td>
                             <td className='px-4 py-2.5'>
                               <div className='flex items-start gap-2.5'>
                                 <span className='mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground'>

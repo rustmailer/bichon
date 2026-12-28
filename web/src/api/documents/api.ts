@@ -442,3 +442,47 @@ export async function export_documents(
   }
   return { blob: response.data as Blob, filename }
 }
+
+export interface DocumentBatchEntry {
+  account_id: number
+  content_hash: string
+}
+
+export interface DocumentBatchSet {
+  /** `null` clears the user override. */
+  type_id?: number | null
+  /** `null` clears the user override. */
+  correspondent_id?: number | null
+  status?: 'pending' | 'processed' | 'ignored'
+  hidden?: boolean
+}
+
+export interface DocumentBatchRequest {
+  entries: DocumentBatchEntry[]
+  set?: DocumentBatchSet
+  add_tags?: number[]
+  remove_tags?: number[]
+}
+
+export interface DocumentBatchResult {
+  updated: number
+  failed: Array<{
+    account_id: number
+    content_hash: string
+    error: string
+  }>
+}
+
+/** Apply metadata and/or tag changes to many entries in one request. */
+export async function batch_update_documents(
+  payload: DocumentBatchRequest
+): Promise<DocumentBatchResult> {
+  const { data } = await axiosInstance.post<DocumentBatchResult>(
+    'api/v1/documents/batch',
+    payload
+  )
+  return {
+    updated: data?.updated ?? 0,
+    failed: data?.failed ?? [],
+  }
+}
