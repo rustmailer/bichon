@@ -123,6 +123,10 @@ jobs:
           pnpm install
           pnpm run build
 
+      - name: Record git hash
+        shell: bash
+        run: echo "GIT_HASH=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
       - name: Install musl-tools (Linux musl only)
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
@@ -135,8 +139,8 @@ jobs:
           # it also works on 4K-page aarch64 kernels.
           JEMALLOC_SYS_WITH_LG_PAGE: "14"
           # cross only forwards selected variables into its container by
-          # default; pass this one explicitly to the build container.
-          CROSS_CONTAINER_OPTS: "--env JEMALLOC_SYS_WITH_LG_PAGE=14"
+          # default; pass these explicitly to the build container.
+          CROSS_CONTAINER_OPTS: "--env JEMALLOC_SYS_WITH_LG_PAGE=14 --env GIT_HASH"
         run: |
           cargo install cross --force
           cross build --release --target=${{ matrix.target }}
