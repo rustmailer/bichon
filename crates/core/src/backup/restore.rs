@@ -81,6 +81,9 @@ pub(crate) const INTEGRITY_DB_FILE: &str = "integrity.db";
 pub(crate) const TIMESTAMP_DIR: &str = "timestamp";
 pub(crate) const DOCUMENTS_DIR: &str = "documents";
 pub(crate) const DOCUMENTS_DB_FILE: &str = "documents.db";
+/// Marker the document worker checks to force a full reconciliation scan
+/// after a restore (the marker lives next to the restored database).
+pub(crate) const DOCUMENTS_RECONCILE_MARKER: &str = "RECONCILIATION_REQUIRED";
 pub(crate) const ANCHOR_DB_FILE: &str = "anchor.db";
 pub(crate) const INDICES_DIR: &str = "bichon-indices";
 pub(crate) const ENVELOPE_INDEX_DIR: &str = "mail_metadata";
@@ -1004,6 +1007,14 @@ async fn restore_into(
             let _ = std::fs::remove_file(sidecar);
         }
         download(engine, obj, &dest, report).await?;
+        // The restored parse cache and auto entries may lag the restored
+        // archive, and a stored incremental scan watermark must not hide that
+        // gap. The document worker looks for this marker and forces a full
+        // reconciliation scan before trusting the watermark again.
+        let _ = std::fs::write(
+            targets.root.join(DOCUMENTS_DIR).join(DOCUMENTS_RECONCILE_MARKER),
+            b"1",
+        );
         report.documents_restored = true;
     }
 
@@ -1451,6 +1462,7 @@ mod tests {
             audit_detail: None,
             integrity_failures: None,
             timestamp: Some(obj.clone()),
+            documents: None,
             deployment: None,
             tantivy: vec![TantivyRef {
                 name: "envelope".to_string(),

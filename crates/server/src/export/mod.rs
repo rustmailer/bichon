@@ -43,8 +43,9 @@ use bichon_core::account::migration::AccountModel;
 use bichon_core::envelope::meta::BichonMetadata;
 use bichon_core::error::{code::ErrorCode, BichonResult};
 use bichon_core::export::{
-    escape_from_lines, ExportAccount, ExportFormat, ExportJobView, ExportPreviewView, ExportSource,
-    ExportVerifyMismatch, ExportVerifyProgressView, ExportVerifyView,
+    escape_from_lines, DocumentsExportFilter, ExportAccount, ExportFormat, ExportJobView,
+    ExportPreviewView, ExportSource, ExportVerifyMismatch, ExportVerifyProgressView,
+    ExportVerifyView,
 };
 use bichon_core::ext::event_bus::{emit, Event};
 use bichon_core::message::search::{
@@ -256,18 +257,34 @@ fn new_job_id() -> String {
 /// the two directions next to each other means a new format cannot be added to
 /// one side and forgotten in the other.
 fn export_format_from_wire(value: &str) -> Option<ExportFormat> {
-    [ExportFormat::Mbox, ExportFormat::Attachments]
-        .into_iter()
-        .find(|format| format.as_str() == value)
+    [
+        ExportFormat::Mbox,
+        ExportFormat::Attachments,
+        ExportFormat::Documents,
+    ]
+    .into_iter()
+    .find(|format| format.as_str() == value)
 }
 
 /// The saved-search kind an export format drives on: `Mbox` exports whole
 /// messages from an `Email` search; `Attachments` exports the attachments an
 /// `Attachment` search matches.
 fn ensure_search_kind(format: ExportFormat, kind: &SavedSearchKind) -> BichonResult<()> {
+    let required = match format {
+        ExportFormat::Mbox => "Email",
+        ExportFormat::Attachments => "Attachment",
+        ExportFormat::Documents => {
+            return Err(raise_error!(
+                "Export format 'documents' does not use a saved search; provide a documents filter."
+                    .into(),
+                ErrorCode::InvalidParameter
+            ))
+        }
+    };
     let ok = match format {
         ExportFormat::Mbox => kind == &SavedSearchKind::Email,
         ExportFormat::Attachments => kind == &SavedSearchKind::Attachment,
+        ExportFormat::Documents => false,
     };
     if ok {
         Ok(())
@@ -276,10 +293,7 @@ fn ensure_search_kind(format: ExportFormat, kind: &SavedSearchKind) -> BichonRes
             format!(
                 "Export format '{}' requires a saved search of kind '{}'.",
                 format.as_str(),
-                match format {
-                    ExportFormat::Mbox => "Email",
-                    ExportFormat::Attachments => "Attachment",
-                }
+                required
             ),
             ErrorCode::InvalidParameter
         ))
@@ -310,6 +324,7 @@ fn parse_attachment_filter(value: serde_json::Value) -> BichonResult<AttachmentS
 enum ExportPlan {
     Mbox(EmailSearchFilter),
     Attachments(AttachmentSearchFilter),
+    Documents(DocumentsExportFilter),
 }
 
 fn find_owned(user_id: u64, job_id: &str) -> BichonResult<Arc<Mutex<ExportJob>>> {
@@ -484,6 +499,13 @@ fn resolve_selection(
             ErrorCode::InvalidParameter
         )),
         (Some(id), None) => {
+            if format == ExportFormat::Documents {
+                return Err(raise_error!(
+                    "Export format 'documents' does not use a saved search; provide a documents filter."
+                        .into(),
+                    ErrorCode::InvalidParameter
+                ));
+            }
             let saved = SavedSearchModel::get_owned(user_id, id)?;
             ensure_search_kind(format, &saved.kind)?;
             let plan = match format {
@@ -491,6 +513,7 @@ fn resolve_selection(
                 ExportFormat::Attachments => {
                     ExportPlan::Attachments(parse_attachment_filter(saved.filter.clone())?)
                 }
+                ExportFormat::Documents => unreachable!("handled above"),
             };
             Ok(ResolvedSelection {
                 saved_search_id: saved.id,
@@ -510,9 +533,10 @@ fn resolve_selection(
                             ErrorCode::InvalidParameter
                         )
                     })?;
-                    if filter.attachment.is_some() {
+                    if filter.attachment.is_some() || filter.documents.is_some() {
                         return Err(raise_error!(
-                            "Export format 'mbox' does not accept an attachment filter.".into(),
+                            "Export format 'mbox' does not accept an attachment or documents filter."
+                                .into(),
                             ErrorCode::InvalidParameter
                         ));
                     }
@@ -525,13 +549,30 @@ fn resolve_selection(
                             ErrorCode::InvalidParameter
                         )
                     })?;
-                    if filter.email.is_some() {
+                    if filter.email.is_some() || filter.documents.is_some() {
                         return Err(raise_error!(
-                            "Export format 'attachments' does not accept an email filter.".into(),
+                            "Export format 'attachments' does not accept an email or documents filter."
+                                .into(),
                             ErrorCode::InvalidParameter
                         ));
                     }
                     ExportPlan::Attachments(attachment)
+                }
+                ExportFormat::Documents => {
+                    let documents = filter.documents.clone().ok_or_else(|| {
+                        raise_error!(
+                            "Export format 'documents' requires a documents filter.".into(),
+                            ErrorCode::InvalidParameter
+                        )
+                    })?;
+                    if filter.email.is_some() || filter.attachment.is_some() {
+                        return Err(raise_error!(
+                            "Export format 'documents' does not accept an email or attachment filter."
+                                .into(),
+                            ErrorCode::InvalidParameter
+                        ));
+                    }
+                    ExportPlan::Documents(documents)
                 }
             };
             let name = source
@@ -557,7 +598,32 @@ fn estimate_for(
     match plan {
         ExportPlan::Mbox(filter) => estimate(scope, filter),
         ExportPlan::Attachments(filter) => estimate_attachments(scope, filter),
+        ExportPlan::Documents(filter) => estimate_documents(scope, filter),
     }
+}
+
+/// Document-library export variant of [`estimate`]: the Pro hook resolves
+/// the filter against `documents.db` and the live attachment index inside the
+/// authorized account scope. Totals are visible source files and their size.
+fn estimate_documents(
+    scope: &Option<HashSet<u64>>,
+    filter: &DocumentsExportFilter,
+) -> BichonResult<(Vec<ExportAccount>, u64, u64)> {
+    let estimate = bichon_core::ext::documents_export::preview(scope, filter)
+        .map_err(|e| raise_error!(e, ErrorCode::InvalidParameter))?;
+    let mut ids = estimate.account_ids.clone();
+    ids.sort_unstable();
+    let mut accounts = Vec::with_capacity(ids.len());
+    for id in ids {
+        if let Some(acc) = AccountModel::find(id)? {
+            accounts.push(ExportAccount {
+                id,
+                email: acc.email,
+                name: acc.account_name,
+            });
+        }
+    }
+    Ok((accounts, estimate.files, estimate.total_size))
 }
 
 /// Computes what an export would contain, restricted to the caller's
@@ -876,7 +942,80 @@ async fn run_export_inner(
     match plan {
         ExportPlan::Mbox(filter) => run_mbox_export(job, dir, scope, filter).await,
         ExportPlan::Attachments(filter) => run_attachments_export(job, dir, scope, filter).await,
+        ExportPlan::Documents(filter) => run_documents_export(job, dir, scope, filter).await,
     }
+}
+
+/// Document-library export runner: delegates to the Pro/Enterprise hook,
+/// which builds the ZIP artifact (originals + CSV index + manifest) and
+/// writes one `manifest.jsonl` line per exported file for the verify pass.
+async fn run_documents_export(
+    job: &Arc<Mutex<ExportJob>>,
+    dir: &Path,
+    scope: Option<HashSet<u64>>,
+    filter: DocumentsExportFilter,
+) -> BichonResult<()> {
+    let (job_id, username, cancel) = {
+        let guard = job.lock().unwrap();
+        (
+            guard.job_id.clone(),
+            guard.username.clone(),
+            guard.cancel.clone(),
+        )
+    };
+    let artifact_name = format!("{job_id}.zip");
+    let dest = dir.join(&artifact_name);
+    let manifest_path = dir.join("manifest.jsonl");
+    let job_for_progress = job.clone();
+    let dest_for_task = dest.clone();
+    let scope_for_task = scope;
+    let filter_for_task = filter.clone();
+    let username_for_task = username.clone();
+
+    let task = tokio::task::spawn_blocking(move || -> BichonResult<()> {
+        let mut manifest = std::fs::File::create(&manifest_path).map_err(|e| {
+            raise_error!(
+                format!("Failed to create manifest file: {e}"),
+                ErrorCode::InternalError
+            )
+        })?;
+        let progress = move |processed: u64, exported: u64, failed: u64| {
+            let mut guard = job_for_progress.lock().unwrap();
+            guard.processed = processed;
+            guard.exported = exported;
+            guard.failed = failed;
+        };
+        let is_cancelled = move || cancel.load(Ordering::SeqCst);
+        bichon_core::ext::documents_export::run(
+            &scope_for_task,
+            &filter_for_task,
+            &username_for_task,
+            &dest_for_task,
+            &mut manifest,
+            &progress,
+            &is_cancelled,
+        )
+        .map(|_| ())
+        .map_err(|e| raise_error!(e, ErrorCode::InternalError))
+    })
+    .await
+    .map_err(|e| {
+        raise_error!(
+            format!("Document export task failed: {e}"),
+            ErrorCode::InternalError
+        )
+    });
+
+    // Cancellation is not a failure: the control API already marked the job
+    // cancelled, and the export runner must not overwrite that with `failed`.
+    if is_cancelled(job) {
+        return Ok(());
+    }
+    task??;
+
+    let artifact_size = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
+    let artifact_hash = sha256_file(&dest).await.ok();
+    finish_export(job, dir, &artifact_name, artifact_size, artifact_hash).await
 }
 
 async fn run_mbox_export(
@@ -1420,7 +1559,7 @@ async fn verify_job(job: &Arc<Mutex<ExportJob>>) -> BichonResult<ExportVerifyVie
             // attachment per line and is checked against the live attachment.
             let actual = match format {
                 ExportFormat::Mbox => read_blob_content_hash(account_id, envelope_id).await,
-                ExportFormat::Attachments => {
+                ExportFormat::Attachments | ExportFormat::Documents => {
                     read_attachment_content_hash(account_id, envelope_id, expected_hash).await
                 }
             };

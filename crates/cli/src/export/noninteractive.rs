@@ -463,6 +463,9 @@ async fn resolve_source(
         let kind = match options.format {
             ExportFormat::Mbox => SavedSearchKind::Email,
             ExportFormat::Attachments => SavedSearchKind::Attachment,
+            ExportFormat::Documents => {
+                unreachable!("CLI does not create document-library exports")
+            }
         };
         let searches = list_saved_searches_result(client, config, &kind)
             .await
@@ -498,6 +501,7 @@ async fn resolve_source(
                         ..Default::default()
                     }),
                     attachment: None,
+                    documents: None,
                 }),
                 label: Some(format!("cli {label}")),
                 format: Some(options.format),
@@ -610,7 +614,7 @@ fn artifact_extension(job: &ExportJobView, format: ExportFormat) -> String {
         .map(|extension| extension.to_string())
         .unwrap_or_else(|| match format {
             ExportFormat::Mbox => "mbox".to_string(),
-            ExportFormat::Attachments => "zip".to_string(),
+            ExportFormat::Attachments | ExportFormat::Documents => "zip".to_string(),
         })
 }
 

@@ -26,13 +26,18 @@ use serde::{Deserialize, Serialize};
 /// Export file format for batch exports. `Mbox` packs whole messages; the
 /// saved search must be of kind `Email`. `Attachments` packs the attachments
 /// the saved search matches (deduplicated by content) into a zip; the saved
-/// search must be of kind `Attachment`.
+/// search must be of kind `Attachment`. `Documents` packs the document
+/// library's visible original files plus its CSV index and manifest into a
+/// zip; it is driven by an ad-hoc [`DocumentsExportFilter`], not a saved
+/// search, and its implementation is supplied by the Pro edition through
+/// `bichon_core::ext::documents_export`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "web-api", derive(poem_openapi::Enum))]
 pub enum ExportFormat {
     #[default]
     Mbox,
     Attachments,
+    Documents,
 }
 
 impl ExportFormat {
@@ -40,6 +45,7 @@ impl ExportFormat {
         match self {
             ExportFormat::Mbox => "mbox",
             ExportFormat::Attachments => "attachments",
+            ExportFormat::Documents => "documents",
         }
     }
 }
@@ -58,6 +64,37 @@ pub struct ExportFilter {
     pub email: Option<EmailSearchFilter>,
     #[serde(default)]
     pub attachment: Option<AttachmentSearchFilter>,
+    #[serde(default)]
+    pub documents: Option<DocumentsExportFilter>,
+}
+
+/// Ad-hoc selection for a document-library export. Mirrors the document
+/// library list filters; the Pro edition resolves it against `documents.db`
+/// and the live attachment index using the export's account scope.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "web-api", derive(poem_openapi::Object))]
+pub struct DocumentsExportFilter {
+    #[serde(default)]
+    pub account_id: Option<u64>,
+    #[serde(default)]
+    pub type_id: Option<i64>,
+    #[serde(default)]
+    pub tag_id: Option<i64>,
+    #[serde(default)]
+    pub correspondent_id: Option<i64>,
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub q: Option<String>,
+    /// Inclusive `YYYY-MM-DD` bounds on the effective document date.
+    #[serde(default)]
+    pub date_from: Option<String>,
+    #[serde(default)]
+    pub date_to: Option<String>,
+    #[serde(default)]
+    pub sort_by: Option<String>,
+    #[serde(default)]
+    pub sort_dir: Option<String>,
 }
 
 /// Where an export's contents come from. Exactly one of `saved_search_id` and
@@ -328,6 +365,25 @@ mod tests {
         );
         assert_eq!(ExportFormat::Mbox.as_str(), "mbox");
         assert_eq!(ExportFormat::Attachments.as_str(), "attachments");
+        assert_eq!(ExportFormat::Documents.as_str(), "documents");
+        assert_eq!(
+            serde_json::to_string(&ExportFormat::Documents).unwrap(),
+            "\"Documents\""
+        );
+    }
+
+    #[test]
+    fn create_request_parses_documents_filter() {
+        let req: ExportCreateRequest = serde_json::from_str(
+            r#"{"filter":{"documents":{"status":"processed","tag_id":4}},"format":"Documents"}"#,
+        )
+        .unwrap();
+        let filter = req.source().filter.unwrap();
+        assert!(filter.email.is_none());
+        assert!(filter.attachment.is_none());
+        let docs = filter.documents.unwrap();
+        assert_eq!(docs.status.as_deref(), Some("processed"));
+        assert_eq!(docs.tag_id, Some(4));
     }
 
     /// Both request shapes parse: a saved search (the original wire format,

@@ -6,6 +6,10 @@
 
 import type { AuditRecord } from '@/api/audit/api'
 
+function shortHash(rec: AuditRecord): string {
+  return typeof rec.content_hash === 'string' ? rec.content_hash.slice(0, 12) : ''
+}
+
 export function describeEvent(rec: AuditRecord): string {
   const p = rec.payload ?? {}
   switch (rec.event_type) {
@@ -105,6 +109,34 @@ export function describeEvent(rec: AuditRecord): string {
       return typeof p.url === 'string'
         ? `${p.url} (${p.seq_from}..${p.seq_to})`
         : `seq ${p.seq_from}..${p.seq_to}`
+    case 'documents.viewed': {
+      const hash = shortHash(rec)
+      return p.via_view === true ? `${hash} · via view` : hash
+    }
+    case 'documents.added':
+      return typeof p.title === 'string' && p.title ? p.title : shortHash(rec)
+    case 'documents.updated':
+      return typeof p.change === 'string' && p.change ? p.change : shortHash(rec)
+    case 'documents.batch_updated': {
+      const entries = typeof p.entries === 'number' ? p.entries : null
+      if (entries === null) return ''
+      const failed = typeof p.failed === 'number' ? p.failed : 0
+      return failed > 0
+        ? `${entries} document(s), ${failed} failed`
+        : `${entries} document(s)`
+    }
+    case 'documents.tag_added':
+    case 'documents.tag_removed':
+      return shortHash(rec)
+    case 'documents.dictionary_changed':
+      return [p.entity, p.action]
+        .filter((v) => typeof v === 'string' && v)
+        .join(' ')
+    case 'documents.exported': {
+      const entries = typeof p.entries === 'number' ? p.entries : 0
+      const files = typeof p.files === 'number' ? p.files : 0
+      return `${entries} document(s), ${files} file(s)`
+    }
     default:
       return ''
   }

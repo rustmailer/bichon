@@ -22,6 +22,8 @@ import {
   get_documents_settings,
   update_documents_settings,
 } from '@/api/documents/api'
+import { OP_DOCUMENTS_SETTINGS } from '@/api/approvals/api'
+import { is_queued, useGatedOp } from '@/features/approvals/use-gated-op'
 import {
   Card,
   CardContent,
@@ -48,6 +50,7 @@ export function DocumentsSettings() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const queryClient = useQueryClient()
+  const { announceIfQueued } = useGatedOp(OP_DOCUMENTS_SETTINGS)
   const { isPro, isDesktop } = useEdition()
   const { canGlobal } = useCurrentUser()
   const canManage =
@@ -63,6 +66,12 @@ export function DocumentsSettings() {
   const mutation = useMutation({
     mutationFn: update_documents_settings,
     onSuccess: async (settings) => {
+      if (is_queued(settings)) {
+        // Dual control queued the change: nothing was applied, so the switch
+        // keeps showing the stored value until an approver decides.
+        announceIfQueued(settings)
+        return
+      }
       queryClient.setQueryData(['documents-settings'], settings)
       // `/features` carries `documents`; refresh it so the sidebar and the
       // Documents route react immediately.

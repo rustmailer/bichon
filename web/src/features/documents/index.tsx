@@ -22,7 +22,6 @@
 // opens the detail sheet (invoice slip, metadata, tags, line items, sources).
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { saveAs } from 'file-saver'
 import {
   ArrowDown,
   ArrowUp,
@@ -43,7 +42,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import {
   batch_update_documents,
-  export_documents,
   get_document,
   list_documents,
   list_documents_meta,
@@ -55,8 +53,12 @@ import {
   type DocumentType,
 } from '@/api/documents/api'
 import { download_attachment } from '@/api/mailbox/envelope/api'
+import { OP_DOCUMENTS_BATCH_UPDATE } from '@/api/approvals/api'
+import { is_queued, useGatedOp } from '@/features/approvals/use-gated-op'
 import { getApiErrorMessage } from '@/lib/api-error'
 import AttachmentPreview from '@/features/attachment/attachment-preview'
+import { ExportDialog } from '@/features/exports/export-dialog'
+import type { ExportRequest } from '@/api/export/api'
 import useMinimalAccountList from '@/hooks/use-minimal-account-list'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -65,14 +67,6 @@ import { Main } from '@/components/layout/main'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -152,6 +146,7 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 
 export default function DocumentsPage() {
   const { t } = useTranslation()
+  const { announceIfQueued } = useGatedOp(OP_DOCUMENTS_BATCH_UPDATE)
   const {
     isLoading: editionLoading,
     isPro,
@@ -178,7 +173,7 @@ export default function DocumentsPage() {
   const [showHidden, setShowHidden] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
   const [manageTab, setManageTab] = useState<'types' | 'correspondents' | 'tags'>('types')
-  const [exportOpen, setExportOpen] = useState(false)
+  const [exportRequest, setExportRequest] = useState<ExportRequest | null>(null)
   const [view, setView] = useState<DocumentsView>(readStoredView)
 
   const changeView = (next: DocumentsView) => {
@@ -503,6 +498,12 @@ export default function DocumentsPage() {
         ...patch,
       }),
     onSuccess: (result) => {
+      if (is_queued(result)) {
+        announceIfQueued(result)
+        setSelectedKeys(new Set())
+        setBatchEpoch((epoch) => epoch + 1)
+        return
+      }
       if (result.failed.length > 0) {
         toast({
           title: t('documents.batchPartialFailed', {
@@ -611,83 +612,21 @@ export default function DocumentsPage() {
     sort_dir: sortDir,
   })
 
-  const exportMutation = useMutation({
-    mutationFn: () => export_documents(exportParams()),
-    onSuccess: ({ blob, filename }) => {
-      setExportOpen(false)
-      saveAs(blob, filename)
-    },
-    onError: () => {
-      toast({
-        title: t('export_tasks.downloadFailed'),
-        variant: 'destructive',
-      })
-    },
-  })
-
-  // Exact number of entries the export will contain (hidden entries are never
-  // exported, even while the list is showing them). When hidden entries are
-  // not shown the list total already matches, so no extra request is needed.
-  const exportCountQuery = useQuery({
-    queryKey: ['documents-export-count', selectedAccount, typeId, correspondentId, status, dateFromStr, dateToStr, tagId, q],
-    queryFn: () =>
-      list_documents({ ...exportParams(), page: 1, page_size: 1 }),
-    enabled: exportOpen && showHidden && documentsEnabled,
-  })
-  const exportCount = showHidden
-    ? exportCountQuery.data?.total_items
-    : listQuery.data?.total_items
-
-  const activeFilters: Array<{ label: string; value: string }> = []
-  const selectedAccountRow = accounts.find((a) => a.id === selectedAccount)
-  if (selectedAccount !== undefined && selectedAccountRow) {
-    activeFilters.push({ label: t('common.account'), value: selectedAccountRow.email })
-  }
-  if (typeId !== 'all') {
-    const selectedType = types.find((item) => String(item.id) === typeId)
-    if (selectedType) {
-      activeFilters.push({ label: t('accounts.type'), value: selectedType.name })
-    }
-  }
-  if (status !== 'all') {
-    activeFilters.push({ label: t('documents.status', 'Status'), value: typeLabel(status) })
-  }
-  if (dateFromStr || dateToStr) {
-    activeFilters.push({
-      label: t('documents.documentDate', 'Document date'),
-      value:
-        dateFromStr && dateToStr
-          ? `${dateFromStr} → ${dateToStr}`
-          : dateFromStr
-            ? `${t('time.since')} ${dateFromStr}`
-            : `${t('time.before')} ${dateToStr}`,
-    })
-  }
-  if (correspondentId !== 'all') {
-    const option = correspondentOptions.find(
-      (item) => item.value === correspondentId
-    )
-    activeFilters.push({
-      label: t('documents.counterparty', 'Counterparty'),
-      value:
-        correspondentId === 'none'
-          ? t('common.none')
-          : (option?.label ?? correspondentId),
-    })
-  }
-  if (tagId !== 'all') {
-    const selectedTag = tags.find((tag) => String(tag.id) === tagId)
-    if (selectedTag) {
-      activeFilters.push({ label: t('analytics.tags'), value: selectedTag.name })
-    }
-  }
-  if (qInput.trim()) {
-    activeFilters.push({ label: t('common.search'), value: `“${qInput.trim()}”` })
-  }
-
   const canManageAny =
     accounts.length > 0 &&
     require_any_permission(['data:manage', 'data:manage:all'])
+
+  // Bulk export is gated on the batch-export permission server-side; hide the
+  // entry point when the caller holds it on no account (or not on the
+  // selected account).
+  const canExport =
+    selectedAccount !== undefined
+      ? require_any_permission(
+          ['data:export:batch', 'data:export:batch:all'],
+          selectedAccount
+        )
+      : accounts.length > 0 &&
+        require_any_permission(['data:export:batch', 'data:export:batch:all'])
 
   const hasActiveFilters =
     accountId !== 'all' ||
@@ -895,14 +834,22 @@ export default function DocumentsPage() {
               <Settings2 className='h-4 w-4' />
               {t('documents.manage', 'Manage library')}
             </Button>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={() => setExportOpen(true)}
-              disabled={items.length === 0}>
-              <Download className='h-4 w-4' />
-              {t('exports.export')}
-            </Button>
+            {canExport && (
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() =>
+                  setExportRequest({
+                    filter: { documents: exportParams() },
+                    label: t('exports.currentFilterLabel'),
+                    format: 'Documents',
+                  })
+                }
+                disabled={items.length === 0}>
+                <Download className='h-4 w-4' />
+                {t('exports.export')}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -1846,101 +1793,11 @@ export default function DocumentsPage() {
           initialTab={manageTab}
         />
       )}
-      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent
-          aria-describedby={undefined}
-          className='w-full sm:max-w-md'>
-          <DialogHeader>
-            <DialogTitle>
-              {t('documents.exportTitle', 'Export documents')}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                'documents.exportScope',
-                'Exports the entire filtered selection, not just the current page.'
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className='space-y-3'>
-            <div className='rounded-lg border bg-muted/30 px-3 py-2.5'>
-              {activeFilters.length === 0 ? (
-                <p className='text-sm'>
-                  {t(
-                    'documents.exportAll',
-                    'All visible documents (no filters)'
-                  )}
-                </p>
-              ) : (
-                <div className='space-y-1.5'>
-                  <p className='text-xs text-muted-foreground'>
-                    {t('documents.exportFilters', 'Included filters')}
-                  </p>
-                  <div className='space-y-1'>
-                    {activeFilters.map((item) => (
-                      <div
-                        key={item.label}
-                        className='flex items-baseline justify-between gap-3 text-xs'>
-                        <span className='shrink-0 text-muted-foreground'>
-                          {item.label}
-                        </span>
-                        <span className='min-w-0 truncate font-medium text-foreground'>
-                          {item.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            <p className='text-sm font-medium'>
-              {exportCount === undefined
-                ? t('common.loading')
-                : exportCount === 1
-                  ? t('documents.resultCountOne', {
-                      count: exportCount,
-                      defaultValue: '{{count}} document',
-                    })
-                  : t('documents.resultCount', {
-                      count: exportCount,
-                      defaultValue: '{{count}} documents',
-                    })}
-            </p>
-            <p className='text-xs leading-relaxed text-muted-foreground'>
-              {t(
-                'documents.exportContents',
-                'The ZIP contains every original file, an invoices.csv index and a manifest.json with SHA-256 checksums and source mail metadata.'
-              )}
-            </p>
-            <p className='text-xs text-muted-foreground'>
-              {t(
-                'documents.exportHiddenNote',
-                'Hidden documents are never included.'
-              )}
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant='outline' onClick={() => setExportOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={() => exportMutation.mutate()}
-              disabled={
-                exportMutation.isPending ||
-                exportCountQuery.isLoading ||
-                exportCount === 0
-              }>
-              {exportMutation.isPending ? (
-                <Loader2 className='h-4 w-4 animate-spin' />
-              ) : (
-                <Download className='h-4 w-4' />
-              )}
-              {exportMutation.isPending
-                ? t('exports.exporting')
-                : t('documents.exportAction', 'Download ZIP')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ExportDialog
+        request={exportRequest}
+        title={t('documents.exportTitle', 'Export documents')}
+        onClose={() => setExportRequest(null)}
+      />
       </Main>
     </>
   )

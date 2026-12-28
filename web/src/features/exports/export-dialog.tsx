@@ -137,7 +137,11 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
         // zip, so keep the server's name rather than assuming mbox.
         link.download =
           finished.artifact_name ??
-          `${finished.job_id}.${finished.format === 'Attachments' ? 'zip' : 'mbox'}`
+          `${finished.job_id}.${
+            finished.format === 'Attachments' || finished.format === 'Documents'
+              ? 'zip'
+              : 'mbox'
+          }`
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
@@ -227,9 +231,13 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
   // "Attachments" metric do not flicker from the mbox wording while loading.
   const isAttachments =
     request?.format === 'Attachments' || preview?.format === 'Attachments'
+  const isDocuments =
+    request?.format === 'Documents' || preview?.format === 'Documents'
   const dialogTitle =
     title ??
-    t(isAttachments ? 'exports.titleAttachments' : 'exports.title')
+    (isDocuments
+      ? t('documents.exportTitle', 'Export documents')
+      : t(isAttachments ? 'exports.titleAttachments' : 'exports.title'))
 
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
@@ -258,9 +266,11 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
                   {preview.total_emails.toLocaleString()}
                 </div>
                 <div className='text-xs text-muted-foreground'>
-                  {isAttachments
-                    ? t('exports.previewAttachments')
-                    : t('exports.previewEmails')}
+                  {isDocuments
+                    ? t('exports.previewFiles', 'Files')
+                    : isAttachments
+                      ? t('exports.previewAttachments')
+                      : t('exports.previewEmails')}
                 </div>
               </div>
               <div className='rounded-md border p-2'>
@@ -290,18 +300,23 @@ export function ExportDialog({ request, title, onClose }: ExportDialogProps) {
               </Alert>
             ) : (
               <p className='text-sm text-muted-foreground break-words'>
-                {isAttachments
-                  ? t('exports.confirmAttachments', {
+                {isDocuments
+                  ? t('exports.confirmFiles', {
                       count: preview.total_emails,
                       name: preview.saved_search_name,
                     })
-                  : t('exports.confirm', {
-                      count: preview.total_emails,
-                      name: preview.saved_search_name,
-                    })}
+                  : isAttachments
+                    ? t('exports.confirmAttachments', {
+                        count: preview.total_emails,
+                        name: preview.saved_search_name,
+                      })
+                    : t('exports.confirm', {
+                        count: preview.total_emails,
+                        name: preview.saved_search_name,
+                      })}
               </p>
             )}
-            {!isAttachments && (
+            {!isAttachments && !isDocuments && (
               <div className='flex items-start gap-2 rounded-md border p-2.5 text-xs'>
                 <Checkbox
                   checked={includeMetadata}

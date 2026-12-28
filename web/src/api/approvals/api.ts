@@ -30,6 +30,8 @@ export const OP_MESSAGE_DELETE = 'message.delete'
 export const OP_TOKEN_REVOKE = 'token.revoke'
 export const OP_EXPORT_BATCH = 'export.batch'
 export const OP_GDPR_ERASURE = 'gdpr.erasure'
+export const OP_DOCUMENTS_BATCH_UPDATE = 'documents.batch_update'
+export const OP_DOCUMENTS_SETTINGS = 'documents.settings'
 
 /**
  * A request's lifecycle.
@@ -140,6 +142,21 @@ export type ApprovalTarget =
       by_account: Record<string, string[]>
       messages: number
     }
+  | {
+      kind: 'documents_batch'
+      account_ids?: number[]
+      entries: number
+      /** Compact `field=value` description of the frozen change. */
+      change: string
+      /** The selection and change are frozen in a detail file. */
+      detail_file?: string
+      detail_sha256?: string
+      detail_bytes?: number
+    }
+  | {
+      kind: 'documents_settings'
+      enabled: boolean
+    }
 
 /** One approval request. `result` is only present once an approval executed. */
 export interface ApprovalRequest {
@@ -223,6 +240,19 @@ export type ApprovalOutcomeItem =
       account_id: number
       retention_days: number | null
       min_retention_days: number | null
+      ok: boolean
+      error?: string | null
+    }
+  | {
+      kind: 'documents_batch'
+      updated: number
+      failed: number
+      ok: boolean
+      error?: string | null
+    }
+  | {
+      kind: 'documents_settings'
+      enabled: boolean
       ok: boolean
       error?: string | null
     }

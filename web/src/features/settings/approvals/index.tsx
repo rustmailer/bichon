@@ -95,6 +95,14 @@ const OP_LABELS: Record<string, { key: string; fallback: string }> = {
     key: 'settings.approvals.opRetentionUpdate',
     fallback: 'Weaken a retention policy',
   },
+  'documents.batch_update': {
+    key: 'settings.approvals.opDocumentsBatchUpdate',
+    fallback: 'Batch update document library entries',
+  },
+  'documents.settings': {
+    key: 'settings.approvals.opDocumentsSettings',
+    fallback: 'Turn the document library on or off',
+  },
 }
 
 /** The operations that delete data, as opposed to releasing protection. Shown

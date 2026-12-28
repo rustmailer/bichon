@@ -126,6 +126,10 @@ function describe_result_item(item: ApprovalResultItem): string {
         }`
       case 'retention':
         return `account #${item.account_id}: ${item.error ?? 'unknown'}`
+      case 'documents_batch':
+        return `documents batch: ${item.error ?? 'unknown'}`
+      case 'documents_settings':
+        return `document library: ${item.error ?? 'unknown'}`
     }
   }
   return `${item.email || `#${item.account_id}`}: ${item.error ?? 'unknown'}`

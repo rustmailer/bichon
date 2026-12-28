@@ -100,6 +100,14 @@ const EVENT_TYPES = [
   'approval.execution_failed',
   'approval.rejected',
   'approval.expired',
+  'documents.viewed',
+  'documents.added',
+  'documents.updated',
+  'documents.batch_updated',
+  'documents.tag_added',
+  'documents.tag_removed',
+  'documents.dictionary_changed',
+  'documents.exported',
 ] as const
 
 function eventTypeLabel(t: (key: string, defaultValue: string) => string, et: string): string {
@@ -208,6 +216,38 @@ function eventTypeLabel(t: (key: string, defaultValue: string) => string, et: st
     'approval.expired': t(
       'audit.eventTypes.approvalExpired',
       'Approval request expired',
+    ),
+    'documents.viewed': t(
+      'audit.eventTypes.documentsViewed',
+      'Document viewed',
+    ),
+    'documents.added': t(
+      'audit.eventTypes.documentsAdded',
+      'Document added to library',
+    ),
+    'documents.updated': t(
+      'audit.eventTypes.documentsUpdated',
+      'Document metadata updated',
+    ),
+    'documents.batch_updated': t(
+      'audit.eventTypes.documentsBatchUpdated',
+      'Documents batch updated',
+    ),
+    'documents.tag_added': t(
+      'audit.eventTypes.documentsTagAdded',
+      'Document tag added',
+    ),
+    'documents.tag_removed': t(
+      'audit.eventTypes.documentsTagRemoved',
+      'Document tag removed',
+    ),
+    'documents.dictionary_changed': t(
+      'audit.eventTypes.documentsDictionaryChanged',
+      'Document dictionary changed',
+    ),
+    'documents.exported': t(
+      'audit.eventTypes.documentsExported',
+      'Documents exported',
     ),
   }
   return labels[et] ?? et

@@ -413,36 +413,6 @@ export async function delete_document_tag(id: number): Promise<void> {
   await axiosInstance.delete(`api/v1/documents/tags/${id}`)
 }
 
-export async function export_documents(
-  params: DocumentListParams
-): Promise<{ blob: Blob; filename: string }> {
-  const response = await axiosInstance.post(
-    'api/v1/documents/export',
-    {
-      account_id: params.account_id,
-      type_id: params.type_id,
-      tag_id: params.tag_id,
-      correspondent_id: params.correspondent_id,
-      status: params.status,
-      q: params.q,
-      date_from: params.date_from,
-      date_to: params.date_to,
-      sort_by: params.sort_by,
-      sort_dir: params.sort_dir,
-    },
-    { responseType: 'blob' }
-  )
-  const disposition = response.headers?.['content-disposition'] as
-    | string
-    | undefined
-  let filename = 'bichon-documents.zip'
-  if (disposition) {
-    const match = /filename="?([^";]+)"?/i.exec(disposition)
-    if (match?.[1]) filename = match[1]
-  }
-  return { blob: response.data as Blob, filename }
-}
-
 export interface DocumentBatchEntry {
   account_id: number
   content_hash: string
@@ -473,23 +443,50 @@ export interface DocumentBatchResult {
   }>
 }
 
+/** `202 Accepted` body when dual control queued the batch for an approver. */
+export interface DocumentBatchQueued {
+  ok: false
+  pending: true
+  request_id: string
+  expires_at?: number | null
+}
+
+export type DocumentBatchResponse = DocumentBatchResult | DocumentBatchQueued
+
 /** Apply metadata and/or tag changes to many entries in one request. */
 export async function batch_update_documents(
   payload: DocumentBatchRequest
-): Promise<DocumentBatchResult> {
-  const { data } = await axiosInstance.post<DocumentBatchResult>(
+): Promise<DocumentBatchResponse> {
+  const { data } = await axiosInstance.post<DocumentBatchResponse>(
     'api/v1/documents/batch',
     payload
   )
+  if (data && data.pending === true && typeof data.request_id === 'string') {
+    return data as DocumentBatchQueued
+  }
+  const result = data as Partial<DocumentBatchResult> | undefined
   return {
-    updated: data?.updated ?? 0,
-    failed: data?.failed ?? [],
+    updated: result?.updated ?? 0,
+    failed: result?.failed ?? [],
   }
 }
 
 export interface DocumentsSettings {
   enabled: boolean
 }
+
+/** `202 Accepted` body when dual control queued the switch change. */
+export interface DocumentsSettingsQueued {
+  ok: false
+  pending: true
+  enabled?: boolean
+  request_id: string
+  expires_at?: number | null
+}
+
+export type DocumentsSettingsResponse =
+  | DocumentsSettings
+  | DocumentsSettingsQueued
 
 /** Pro/Enterprise/Desktop: site-wide document library switch. */
 export async function get_documents_settings(): Promise<DocumentsSettings> {
@@ -501,8 +498,8 @@ export async function get_documents_settings(): Promise<DocumentsSettings> {
 
 export async function update_documents_settings(
   enabled: boolean
-): Promise<DocumentsSettings> {
-  const { data } = await axiosInstance.put<DocumentsSettings>(
+): Promise<DocumentsSettingsResponse> {
+  const { data } = await axiosInstance.put<DocumentsSettingsResponse>(
     'api/v1/documents/settings',
     { enabled }
   )

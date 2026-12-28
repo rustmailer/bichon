@@ -300,6 +300,7 @@ pub enum Event {
     /// A batch metadata/tag update was applied to document library entries.
     DocumentBatchUpdated {
         user: String,
+        ip: Option<IpAddr>,
         /// Entries updated successfully.
         entries: u64,
         /// Entries that could not be updated.
@@ -308,6 +309,69 @@ pub enum Event {
         account_ids: Vec<u64>,
         /// Compact description of the applied change (field=value pairs).
         change: String,
+        /// `(account_id, content_hash)` of every entry actually updated, so
+        /// the audit trail can answer *which* documents changed.
+        updated_items: Vec<(i64, String)>,
+    },
+    /// A single attachment was manually added to the document library.
+    DocumentAdded {
+        user: String,
+        ip: Option<IpAddr>,
+        account_id: u64,
+        content_hash: String,
+        title: Option<String>,
+    },
+    /// User metadata on one document library entry changed.
+    DocumentUpdated {
+        user: String,
+        ip: Option<IpAddr>,
+        account_id: u64,
+        content_hash: String,
+        /// Compact description of the fields changed (field=value pairs).
+        change: String,
+    },
+    /// A tag was attached to or removed from one document library entry.
+    DocumentTagChanged {
+        user: String,
+        ip: Option<IpAddr>,
+        account_id: u64,
+        content_hash: String,
+        tag_id: i64,
+        added: bool,
+    },
+    /// A document library entry (parsed invoice fields and occurrence list)
+    /// was opened by a user.
+    DocumentViewed {
+        user: String,
+        ip: Option<IpAddr>,
+        account_id: u64,
+        content_hash: String,
+        /// True when the caller had no direct grant for the account and the
+        /// access came through a filtered view source.
+        via_view: bool,
+    },
+    /// Originals (and the index/manifest) were exported from the library.
+    DocumentExported {
+        user: String,
+        ip: Option<IpAddr>,
+        account_ids: Vec<u64>,
+        entries: u64,
+        files: u64,
+        skipped: u64,
+        /// True when any account in the export was reached only through a
+        /// filtered view source.
+        via_view: bool,
+    },
+    /// A per-account document dictionary (type, tag or correspondent) changed.
+    DocumentDictionaryChanged {
+        user: String,
+        ip: Option<IpAddr>,
+        account_id: u64,
+        /// `type`, `tag` or `correspondent`.
+        entity: String,
+        /// `created`, `updated`, `deleted` or `merged`.
+        action: String,
+        detail: String,
     },
     AttachmentDownloaded {
         email_id: String,

@@ -18,6 +18,7 @@
 
 
 import axiosInstance from "@/api/axiosInstance";
+import type { DocumentListParams } from "@/api/documents/api";
 
 export interface ExportAccount {
   id: number;
@@ -103,13 +104,14 @@ export interface DownloadTicketView {
 
 /** Wire values of `bichon_core::export::ExportFormat` (variant names, not
  *  the lowercase `as_str` labels used in audit/approval rows). */
-export type ExportFormatValue = "Mbox" | "Attachments";
+export type ExportFormatValue = "Mbox" | "Attachments" | "Documents";
 
 /** An ad-hoc export selection, built from the page's current filter. Which
  *  half is used is decided by `format`; the other must be left unset. */
 export interface ExportFilter {
   email?: Record<string, unknown>;
   attachment?: Record<string, unknown>;
+  documents?: DocumentListParams;
 }
 
 /** What to export: a saved search or an ad-hoc filter, plus the format.

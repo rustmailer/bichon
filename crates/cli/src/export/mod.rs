@@ -255,10 +255,12 @@ pub async fn handle_export(config: &BichonCliConfig, theme: &ColorfulTheme) {
     let kind = match format {
         ExportFormat::Mbox => SavedSearchKind::Email,
         ExportFormat::Attachments => SavedSearchKind::Attachment,
+        ExportFormat::Documents => unreachable!("interactive menu does not offer documents export"),
     };
     let item_label = match format {
         ExportFormat::Mbox => "emails",
         ExportFormat::Attachments => "attachments",
+        ExportFormat::Documents => "documents",
     };
 
     println!("Fetching saved searches...");

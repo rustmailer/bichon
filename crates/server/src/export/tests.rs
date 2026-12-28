@@ -52,6 +52,7 @@ fn attachment_source(filter: AttachmentSearchFilter, label: &str) -> ExportSourc
         filter: Some(bichon_core::export::ExportFilter {
             email: None,
             attachment: Some(filter),
+            documents: None,
         }),
         label: Some(label.to_string()),
     }
@@ -545,6 +546,7 @@ async fn preview_accepts_adhoc_attachment_filter() {
         filter: Some(bichon_core::export::ExportFilter {
             email: None,
             attachment: Some(AttachmentSearchFilter::default()),
+            documents: None,
         }),
         label: Some("All images".to_string()),
     };
@@ -559,6 +561,7 @@ async fn adhoc_source_rejects_ambiguous_or_mismatched_selection() {
     let attachment = bichon_core::export::ExportFilter {
         email: None,
         attachment: Some(AttachmentSearchFilter::default()),
+        documents: None,
     };
 
     // Both sources set: ambiguous.
@@ -601,6 +604,7 @@ async fn adhoc_source_rejects_ambiguous_or_mismatched_selection() {
         filter: Some(bichon_core::export::ExportFilter {
             email: Some(EmailSearchFilter::default()),
             attachment: None,
+            documents: None,
         }),
         label: None,
     };

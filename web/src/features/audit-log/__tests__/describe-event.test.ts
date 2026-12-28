@@ -68,4 +68,40 @@ describe('describeEvent', () => {
   it('returns nothing for event types it has no summary for', () => {
     expect(describeEvent(record('user.login', { ip: '10.0.0.1' }))).toBe('')
   })
+
+  it('summarizes document library events', () => {
+    const hash = 'abcdef1234567890'
+    expect(
+      describeEvent(record('documents.viewed', {}, { content_hash: hash })),
+    ).toBe('abcdef123456')
+    expect(
+      describeEvent(
+        record('documents.viewed', { via_view: true }, { content_hash: hash }),
+      ),
+    ).toBe('abcdef123456 · via view')
+    expect(
+      describeEvent(
+        record('documents.added', { title: 'Invoice A' }, { content_hash: hash }),
+      ),
+    ).toBe('Invoice A')
+    expect(
+      describeEvent(
+        record('documents.updated', { change: 'status=processed' }, { content_hash: hash }),
+      ),
+    ).toBe('status=processed')
+    expect(
+      describeEvent(record('documents.batch_updated', { entries: 12, failed: 0 })),
+    ).toBe('12 document(s)')
+    expect(
+      describeEvent(record('documents.batch_updated', { entries: 12, failed: 2 })),
+    ).toBe('12 document(s), 2 failed')
+    expect(
+      describeEvent(
+        record('documents.dictionary_changed', { entity: 'correspondent', action: 'merged' }),
+      ),
+    ).toBe('correspondent merged')
+    expect(
+      describeEvent(record('documents.exported', { entries: 3, files: 5 })),
+    ).toBe('3 document(s), 5 file(s)')
+  })
 })

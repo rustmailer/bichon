@@ -229,16 +229,71 @@ export function TargetDescription({ target }: { target: ApprovalTarget }) {
       )
     }
 
+    case 'documents_batch': {
+      const accounts = target.account_ids ?? []
+      return (
+        <div>
+          <div className='font-medium'>
+            {t(
+              'approvals.targetDocumentsBatch',
+              'Update {{count}} document(s) across {{accounts}} account(s)',
+              { count: target.entries, accounts: accounts.length }
+            )}
+          </div>
+          <div className='text-muted-foreground'>
+            {t('approvals.targetDocumentsChange', 'Change: {{change}}', {
+              change: target.change,
+            })}
+          </div>
+          {accounts.length > 0 && (
+            <div className='text-muted-foreground'>
+              {accounts.slice(0, 5).join(', ')}
+              {accounts.length > 5 && '…'}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'documents_settings':
+      return (
+        <div>
+          <div className='font-medium'>
+            {target.enabled
+              ? t(
+                  'approvals.targetDocumentsEnable',
+                  'Enable the document library'
+                )
+              : t(
+                  'approvals.targetDocumentsDisable',
+                  'Disable the document library'
+                )}
+          </div>
+          <div className='text-muted-foreground'>
+            {t(
+              'settings.documents.enabledHint',
+              'When off, the Documents page is hidden, the document API is disabled and background invoice scanning pauses. Existing documents are kept and return when enabled again.'
+            )}
+          </div>
+        </div>
+      )
+
     case 'export':
       return (
         <div>
           <div className='font-medium'>{target.saved_search_name}</div>
           <div className='text-muted-foreground'>
-            {t(
-              'approvals.targetExport',
-              'Export approximately {{count}} message(s) as {{format}}',
-              { count: target.messages, format: target.format }
-            )}
+            {target.format === 'documents'
+              ? t(
+                  'approvals.targetExportDocuments',
+                  'Export approximately {{count}} document file(s)',
+                  { count: target.messages }
+                )
+              : t(
+                  'approvals.targetExport',
+                  'Export approximately {{count}} message(s) as {{format}}',
+                  { count: target.messages, format: target.format }
+                )}
           </div>
           {/* The scope is the part the approver is actually signing off on:
               a request queued by an administrator covers every account, one
