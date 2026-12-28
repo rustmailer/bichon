@@ -353,8 +353,15 @@ impl AccountApi {
         let page_data: DataPage<AccountModel> = if is_admin {
             AccountModel::paginate_list(page.0, page_size.0, desc.0)?
         } else {
-            let authorized_ids: HashSet<u64> =
-                context.user.account_access_map.keys().cloned().collect();
+            let authorized_ids: HashSet<u64> = context
+                .user
+                .account_access_map
+                .keys()
+                .copied()
+                .filter(|id| {
+                    context.has_permission(Some(*id), Permission::ACCOUNT_READ_DETAILS)
+                })
+                .collect();
 
             if authorized_ids.is_empty() {
                 return Ok(Json(DataPage {

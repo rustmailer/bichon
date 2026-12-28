@@ -333,3 +333,85 @@ async fn imap_connection_change_requires_data_read() {
         .await;
     resp.assert_status_is_ok();
 }
+
+/// `GET /api/v1/accounts` must only list accounts whose details the caller may
+/// read. An account-scoped role without `account:read_details` (for example an
+/// ingest-only role) must not see the account's settings.
+#[tokio::test]
+async fn account_list_requires_read_details_permission() {
+    setup().await;
+    let admin = admin_token().await;
+    let cli = api_client(build_api_route());
+
+    let account_id = create_nosync_account(&admin, "acctsec-list@example.com").await;
+
+    let ingest_role = create_role(
+        &admin,
+        "acctsec-list-ingest",
+        "Account",
+        &["data:import:batch"],
+    )
+    .await;
+    let reader_role = create_role(
+        &admin,
+        "acctsec-list-reader",
+        "Account",
+        &["account:read_details"],
+    )
+    .await;
+
+    create_user(
+        &admin,
+        "acctseclistingest",
+        "IngestPass123!",
+        vec![100_200_000_000_000],
+        BTreeMap::from([(account_id, ingest_role)]),
+    )
+    .await;
+    create_user(
+        &admin,
+        "acctseclistreader",
+        "ReaderPass123!",
+        vec![100_200_000_000_000],
+        BTreeMap::from([(account_id, reader_role)]),
+    )
+    .await;
+
+    let ingest = login("acctseclistingest", "IngestPass123!").await;
+    let resp = cli
+        .get("/api/v1/accounts?page=1&page_size=100")
+        .header("Authorization", &format!("Bearer {}", ingest))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    let body: serde_json::Value = resp.json().await.value().deserialize();
+    let ids: Vec<u64> = body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["id"].as_u64())
+        .collect();
+    assert!(
+        !ids.contains(&account_id),
+        "an ingest-only role must not see account settings in /accounts"
+    );
+
+    let reader = login("acctseclistreader", "ReaderPass123!").await;
+    let resp = cli
+        .get("/api/v1/accounts?page=1&page_size=100")
+        .header("Authorization", &format!("Bearer {}", reader))
+        .send()
+        .await;
+    resp.assert_status_is_ok();
+    let body: serde_json::Value = resp.json().await.value().deserialize();
+    let ids: Vec<u64> = body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["id"].as_u64())
+        .collect();
+    assert!(
+        ids.contains(&account_id),
+        "a role with account:read_details must still see the account"
+    );
+}
