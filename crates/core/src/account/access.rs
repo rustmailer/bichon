@@ -324,7 +324,14 @@ pub fn aggregate_account_ids(
                     }
                 }
             }
+            // A direct account contributes only when the caller may actually
+            // read its mail: being listed in `account_access_map` (for example
+            // with a role that grants `account:read_details` but not
+            // `data:read`) is not a read grant.
             Some(_) => {
+                if !can_read(id) {
+                    continue;
+                }
                 ids.insert(id);
             }
             // A grant whose account is gone contributes nothing.
@@ -842,6 +849,15 @@ mod tests {
         assert_eq!(
             aggregate_account_ids(&accounts, [9, 3].into_iter(), |id| id != 9),
             HashSet::from([3])
+        );
+
+        // A direct account the caller cannot read contributes nothing either.
+        // An account grant alone (account:read_details without data:read) must
+        // not put that account's mail metadata into aggregates; the readable
+        // view still expands.
+        assert_eq!(
+            aggregate_account_ids(&accounts, [9, 3].into_iter(), |id| id != 3),
+            HashSet::from([2])
         );
 
         // A grant whose account is gone contributes nothing.
