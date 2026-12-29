@@ -57,6 +57,20 @@ function buildMetaPlugin(): Plugin {
 export default defineConfig({
   base: '',
   plugins: [react(), TanStackRouterVite(), buildMetaPlugin()],
+  server: {
+    proxy: {
+      // Development: forward API calls to the local Poem backend so the
+      // browser sees same-origin requests and no CORS setup is needed.
+      '/api': {
+        target: 'http://127.0.0.1:15630',
+        changeOrigin: false,
+      },
+      '/oauth2': {
+        target: 'http://127.0.0.1:15630',
+        changeOrigin: false,
+      },
+    },
+  },
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {

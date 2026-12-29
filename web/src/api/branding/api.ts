@@ -22,9 +22,7 @@ const base_url =
  * both behind a base path and in dev (where the backend runs separately).
  */
 export function resolveApiUrl(path: string): string {
-  const devBase =
-    process.env.NODE_ENV === 'production' ? '' : 'http://localhost:15630'
-  const base = (base_url || devBase).replace(/\/+$/, '')
+  const base = base_url.replace(/\/+$/, '')
   return `${base}${path}`
 }
 
