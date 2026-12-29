@@ -40,6 +40,10 @@ const emptyConfig: SsoConfigView = {
   client_secret_set: false,
   redirect_uri: null,
   allowed_email_domains: [],
+  ca_path: null,
+  use_system_ca: false,
+  ca_certificates: null,
+  system_ca_certificates: null,
   configured: false,
   active: false,
   updated_at: 0,
@@ -77,7 +81,7 @@ describe('SsoSettings', () => {
     render(<SsoSettings />)
     await screen.findByText('SSO enabled')
 
-    await user.click(screen.getByRole('switch'))
+    await user.click(screen.getAllByRole('switch')[0])
     await user.click(
       screen.getByRole('button', { name: /save configuration/i }),
     )

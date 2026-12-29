@@ -10,6 +10,8 @@ const base = {
   client_secret: '',
   redirect_uri: '',
   allowed_email_domains: '',
+  ca_path: '',
+  use_system_ca: false,
 }
 
 const enabled = {
@@ -97,5 +99,27 @@ describe('SSO form schema', () => {
     expect(normalizeDomain(' @Example.com. ')).toBe('example.com')
     expect(normalizeDomain('a@b')).toBeNull()
     expect(normalizeDomain('bad domain')).toBeNull()
+  })
+
+  it('accepts an absolute CA path and rejects a relative one', () => {
+    for (const ca_path of [
+      '',
+      '/etc/bichon/ca.d',
+      '/etc/bichon/corp-ca.pem',
+      'C:\\certs\\ca.pem',
+      '\\\\fileserver\\certs\\ca.pem',
+    ]) {
+      expect(
+        ssoSchema(t, () => true).safeParse({ ...enabled, ca_path }).success,
+      ).toBe(true)
+    }
+
+    for (const ca_path of ['certs/ca.pem', 'ca.pem', '~/.bichon/ca.pem']) {
+      const result = ssoSchema(t, () => true).safeParse({ ...enabled, ca_path })
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues.map((i) => i.path[0])).toContain('ca_path')
+      }
+    }
   })
 })

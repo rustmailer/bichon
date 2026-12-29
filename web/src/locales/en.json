@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Allowed email domains (optional)",
       "allowedDomainsHint": "Comma or newline separated. When set, only users whose email address is on one of these domains may sign in. Leave empty to accept everyone the identity provider authenticates.",
+      "caPath": "Custom CA path (optional)",
+      "caPathHint": "Absolute path to a PEM bundle or a directory of PEM files with extra CAs trusted for outbound SSO requests (issuer discovery, token exchange, JWKS). Added to the built-in roots; leave empty to disable.",
       "clearSecret": "Clear",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "The server refused the request. A proxy or access rule may be blocking it.",
       "errDns": "Bichon cannot find the server named in the address. Check the host name.",
       "errIncomplete": "The address returned data, but not a complete login-provider configuration.",
+      "errInvalidCa": "The custom CA configuration could not be loaded. Check the CA path and permissions.",
       "errInvalidIssuer": "The address must start with http:// or https:// and point at a realm, for example http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "The provider reports a different address than the one you entered. Use the address it reports.",
       "errNetwork": "Bichon could not connect to the server. Check the address, network and proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "The server did not answer in time. Check the network and firewall.",
       "errTls": "The HTTPS certificate is not trusted. Use a valid certificate for the server name.",
       "forbidden": "Single sign-on requires the Pro edition and system:root or user:manage permission.",
+      "invalidCaPath": "Enter an absolute path to a PEM bundle or directory",
       "invalidDomain": "Invalid email domain: {{domain}}",
       "invalidUrl": "Enter a valid http(s) URL",
       "issuerHint": "The issuer is used to fetch its .well-known/openid-configuration document. Any OIDC-compliant provider works.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Technical details",
       "test": "Test connection",
       "testFailed": "Connection test failed",
-      "testOk": "Connection successful"
+      "testOk": "Connection successful",
+      "useSystemCa": "Trust the system certificate store",
+      "useSystemCaHint": "Also trust the operating system's certificate store for outbound SSO requests. Useful for enterprise roots installed at the OS level."
     },
     "theRootPasswordHasBeenReset": "The root password has been reset",
     "theRootTokenHasBeenReset": "The root token has been reset",

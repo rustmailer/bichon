@@ -10,6 +10,14 @@ export interface SsoConfigView {
   client_secret_set: boolean
   redirect_uri: string | null
   allowed_email_domains: string[]
+  /** Absolute path to a PEM bundle or directory of extra CAs for SSO HTTP. */
+  ca_path: string | null
+  /** Trust the platform certificate store for outbound SSO HTTP. */
+  use_system_ca: boolean
+  /** Certificates read from the custom bundle; absent when it cannot be read. */
+  ca_certificates?: number | null
+  /** Certificates read from the platform store; absent when it cannot be read. */
+  system_ca_certificates?: number | null
   /** Every required field is present, regardless of `enabled`. */
   configured: boolean
   /** Enabled + configured + licensed: what the login page uses. */
@@ -18,7 +26,8 @@ export interface SsoConfigView {
 }
 
 // Partial update. Secret semantics: omit or send "********" to keep the stored
-// secret, "" to clear it, anything else to replace it.
+// secret, "" to clear it, anything else to replace it. A CA path behaves the
+// same way: omit to keep, "" to clear.
 export interface SsoUpdate {
   enabled?: boolean
   issuer_url?: string | null
@@ -26,6 +35,14 @@ export interface SsoUpdate {
   client_secret?: string
   redirect_uri?: string | null
   allowed_email_domains?: string[]
+  ca_path?: string | null
+  use_system_ca?: boolean
+}
+
+export interface SsoTestRequest {
+  issuer_url?: string | null
+  ca_path?: string | null
+  use_system_ca?: boolean | null
 }
 
 export interface SsoTestResult {
@@ -75,14 +92,19 @@ export async function update_sso_config(
   return data
 }
 
-/** Resolve the issuer's discovery document. `issuer_url` lets the page test
- *  the value currently in the form, before saving it. */
+/** Resolve the issuer's discovery document. The request carries the issuer
+ *  and CA trust values currently in the form, so they can be tested before
+ *  saving. */
 export async function test_sso_config(
-  issuer_url?: string | null,
+  request: SsoTestRequest,
 ): Promise<SsoTestResult> {
   const { data } = await axiosInstance.post<SsoTestResult>(
     'api/v1/sso/test',
-    { issuer_url: issuer_url || null },
+    {
+      issuer_url: request.issuer_url || null,
+      ca_path: request.ca_path || null,
+      use_system_ca: request.use_system_ca ?? null,
+    },
   )
   return data
 }

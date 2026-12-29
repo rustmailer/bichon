@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Toegestane e-maildomeinen (optioneel)",
       "allowedDomainsHint": "Gescheiden door komma's of nieuwe regels. Indien ingesteld kunnen alleen gebruikers met een e-mailadres op een van deze domeinen inloggen. Laat leeg om iedereen te accepteren die de identiteitsprovider authenticeert.",
+      "caPath": "Aangepast CA-pad (optioneel)",
+      "caPathHint": "Absoluut pad naar een PEM-bundel of een map met PEM-bestanden met extra CA's die worden vertrouwd voor uitgaande SSO-verzoeken (providerdetectie, tokenuitwisseling, JWKS). Wordt toegevoegd aan de ingebouwde roots; leeg laten om uit te schakelen.",
       "clearSecret": "Wissen",
       "clientId": "Client-ID",
       "clientSecret": "Clientgeheim",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "De server weigerde het verzoek. Mogelijk blokkeert een proxy of toegangsregel het.",
       "errDns": "Bichon kan de server in het adres niet vinden. Controleer de hostnaam.",
       "errIncomplete": "Het adres gaf gegevens terug, maar geen volledige configuratie van de identiteitsprovider.",
+      "errInvalidCa": "De aangepaste CA-configuratie kon niet worden geladen. Controleer het CA-pad en de machtigingen.",
       "errInvalidIssuer": "Het adres moet beginnen met http:// of https:// en naar een realm wijzen, bijvoorbeeld http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "De provider meldt een ander adres dan het ingevoerde. Gebruik het adres dat hij meldt.",
       "errNetwork": "Bichon kon geen verbinding maken met de server. Controleer adres, netwerk en proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "De server antwoordde niet op tijd. Controleer het netwerk en de firewall.",
       "errTls": "Het HTTPS-certificaat wordt niet vertrouwd. Gebruik een geldig certificaat voor de servernaam.",
       "forbidden": "Single sign-on vereist de Pro-editie en de machtiging system:root of user:manage.",
+      "invalidCaPath": "Voer een absoluut pad in naar een PEM-bundel of map",
       "invalidDomain": "Ongeldig e-maildomein: {{domain}}",
       "invalidUrl": "Voer een geldige http(s)-URL in",
       "issuerHint": "De issuer wordt gebruikt om het .well-known/openid-configuration-document op te halen. Elke OIDC-compatibele provider werkt.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Technische details",
       "test": "Verbinding testen",
       "testFailed": "Verbindingstest mislukt",
-      "testOk": "Verbinding geslaagd"
+      "testOk": "Verbinding geslaagd",
+      "useSystemCa": "Vertrouw de systeemcertificaatopslag",
+      "useSystemCaHint": "Vertrouw voor uitgaande SSO-verzoeken ook de certificaatopslag van het besturingssysteem. Handig voor bedrijfsroots die op OS-niveau zijn geïnstalleerd."
     },
     "theRootPasswordHasBeenReset": "Het root-wachtwoord is gereset",
     "theRootTokenHasBeenReset": "Het root-token is gereset",
