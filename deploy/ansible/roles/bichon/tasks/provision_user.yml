@@ -1,0 +1,163 @@
+---
+- name: "Look up existing user {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_existing: >-
+      {{ bichon_users_list.json
+         | selectattr('username', 'equalto', bichon_user_item.username)
+         | list | first | default({}, true) }}
+
+- name: "Resolve declared roles and access for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_global_roles: "{{ bichon_user_item.global_roles | default(['member']) }}"
+    bichon_user_account_access: "{{ bichon_user_item.account_access | default([]) }}"
+
+- name: "Validate roles for {{ bichon_user_item.username }}"
+  ansible.builtin.assert:
+    that:
+      - bichon_user_item.username != 'admin'
+      - (bichon_user_global_roles | difference(bichon_role_ids.keys() | list) | length) == 0
+      - >-
+        (bichon_user_account_access | map(attribute='account')
+         | difference(bichon_account_ids.keys() | list) | length) == 0
+      - >-
+        (bichon_user_account_access | map(attribute='role')
+         | difference(bichon_role_ids.keys() | list) | length) == 0
+    fail_msg: >-
+      User {{ bichon_user_item.username }} references unknown role(s) or
+      account(s). Declare them in bichon_roles / bichon_accounts first. Built-in
+      role names are member, manager, admin, account_manager, account_viewer.
+    quiet: true
+
+- name: "Resolve role ids for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_global_role_ids: "{{ bichon_user_global_roles | map('extract', bichon_role_ids) | list }}"
+    bichon_user_account_access_map: >-
+      {{ dict(
+           (bichon_user_account_access
+            | map(attribute='account') | map('extract', bichon_account_ids)
+            | map('string') | list)
+           | zip(
+             bichon_user_account_access
+             | map(attribute='role') | map('extract', bichon_role_ids)
+             | map('int') | list)
+         ) }}
+
+- name: "Validate fields to create {{ bichon_user_item.username }}"
+  ansible.builtin.assert:
+    that:
+      - bichon_user_item.email is defined
+      - bichon_user_item.email | length > 0
+      - bichon_user_item.password is defined
+      - bichon_user_item.password | length >= 8
+    fail_msg: >-
+      Creating user {{ bichon_user_item.username }} requires email and a
+      password of at least 8 characters.
+    quiet: true
+  when: bichon_user_existing | length == 0
+
+- name: "Validate password rotation for {{ bichon_user_item.username }}"
+  ansible.builtin.assert:
+    that:
+      - bichon_user_item.password is defined
+      - bichon_user_item.password | length >= 8
+    fail_msg: >-
+      Rotating the password of existing user {{ bichon_user_item.username }}
+      requires bichon_user_item.password with at least 8 characters and
+      update_password: true.
+    quiet: true
+  when:
+    - bichon_user_existing | length > 0
+    - bichon_user_item.update_password | default(false) | bool
+
+- name: "Create user {{ bichon_user_item.username }}"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/users"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body:
+      username: "{{ bichon_user_item.username }}"
+      email: "{{ bichon_user_item.email }}"
+      password: "{{ bichon_user_item.password }}"
+      global_roles: "{{ bichon_user_global_role_ids }}"
+      account_access_map: "{{ bichon_user_account_access_map }}"
+      description: "{{ bichon_user_item.description | default('Managed by Ansible') }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_user_created
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when: bichon_user_existing | length == 0
+
+- name: "Normalize current assignments for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_current_global_roles: []
+    bichon_user_current_access: {}
+    bichon_user_update_payload: {}
+
+- name: "Read current assignments for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_current_global_roles: >-
+      {{ bichon_user_existing.global_roles | default([]) | map('int') | sort }}
+    bichon_user_current_access: >-
+      {{ dict(
+           (bichon_user_existing.account_access_map | default({}) | dict2items
+            | map(attribute='key') | map('string') | list)
+           | zip(
+             bichon_user_existing.account_access_map | default({}) | dict2items
+             | map(attribute='value') | map('int') | list)
+         ) }}
+    bichon_user_update_payload:
+      global_roles: "{{ bichon_user_global_role_ids }}"
+      account_access_map: "{{ bichon_user_account_access_map }}"
+  when: bichon_user_existing | length > 0
+
+- name: "Include email change for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_update_payload: "{{ bichon_user_update_payload | combine({'email': bichon_user_item.email}) }}"
+  when:
+    - bichon_user_existing | length > 0
+    - bichon_user_item.email is defined
+    - bichon_user_item.email != bichon_user_existing.email
+
+- name: "Include description change for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_update_payload: "{{ bichon_user_update_payload | combine({'description': bichon_user_item.description}) }}"
+  when:
+    - bichon_user_existing | length > 0
+    - bichon_user_item.description is defined
+    - (bichon_user_existing.description | default('')) != bichon_user_item.description
+
+- name: "Include password rotation for {{ bichon_user_item.username }}"
+  ansible.builtin.set_fact:
+    bichon_user_update_payload: "{{ bichon_user_update_payload | combine({'password': bichon_user_item.password}) }}"
+  no_log: true
+  when:
+    - bichon_user_existing | length > 0
+    - bichon_user_item.password is defined
+    - bichon_user_item.update_password | default(false) | bool
+
+- name: "Update user {{ bichon_user_item.username }} when roles or access drift"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/users/{{ bichon_user_existing.id }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body: "{{ bichon_user_update_payload }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_user_updated
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when:
+    - bichon_user_existing | length > 0
+    - >-
+      (bichon_user_current_global_roles) != (bichon_user_global_role_ids | map('int') | sort)
+      or bichon_user_current_access != bichon_user_account_access_map
+      or ((bichon_user_item.email is defined) and (bichon_user_item.email != bichon_user_existing.email))
+      or ((bichon_user_item.description is defined) and ((bichon_user_existing.description | default('')) != bichon_user_item.description))
+      or ((bichon_user_item.password is defined) and (bichon_user_item.update_password | default(false) | bool))

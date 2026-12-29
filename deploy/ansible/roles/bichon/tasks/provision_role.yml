@@ -1,0 +1,57 @@
+---
+- name: "Look up existing role {{ bichon_role_item.name }}"
+  ansible.builtin.set_fact:
+    bichon_role_existing: >-
+      {{ bichon_roles_list.json
+         | selectattr('name', 'equalto', bichon_role_item.name)
+         | list | first | default({}, true) }}
+
+- name: "Create role {{ bichon_role_item.name }}"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/roles"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body:
+      name: "{{ bichon_role_item.name }}"
+      role_type: "{{ bichon_role_item.role_type | default('Global') }}"
+      description: "{{ bichon_role_item.description | default('Managed by Ansible') }}"
+      permissions: "{{ bichon_role_item.permissions | default([]) }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_role_created
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when: bichon_role_existing | length == 0
+
+- name: "Record id of created role {{ bichon_role_item.name }}"
+  ansible.builtin.set_fact:
+    bichon_role_ids: "{{ bichon_role_ids | combine({bichon_role_item.name: bichon_role_created.json.id}) }}"
+  when: bichon_role_existing | length == 0
+
+- name: "Update role {{ bichon_role_item.name }} when it drifts"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/roles/{{ bichon_role_existing.id }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body:
+      description: "{{ bichon_role_item.description | default('Managed by Ansible') }}"
+      permissions: "{{ bichon_role_item.permissions | default([]) }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_role_updated
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when:
+    - bichon_role_existing | length > 0
+    - not (bichon_role_existing.is_builtin | default(false) | bool)
+    - >-
+      (bichon_role_existing.permissions | default([]) | map('string') | sort)
+      != (bichon_role_item.permissions | default([]) | map('string') | sort)
+      or (bichon_role_existing.description | default('') | string)
+      != (bichon_role_item.description | default('Managed by Ansible') | string)

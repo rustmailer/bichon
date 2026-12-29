@@ -1,0 +1,58 @@
+---
+- name: Render Bichon environment file
+  ansible.builtin.template:
+    src: bichon.env.j2
+    dest: "{{ bichon_env_file }}"
+    mode: "0600"
+
+- name: Render Bichon Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ bichon_compose_file }}"
+    mode: "0640"
+
+- name: Pull Bichon image
+  ansible.builtin.command:
+    cmd: docker compose pull
+    chdir: "{{ bichon_install_dir }}"
+  register: bichon_compose_pull
+  changed_when: true
+  when: bichon_pull_image | bool
+
+# `docker compose up -d` also recreates the container when the rendered
+# bichon.env or compose file changes, so it performs both first-time start and
+# restart-on-change before the readiness check.
+- name: Start Bichon with Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose up -d --remove-orphans
+    chdir: "{{ bichon_install_dir }}"
+  register: bichon_compose_up
+  changed_when: >-
+    (bichon_compose_up.stdout | default('') ~ bichon_compose_up.stderr | default(''))
+    is search('(Creating|Created|Starting|Started|Recreate|Recreating|Recreated)')
+
+- name: Wait for the Bichon HTTP API to become ready
+  ansible.builtin.uri:
+    url: "{{ bichon_api_scheme }}://{{ bichon_api_host }}:{{ bichon_http_port }}{{ bichon_base_path }}/api/status"
+    method: GET
+    status_code: [200, 503]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_health
+  until: (bichon_health.status | default(0)) == 200
+  retries: "{{ (bichon_wait_timeout | int / bichon_wait_delay | int) | round(0, 'ceil') | int }}"
+  delay: "{{ bichon_wait_delay }}"
+  failed_when: false
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Fail when Bichon did not become ready
+  ansible.builtin.assert:
+    that:
+      - (bichon_health.status | default(0)) == 200
+    fail_msg: >-
+      Bichon did not answer 200 on {{ bichon_api_scheme }}://{{ bichon_api_host }}:{{ bichon_http_port }}{{ bichon_base_path }}/api/status
+      within {{ bichon_wait_timeout }} seconds. Check `docker logs {{ bichon_container_name }}`
+      on the target host.
+    quiet: true
+  when: not ansible_check_mode
