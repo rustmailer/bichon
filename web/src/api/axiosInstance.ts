@@ -25,9 +25,11 @@ const base_url = (injectedBase === "/" || !injectedBase) ? "" : injectedBase;
 
 
 // Create an Axios instance
-const baseURL = process.env.NODE_ENV === "production"
-  ? base_url // Production: relative to the current domain
-  : "http://localhost:15630"; // Development: Poem's backend server
+// Always start from an absolute base path. In production the backend injects
+// `window.__BICHON_BASE__`; in dev it is absent and "/" keeps API calls at the
+// site root instead of resolving relative to the current SPA route (for
+// example /settings/api/v1/...). Vite proxies "/api" to the Poem backend.
+const baseURL = base_url || "/";
 
 const axiosInstance = axios.create({
   baseURL,
