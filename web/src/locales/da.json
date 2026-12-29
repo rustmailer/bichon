@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Tilladte e-maildomæner (valgfrit)",
       "allowedDomainsHint": "Adskilt med komma eller nye linjer. Når det er angivet, kan kun brugere med en e-mailadresse på et af disse domæner logge ind. Lad det stå tomt for at acceptere alle, som identitetsudbyderen godkender.",
+      "caPath": "Brugerdefineret CA-sti (valgfrit)",
+      "caPathHint": "Absolut sti til en PEM-bundle eller en mappe med PEM-filer med ekstra CA'er, der er betroet til udgående SSO-anmodninger (udbyderopdagelse, tokenudveksling, JWKS). Føjes til de indbyggede rodcertifikater; lad feltet være tomt for at deaktivere.",
       "clearSecret": "Ryd",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Serveren afviste anmodningen. En proxy eller adgangsregel blokerer måske.",
       "errDns": "Bichon kan ikke finde serveren i adressen. Kontroller værtsnavnet.",
       "errIncomplete": "Adressen returnerede data, men ikke en fuld identitetsudbyderkonfiguration.",
+      "errInvalidCa": "Den brugerdefinerede CA-konfiguration kunne ikke indlæses. Kontroller CA-stien og tilladelserne.",
       "errInvalidIssuer": "Adressen skal starte med http:// eller https:// og pege på et realm, f.eks. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Udbyderen angiver en anden adresse end den indtastede. Brug den adresse, den angiver.",
       "errNetwork": "Bichon kunne ikke forbinde til serveren. Kontroller adresse, netværk og proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Serveren svarede ikke i tide. Kontroller netværk og firewall.",
       "errTls": "HTTPS-certifikatet er ikke betroet. Brug et gyldigt certifikat til servernavnet.",
       "forbidden": "Single sign-on kræver Pro-udgaven og tilladelsen system:root eller user:manage.",
+      "invalidCaPath": "Indtast en absolut sti til en PEM-bundle eller mappe",
       "invalidDomain": "Ugyldigt e-maildomæne: {{domain}}",
       "invalidUrl": "Indtast en gyldig http(s)-URL",
       "issuerHint": "Issueren bruges til at hente dokumentet .well-known/openid-configuration. Enhver OIDC-kompatibel udbyder virker.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Tekniske detaljer",
       "test": "Test forbindelse",
       "testFailed": "Forbindelsestest mislykkedes",
-      "testOk": "Forbindelsen lykkedes"
+      "testOk": "Forbindelsen lykkedes",
+      "useSystemCa": "Stol på systemets certifikatlager",
+      "useSystemCaHint": "Stol også på operativsystemets certifikatlager til udgående SSO-anmodninger. Nyttigt til virksomhedsrodcertifikater installeret på OS-niveau."
     },
     "theRootPasswordHasBeenReset": "Root-adgangskoden er blevet nulstillet",
     "theRootTokenHasBeenReset": "Root-tokenet er blevet nulstillet",

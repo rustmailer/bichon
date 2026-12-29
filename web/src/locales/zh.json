@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "允许的邮箱域名（可选）",
       "allowedDomainsHint": "用逗号或换行分隔。设置后，只有邮箱地址属于这些域名的用户才能登录。留空则接受身份提供商认证的所有用户。",
+      "caPath": "自定义 CA 路径（可选）",
+      "caPathHint": "为出站 SSO 请求（发现文档、令牌交换、JWKS）额外信任的 CA 证书 PEM 文件或目录的绝对路径，叠加在内置根证书之上；留空表示不使用。",
       "clearSecret": "清除",
       "clientId": "Client ID",
       "clientSecret": "Client Secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "服务器拒绝了请求。可能有代理或访问规则在拦截。",
       "errDns": "无法找到地址中的服务器。请检查主机名。",
       "errIncomplete": "该地址返回了数据，但不是完整的登录服务配置。",
+      "errInvalidCa": "无法加载自定义 CA 配置，请检查 CA 路径和权限。",
       "errInvalidIssuer": "地址必须以 http:// 或 https:// 开头，并指向一个 Realm，例如 http://keycloak.example.com:8080/realms/bichon。",
       "errIssuerMismatch": "服务商报告的地址与你填写的不一致。请使用它报告的地址。",
       "errNetwork": "无法连接到服务器。请检查地址、网络和代理。",
@@ -3182,6 +3185,7 @@
       "errTimeout": "服务器没有及时响应。请检查网络和防火墙。",
       "errTls": "HTTPS 证书不受信任。请使用与该服务器名称匹配的有效证书。",
       "forbidden": "单点登录需要 Pro 版以及 system:root 或 user:manage 权限。",
+      "invalidCaPath": "请输入 PEM 文件或目录的绝对路径",
       "invalidDomain": "无效的邮箱域名：{{domain}}",
       "invalidUrl": "请输入有效的 http(s) URL",
       "issuerHint": "Issuer 用于获取其 .well-known/openid-configuration 文档。任何兼容 OIDC 的身份提供商都可以。",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "技术详情",
       "test": "测试连接",
       "testFailed": "连接测试失败",
-      "testOk": "连接测试成功"
+      "testOk": "连接测试成功",
+      "useSystemCa": "信任系统证书库",
+      "useSystemCaHint": "出站 SSO 请求同时信任操作系统证书库，适用于在系统层安装的企业根证书。"
     },
     "theRootPasswordHasBeenReset": "root账户密码已重置",
     "theRootTokenHasBeenReset": "root账户令牌已重置",

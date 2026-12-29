@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "許可するメールドメイン（任意）",
       "allowedDomainsHint": "カンマまたは改行で区切ります。設定した場合、メールアドレスがこれらのドメインのいずれかに属するユーザーのみサインインできます。空欄の場合は、ID プロバイダーが認証したすべてのユーザーを許可します。",
+      "caPath": "カスタム CA パス（任意）",
+      "caPathHint": "送信 SSO リクエスト（プロバイダー検出、トークン交換、JWKS）で追加的に信頼する CA を含む PEM バンドルまたは PEM ファイルのディレクトリへの絶対パス。組み込みのルート証明書に追加されます。空欄で無効になります。",
       "clearSecret": "クリア",
       "clientId": "クライアント ID",
       "clientSecret": "クライアントシークレット",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "サーバーがリクエストを拒否しました。プロキシやアクセスルールが妨げている可能性があります。",
       "errDns": "アドレス内のサーバーが見つかりません。ホスト名を確認してください。",
       "errIncomplete": "データは返されましたが、完全なログインプロバイダー設定ではありません。",
+      "errInvalidCa": "カスタム CA 設定を読み込めませんでした。CA パスと権限を確認してください。",
       "errInvalidIssuer": "アドレスは http:// または https:// で始まり、realm を指す必要があります（例: http://keycloak.example.com:8080/realms/bichon）。",
       "errIssuerMismatch": "プロバイダーが報告するアドレスが入力したものと異なります。報告されたアドレスを使用してください。",
       "errNetwork": "サーバーに接続できませんでした。アドレス、ネットワーク、プロキシを確認してください。",
@@ -3182,6 +3185,7 @@
       "errTimeout": "サーバーが時間内に応答しませんでした。ネットワークとファイアウォールを確認してください。",
       "errTls": "HTTPS 証明書が信頼されていません。サーバー名に一致する有効な証明書を使用してください。",
       "forbidden": "シングルサインオンには Pro エディションと system:root または user:manage 権限が必要です。",
+      "invalidCaPath": "PEM バンドルまたはディレクトリへの絶対パスを入力してください",
       "invalidDomain": "メールドメインが無効です: {{domain}}",
       "invalidUrl": "有効な http(s) URL を入力してください",
       "issuerHint": "Issuer URL は .well-known/openid-configuration ドキュメントの取得に使用されます。OIDC 準拠のプロバイダーであれば利用できます。",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "技術的な詳細",
       "test": "接続をテスト",
       "testFailed": "接続テストに失敗しました",
-      "testOk": "接続テストに成功しました"
+      "testOk": "接続テストに成功しました",
+      "useSystemCa": "システムの証明書ストアを信頼する",
+      "useSystemCaHint": "送信 SSO リクエストでオペレーティングシステムの証明書ストアも信頼します。OS レベルでインストールされた企業ルート証明書に有効です。"
     },
     "theRootPasswordHasBeenReset": "ルートパスワードがリセットされました",
     "theRootTokenHasBeenReset": "ルートトークンがリセットされました",

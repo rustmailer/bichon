@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Povolené e-mailové domény (volitelné)",
       "allowedDomainsHint": "Oddělené čárkou nebo novým řádkem. Je-li nastaveno, přihlásit se mohou pouze uživatelé s e-mailovou adresou na některé z těchto domén. Ponechte prázdné pro přijetí všech uživatelů ověřených poskytovatelem identity.",
+      "caPath": "Vlastní cesta k CA (volitelné)",
+      "caPathHint": "Absolutní cesta k PEM svazku nebo adresáři souborů PEM s dalšími CA důvěryhodnými pro odchozí požadavky SSO (zjišťování poskytovatele, výměna tokenu, JWKS). Přidává se k vestavěným kořenovým certifikátům; ponechte prázdné pro vypnutí.",
       "clearSecret": "Vymazat",
       "clientId": "Client ID",
       "clientSecret": "Klientské tajemství",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Server žádost odmítl. Může ji blokovat proxy nebo pravidlo přístupu.",
       "errDns": "Bichon nemůže najít server z adresy. Zkontrolujte název hostitele.",
       "errIncomplete": "Adresa vrátila data, ale ne úplnou konfiguraci poskytovatele identity.",
+      "errInvalidCa": "Vlastní konfiguraci CA se nepodařilo načíst. Zkontrolujte cestu k CA a oprávnění.",
       "errInvalidIssuer": "Adresa musí začínat http:// nebo https:// a ukazovat na realm, např. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Poskytovatel uvádí jinou adresu, než jste zadali. Použijte adresu, kterou uvádí.",
       "errNetwork": "Bichon se nemohl připojit k serveru. Zkontrolujte adresu, síť a proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Server neodpověděl včas. Zkontrolujte síť a firewall.",
       "errTls": "Certifikát HTTPS není důvěryhodný. Použijte platný certifikát pro název serveru.",
       "forbidden": "Jednotné přihlášení vyžaduje edici Pro a oprávnění system:root nebo user:manage.",
+      "invalidCaPath": "Zadejte absolutní cestu k PEM svazku nebo adresáři",
       "invalidDomain": "Neplatná e-mailová doména: {{domain}}",
       "invalidUrl": "Zadejte platnou URL http(s)",
       "issuerHint": "Vydavatel slouží k načtení dokumentu .well-known/openid-configuration. Funguje jakýkoli poskytovatel kompatibilní s OIDC.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Technické podrobnosti",
       "test": "Otestovat připojení",
       "testFailed": "Test připojení selhal",
-      "testOk": "Připojení proběhlo úspěšně"
+      "testOk": "Připojení proběhlo úspěšně",
+      "useSystemCa": "Důvěřovat systémovému úložišti certifikátů",
+      "useSystemCaHint": "Pro odchozí požadavky SSO důvěřovat také úložišti certifikátů operačního systému. Užitečné pro podnikové kořeny nainstalované na úrovni OS."
     },
     "theRootPasswordHasBeenReset": "Heslo uživatele root bylo obnoveno",
     "theRootTokenHasBeenReset": "Token uživatele root byl obnoven",

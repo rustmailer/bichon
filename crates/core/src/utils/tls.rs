@@ -322,6 +322,106 @@ fn cached_trust() -> BichonResult<Arc<BuiltTrust>> {
     })
 }
 
+/// Extra trust anchors loaded from an explicit trust configuration, together
+/// with the certificate counts reported to the settings UI. Unlike the IMAP
+/// client config, the bundled Mozilla roots are not included: callers layer
+/// these anchors on top of their own baseline (reqwest already does).
+#[derive(Debug, Clone)]
+pub struct ExtraTrust {
+    pub certificates: Vec<CertificateDer<'static>>,
+    pub probe: TrustProbe,
+}
+
+/// Split parsed certificates into the ones rustls accepts as trust anchors and
+/// the ones ignored, preserving the accepted DER bytes for other TLS clients.
+fn filter_usable_certificates(
+    certs: Vec<CertificateDer<'static>>,
+) -> (Vec<CertificateDer<'static>>, usize) {
+    let mut store = RootCertStore::empty();
+    let mut usable = Vec::with_capacity(certs.len());
+    let mut ignored = 0;
+    for cert in certs {
+        match store.add(cert.clone()) {
+            Ok(()) => usable.push(cert),
+            Err(_) => ignored += 1,
+        }
+    }
+    (usable, ignored)
+}
+
+/// Parse and validate one trust configuration. Shared by outbound IMAP TLS and
+/// the Pro SSO HTTP client so both accept the same paths and report the same
+/// counts: an absolute PEM bundle or directory, at least one usable
+/// certificate, and optionally the platform trust store.
+pub fn load_extra_trust(
+    ca_path: Option<&str>,
+    use_system_ca: bool,
+) -> Result<ExtraTrust, String> {
+    let ca_path = ca_path
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+
+    let system_ca_certificates = if use_system_ca {
+        let result = rustls_native_certs::load_native_certs();
+        for error in &result.errors {
+            tracing::warn!("system CA store: {error}");
+        }
+        let (usable, ignored) = filter_usable_certificates(result.certs);
+        if ignored > 0 {
+            tracing::warn!("system CA store: {ignored} certificates ignored");
+        }
+        if usable.is_empty() {
+            let detail = result
+                .errors
+                .first()
+                .map(|e| format!(": {e}"))
+                .unwrap_or_default();
+            return Err(format!(
+                "no usable certificates in the system trust store{detail}"
+            ));
+        }
+        Some(usable)
+    } else {
+        None
+    };
+
+    let ca_path_certificates = if let Some(path) = ca_path {
+        let certs = parse_ca_bundle(Path::new(path))?;
+        let (usable, ignored) = filter_usable_certificates(certs);
+        if ignored > 0 {
+            tracing::warn!("custom CA path '{path}': {ignored} certificates ignored");
+        }
+        if usable.is_empty() {
+            return Err(format!("no usable certificates in '{path}'"));
+        }
+        Some(usable)
+    } else {
+        None
+    };
+
+    let probe = TrustProbe {
+        ca_path_certificates: ca_path_certificates
+            .as_ref()
+            .map(|certs| certs.len() as u32),
+        system_ca_certificates: system_ca_certificates
+            .as_ref()
+            .map(|certs| certs.len() as u32),
+    };
+
+    let mut certificates = Vec::new();
+    if let Some(certs) = system_ca_certificates {
+        certificates.extend(certs);
+    }
+    if let Some(certs) = ca_path_certificates {
+        certificates.extend(certs);
+    }
+
+    Ok(ExtraTrust {
+        certificates,
+        probe,
+    })
+}
+
 /// Validate one candidate trust configuration without committing it. Used by
 /// the settings API so a bad path is rejected at save time; the same checks
 /// run again at connection time because the file can disappear later.
@@ -329,14 +429,7 @@ pub fn probe_imap_trust(
     ca_path: Option<&str>,
     use_system_ca: bool,
 ) -> Result<TrustProbe, String> {
-    let settings = TrustSettings {
-        ca_path: ca_path
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string),
-        use_system_ca,
-    };
-    build_trust(&settings).map(|built| built.probe)
+    load_extra_trust(ca_path, use_system_ca).map(|trust| trust.probe)
 }
 
 /// Build the client configuration used for outbound IMAP TLS.
@@ -487,6 +580,7 @@ mod tests {
 
     struct TestCa {
         ca_pem: String,
+        ca_der: Vec<u8>,
         server_cert: Certificate,
         server_key: KeyPair,
     }
@@ -508,6 +602,7 @@ mod tests {
 
         TestCa {
             ca_pem: ca_cert.pem(),
+            ca_der: ca_cert.der().as_ref().to_vec(),
             server_cert,
             server_key,
         }
@@ -808,6 +903,18 @@ mod tests {
 
         let probe = probe_imap_trust(Some("   "), false).unwrap();
         assert_eq!(probe, TrustProbe::default());
+    }
+
+    #[test]
+    fn load_extra_trust_returns_usable_certificates_for_other_tls_clients() {
+        install_provider();
+        let ca = generate_ca();
+        let path = temp_file("extra-trust", &ca.ca_pem);
+        let trust = load_extra_trust(Some(&path.display().to_string()), false).unwrap();
+        assert_eq!(trust.probe.ca_path_certificates, Some(1));
+        assert_eq!(trust.probe.system_ca_certificates, None);
+        assert_eq!(trust.certificates.len(), 1);
+        assert_eq!(trust.certificates[0].as_ref(), ca.ca_der.as_slice());
     }
 
     #[test]

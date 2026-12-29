@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Tillåtna e-postdomäner (valfritt)",
       "allowedDomainsHint": "Åtskilda med kommatecken eller radbrytningar. När det är angivet kan endast användare med en e-postadress på någon av dessa domäner logga in. Lämna tomt för att acceptera alla som identitetsleverantören autentiserar.",
+      "caPath": "Anpassad CA-sökväg (valfritt)",
+      "caPathHint": "Absolut sökväg till ett PEM-paket eller en katalog med PEM-filer med extra CA-certifikat som litas på för utgående SSO-förfrågningar (identifiering av leverantör, tokenutbyte, JWKS). Läggs till de inbyggda rotcertifikaten; lämna tomt för att inaktivera.",
       "clearSecret": "Rensa",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Servern avvisade begäran. En proxy eller åtkomstregel blockerar den kanske.",
       "errDns": "Bichon hittar inte servern i adressen. Kontrollera värdnamnet.",
       "errIncomplete": "Adressen returnerade data, men inte en fullständig identitetsleverantörskonfiguration.",
+      "errInvalidCa": "Den anpassade CA-konfigurationen kunde inte läsas in. Kontrollera CA-sökvägen och behörigheterna.",
       "errInvalidIssuer": "Adressen måste börja med http:// eller https:// och peka på en realm, t.ex. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Leverantören anger en annan adress än den du angav. Använd adressen den anger.",
       "errNetwork": "Bichon kunde inte ansluta till servern. Kontrollera adress, nätverk och proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Servern svarade inte i tid. Kontrollera nätverk och brandvägg.",
       "errTls": "HTTPS-certifikatet är inte betrott. Använd ett giltigt certifikat för servernamnet.",
       "forbidden": "Single sign-on kräver Pro-utgåvan och behörigheten system:root eller user:manage.",
+      "invalidCaPath": "Ange en absolut sökväg till ett PEM-paket eller en katalog",
       "invalidDomain": "Ogiltig e-postdomän: {{domain}}",
       "invalidUrl": "Ange en giltig http(s)-URL",
       "issuerHint": "Issuern används för att hämta dokumentet .well-known/openid-configuration. Alla OIDC-kompatibla leverantörer fungerar.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Tekniska detaljer",
       "test": "Testa anslutning",
       "testFailed": "Anslutningstestet misslyckades",
-      "testOk": "Anslutningen lyckades"
+      "testOk": "Anslutningen lyckades",
+      "useSystemCa": "Lita på systemets certifikatarkiv",
+      "useSystemCaHint": "Lita även på operativsystemets certifikatarkiv för utgående SSO-förfrågningar. Användbart för företagsrotcertifikat installerade på OS-nivå."
     },
     "theRootPasswordHasBeenReset": "Root-lösenordet har återställts",
     "theRootTokenHasBeenReset": "Root-token har återställts",

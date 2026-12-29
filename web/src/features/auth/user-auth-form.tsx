@@ -63,6 +63,7 @@ const OIDC_ERROR_KEYS: Record<string, string> = {
   discovery_connection_refused: 'settings.sso.errRefused',
   discovery_timeout: 'settings.sso.errTimeout',
   discovery_tls: 'settings.sso.errTls',
+  discovery_invalid_ca: 'settings.sso.errInvalidCa',
   discovery_network: 'settings.sso.errNetwork',
   discovery_redirect: 'settings.sso.errRedirect',
   discovery_not_found: 'settings.sso.errNotFound',

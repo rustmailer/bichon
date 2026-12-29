@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Engedélyezett e-mail-domainek (opcionális)",
       "allowedDomainsHint": "Vesszővel vagy sortöréssel elválasztva. Ha meg van adva, csak azok a felhasználók jelentkezhetnek be, akiknek e-mail-címe ezek valamelyik domainjén van. Hagyja üresen, ha mindenkit elfogad, akit az identitásszolgáltató hitelesít.",
+      "caPath": "Egyéni CA-útvonal (opcionális)",
+      "caPathHint": "Abszolút útvonal egy PEM-csomaghoz vagy PEM-fájlokat tartalmazó könyvtárhoz, amely kimenő SSO-kérésekhez (szolgáltatófelderítés, tokencsere, JWKS) további megbízható CA-tanúsítványokat tartalmaz. A beépített gyökerekhez adódik; hagyja üresen a letiltáshoz.",
       "clearSecret": "Törlés",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "A szerver elutasította a kérést. Lehet, hogy egy proxy vagy hozzáférési szabály blokkolja.",
       "errDns": "A Bichon nem találja a megadott nevű szervert. Ellenőrizze a gazdagépnevet.",
       "errIncomplete": "A cím adatot adott vissza, de nem egy teljes bejelentkezési-szolgáltató konfigurációt.",
+      "errInvalidCa": "Az egyéni CA-konfiguráció nem tölthető be. Ellenőrizze a CA-útvonalat és a jogosultságokat.",
       "errInvalidIssuer": "A címnek http:// vagy https:// előtaggal kell kezdődnie, és egy realmre kell mutatnia, például http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "A szolgáltató más címet jelent, mint amit megadott. Használja az általa jelentett címet.",
       "errNetwork": "A Bichon nem tudott csatlakozni a szerverhez. Ellenőrizze a címet, a hálózatot és a proxyt.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "A szerver nem válaszolt időben. Ellenőrizze a hálózatot és a tűzfalat.",
       "errTls": "Az HTTPS-tanúsítvány nem megbízható. Használjon érvényes tanúsítványt a szerver nevéhez.",
       "forbidden": "Az egyszeri bejelentkezés Pro kiadást, valamint system:root vagy user:manage jogosultságot igényel.",
+      "invalidCaPath": "Adjon meg egy abszolút útvonalat egy PEM-csomaghoz vagy könyvtárhoz",
       "invalidDomain": "Érvénytelen e-mail-domain: {{domain}}",
       "invalidUrl": "Adjon meg egy érvényes http(s) URL-t",
       "issuerHint": "Az issuer a .well-known/openid-configuration dokumentum lekéréséhez használatos. Bármely OIDC-kompatibilis szolgáltató működik.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Technikai részletek",
       "test": "Kapcsolat tesztelése",
       "testFailed": "A kapcsolatteszt sikertelen",
-      "testOk": "A kapcsolat sikeres"
+      "testOk": "A kapcsolat sikeres",
+      "useSystemCa": "Az operációs rendszer tanúsítványtárának megbízása",
+      "useSystemCaHint": "A kimenő SSO-kérésekhez az operációs rendszer tanúsítványtárát is megbízhatónak tekinti. Hasznos az OS szinten telepített vállalati gyökerekhez."
     },
     "theRootPasswordHasBeenReset": "A root jelszó visszaállítva",
     "theRootTokenHasBeenReset": "A root token visszaállítva",

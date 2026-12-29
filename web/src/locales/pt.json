@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Domínios de e-mail permitidos (opcional)",
       "allowedDomainsHint": "Separados por vírgulas ou quebras de linha. Quando definido, apenas utilizadores cujo endereço de e-mail pertence a um destes domínios podem iniciar sessão. Deixe vazio para aceitar todos os que o fornecedor de identidade autenticar.",
+      "caPath": "Caminho da CA personalizada (opcional)",
+      "caPathHint": "Caminho absoluto para um pacote PEM ou diretório de arquivos PEM com CAs adicionais confiáveis para solicitações SSO de saída (descoberta do provedor, troca de token, JWKS). Adicionado às raízes integradas; deixe vazio para desativar.",
       "clearSecret": "Limpar",
       "clientId": "Client ID",
       "clientSecret": "Segredo do cliente",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "O servidor recusou o pedido. Pode haver um proxy ou uma regra de acesso a bloquear.",
       "errDns": "O Bichon não encontra o servidor indicado no endereço. Verifique o nome do anfitrião.",
       "errIncomplete": "O endereço devolveu dados, mas não uma configuração completa do fornecedor de identidade.",
+      "errInvalidCa": "Não foi possível carregar a configuração de CA personalizada. Verifique o caminho da CA e as permissões.",
       "errInvalidIssuer": "O endereço deve começar por http:// ou https:// e apontar para um realm, por exemplo http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "O fornecedor indica um endereço diferente do introduzido. Utilize o endereço que ele indica.",
       "errNetwork": "O Bichon não conseguiu ligar-se ao servidor. Verifique o endereço, a rede e o proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "O servidor não respondeu a tempo. Verifique a rede e a firewall.",
       "errTls": "O certificado HTTPS não é de confiança. Utilize um certificado válido para o nome do servidor.",
       "forbidden": "O início de sessão único requer a edição Pro e a permissão system:root ou user:manage.",
+      "invalidCaPath": "Informe um caminho absoluto para um pacote PEM ou diretório",
       "invalidDomain": "Domínio de e-mail inválido: {{domain}}",
       "invalidUrl": "Introduza um URL http(s) válido",
       "issuerHint": "O emissor é usado para obter o documento .well-known/openid-configuration. Funciona qualquer fornecedor compatível com OIDC.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Detalhes técnicos",
       "test": "Testar ligação",
       "testFailed": "Falha no teste de ligação",
-      "testOk": "Ligação bem-sucedida"
+      "testOk": "Ligação bem-sucedida",
+      "useSystemCa": "Confiar no repositório de certificados do sistema",
+      "useSystemCaHint": "Confie também no repositório de certificados do sistema operacional para solicitações SSO de saída. Útil para raízes corporativas instaladas no nível do sistema."
     },
     "theRootPasswordHasBeenReset": "A Senha Root foi redefinida",
     "theRootTokenHasBeenReset": "O Token Root foi redefinido",
