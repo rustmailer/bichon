@@ -1,4 +1,4 @@
-# Bichon Ansible deployment (PoC)
+# Bichon Ansible deployment
 
 Deploy **Bichon Community**, **Bichon Pro** or **Bichon Enterprise** as Docker
 Compose with one Ansible role. The role targets a Debian/Ubuntu LXC container
@@ -6,11 +6,12 @@ Compose with one Ansible role. The role targets a Debian/Ubuntu LXC container
 Proxmox + Debian LXC + Docker Compose + ansible-core 2.22 and validates on
 ansible-core 2.16.
 
-> **Status: proof of concept.** The role works against the current server
-> (2.4.10) through its documented REST API. It only writes `BICHON_*` variables
-> that the Bichon process actually consumes; OIDC and the administrator
-> bootstrap password are applied through the REST API. See
-> [Proposed server follow-ups](#proposed-server-follow-ups).
+> **Status:** validated against server 2.4.10 through its documented REST API.
+> The role only writes `BICHON_*` variables that the Bichon process actually
+> consumes; OIDC and the administrator bootstrap password are applied through
+> the REST API. See [Proposed server follow-ups](#proposed-server-follow-ups)
+> for the server-side improvements that would make convergence fully
+> idempotent.
 
 ## Layout
 
@@ -263,7 +264,7 @@ shows a complete example. Highlights:
 
 ### Idempotency on the current server
 
-| Resource | How the PoC converges | Notes |
+| Resource | How the role converges | Notes |
 |---|---|---|
 | Roles | `GET /api/v1/list-roles`; create when absent; `POST /roles/:id` only when permissions/description drift | Built-in roles are never modified. Creates/updates report `changed`. |
 | Accounts | `GET /api/v1/minimal-account-list`; create when absent; `POST /account/:id` on every run | `sync_folders` is applied through update after create. Field set is the update schema (`login_name`/`account_type` only on create; retention uses the dedicated dual-control endpoint). Update reports `changed` on every run. |
@@ -327,7 +328,7 @@ still restarting.
 
 ## Proposed server follow-ups
 
-The PoC exposes gaps found while matching the customer's preferred workflow
+The role exposes gaps found while matching the customer's preferred workflow
 (declarative, repeat-safe automation). It deliberately does not invent any
 process-side `BICHON_*` environment variables — those are part of the Bichon
 process contract:
@@ -337,7 +338,7 @@ process contract:
    `PUT /api/v1/users/by-username/{username}` and
    `PUT /api/v1/roles/by-name/{name}`, returning the resulting object. A
    repeat-safe way to provision a named API token (or a bootstrap token) would
-   also let automation avoid the admin password entirely. The PoC currently
+   also let automation avoid the admin password entirely. The role currently
    does GET-then-POST/PUT to converge on the existing endpoints.
 2. **Startup-seeded settings.** OIDC (including its CA) and the initial admin
    password are currently configurable only via REST/WebUI. If the server adds
@@ -350,7 +351,7 @@ process contract:
    SSO config needs default global roles and default account access applied
    when a user is JIT-provisioned.
 
-## Validation performed for this PoC
+## Validation performed
 
 Tested locally with ansible-core 2.16.3 (controller/target Ubuntu 22.04,
 Docker 24 with Compose v2.40) against the community server built from this
