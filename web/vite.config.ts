@@ -65,7 +65,10 @@ export default defineConfig({
         target: 'http://127.0.0.1:15630',
         changeOrigin: false,
       },
-      '/oauth2': {
+      // Only the backend OIDC/OAuth2 callback belongs to the server; the SPA
+      // routes `/oauth2` and `/oauth2-result` must still be served by Vite.
+      // A leading `^` makes Vite treat the key as a regular expression.
+      '^/oauth2/callback': {
         target: 'http://127.0.0.1:15630',
         changeOrigin: false,
       },

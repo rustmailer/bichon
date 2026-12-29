@@ -84,6 +84,15 @@ function target_keys(target: ApprovalTarget): string[] {
       // One policy per account: two queued changes to the same account could
       // otherwise overwrite each other in either order.
       return [`retention:${target.account_id}`]
+    case 'documents_batch':
+      // Per affected account when known; otherwise the whole batch is one
+      // queueable unit and a second one must not stack behind it.
+      return target.account_ids?.length
+        ? target.account_ids.map((id) => `documents-batch:${id}`)
+        : ['documents-batch']
+    case 'documents_settings':
+      // One site-wide switch: a second queued flip would overwrite the first.
+      return ['documents-settings']
   }
 }
 

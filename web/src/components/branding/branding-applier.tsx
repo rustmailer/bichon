@@ -28,7 +28,7 @@ export function BrandingApplier() {
       link.href = href
     } else {
       link.type = 'image/svg+xml'
-      link.href = '/assets/favicon.svg'
+      link.href = resolveApiUrl('/assets/favicon.svg')
     }
 
   }, [branding])

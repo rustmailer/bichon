@@ -18,8 +18,9 @@ const base_url =
   injectedBase === '/' || !injectedBase ? '' : injectedBase
 
 /**
- * Resolves an API path (e.g. the branding logo URL) to a full URL that works
- * both behind a base path and in dev (where the backend runs separately).
+ * Prefixes a root-relative path (API endpoints, backend-served assets, or
+ * SPA routes) with the deployed base path, e.g. `/bichon`. In dev the base
+ * path is absent, so the path stays rooted at `/`.
  */
 export function resolveApiUrl(path: string): string {
   const base = base_url.replace(/\/+$/, '')

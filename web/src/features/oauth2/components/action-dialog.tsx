@@ -48,6 +48,7 @@ import { cn } from '@/lib/utils'
 import { Loader2, MinusCircle, Plus } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { create_oauth2, update_oauth2 } from '@/api/oauth2/api'
+import { resolveApiUrl } from '@/api/branding/api'
 import { ToastAction } from '@/components/ui/toast'
 import { AxiosError } from 'axios'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -95,7 +96,7 @@ export function ActionDialog({ currentRow, open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const { isDesktop } = useEdition()
   const isEdit = !!currentRow
-  const desktopRedirectUri = `${window.location.origin}/oauth2/callback`
+  const desktopRedirectUri = `${window.location.origin}${resolveApiUrl('/oauth2/callback')}`
   const form = useForm<OAuth2FormValues>({
     resolver: zodResolver(getOAuth2Schema(t)),
     defaultValues: isEdit

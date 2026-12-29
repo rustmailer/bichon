@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { clearSessionState } from '@/lib/session'
 import { logout as revokeSessionOnServer } from '@/api/users/api'
+import { resolveApiUrl } from '@/api/branding/api'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -70,7 +71,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
       return
     }
     // Only sign out of bichon; keep the SSO session for one-click sign-in.
-    fetch('/api/auth/oidc/local-logout', { redirect: 'follow' })
+    fetch(resolveApiUrl('/api/auth/oidc/local-logout'), { redirect: 'follow' })
       .catch(() => {})
       .finally(() => {
         setIsLoading(false)
@@ -116,7 +117,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
               // OIDC logout handler reads it for the id_token_hint.
               await revokeServerSession()
               clearSessionState(queryClient)
-              window.location.href = '/api/auth/oidc/logout'
+              window.location.href = resolveApiUrl('/api/auth/oidc/logout')
             }}
           >
             {t('sign_out.full_sign_out', 'Sign out and end SSO session')}

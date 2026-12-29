@@ -461,8 +461,8 @@ export async function batch_update_documents(
     'api/v1/documents/batch',
     payload
   )
-  if (data && data.pending === true && typeof data.request_id === 'string') {
-    return data as DocumentBatchQueued
+  if (data && 'pending' in data && data.pending === true && typeof data.request_id === 'string') {
+    return data
   }
   const result = data as Partial<DocumentBatchResult> | undefined
   return {
