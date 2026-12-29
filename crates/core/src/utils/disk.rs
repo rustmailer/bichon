@@ -45,8 +45,11 @@ mod tests {
 
     #[test]
     fn or_max_returns_the_query_result_when_it_succeeds() {
-        let free = available_space(&std::env::temp_dir()).expect("temp dir must be queryable");
-        assert_eq!(available_space_or_max(&std::env::temp_dir()), free);
+        // Do not compare two independent live statvfs reads: another process
+        // can allocate a block between them on the same volume.
+        let free = available_space_or_max(&std::env::temp_dir());
+        assert_ne!(free, u64::MAX, "expected the real free-space reading, not the fallback sentinel");
+        assert!(free > 0, "expected non-zero free space, got {free}");
     }
 
     /// On Unix `statvfs` needs the path to exist. (Windows resolves the

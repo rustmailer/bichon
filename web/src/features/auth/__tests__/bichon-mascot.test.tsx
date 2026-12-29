@@ -44,9 +44,12 @@ describe('BichonMascot', () => {
         const card = renderMascot()
 
         fireEvent.pointerMove(window, { clientX: 200, clientY: 100 })
-        await flushFrame()
 
-        expect(card.style.transform).toBe('rotateX(0deg) rotateY(12deg)')
+        // The pointer handler schedules a requestAnimationFrame callback; under
+        // parallel test runners a fixed sleep is not a reliable wait.
+        await vi.waitFor(() => {
+            expect(card.style.transform).toBe('rotateX(0deg) rotateY(12deg)')
+        })
     })
 
     it('stays still under prefers-reduced-motion', async () => {
