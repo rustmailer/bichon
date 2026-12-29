@@ -1,0 +1,90 @@
+---
+- name: "Merge account defaults for {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_desired: "{{ bichon_account_defaults | combine(bichon_account_item) }}"
+  no_log: true
+
+- name: "Default the IMAP sync interval for {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_desired: "{{ bichon_account_desired | combine({'download_interval_min': 15}) }}"
+  no_log: true
+  when:
+    - bichon_account_desired.account_type | default('IMAP') == 'IMAP'
+    - bichon_account_desired.download_interval_min is not defined
+    - bichon_account_desired.download_schedule is not defined
+
+- name: "Look up existing account {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_existing: >-
+      {{ bichon_accounts_list.json
+         | selectattr('email', 'equalto', bichon_account_item.email)
+         | list | first | default({}, true) }}
+
+- name: "Create account {{ bichon_account_item.email }}"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/account"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body: >-
+      {{ bichon_account_desired | dict2items
+         | rejectattr('key', 'equalto', 'sync_folders')
+         | items2dict }}
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_account_created
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when: bichon_account_existing | length == 0
+
+- name: "Resolve account id for {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_id: >-
+      {{ bichon_account_existing.id
+         if (bichon_account_existing | length > 0)
+         else bichon_account_created.json.id }}
+
+- name: "Build account update payload for {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_update_payload: {}
+  no_log: true
+
+- name: "Build update payload for existing account {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_update_payload: >-
+      {{ bichon_account_desired | dict2items
+         | selectattr('key', 'in', bichon_account_update_fields)
+         | items2dict }}
+  no_log: true
+  when: bichon_account_existing | length > 0
+
+- name: "Add folders to newly created account {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_update_payload:
+      sync_folders: "{{ bichon_account_item.sync_folders }}"
+  no_log: true
+  when:
+    - bichon_account_existing | length == 0
+    - bichon_account_item.sync_folders is defined
+
+- name: "Update account {{ bichon_account_item.email }}"
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/account/{{ bichon_account_id }}"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body: "{{ bichon_account_update_payload }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_account_updated
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when: bichon_account_update_payload | length > 0
+
+- name: "Record account id for {{ bichon_account_item.email }}"
+  ansible.builtin.set_fact:
+    bichon_account_ids: "{{ bichon_account_ids | combine({bichon_account_item.email: bichon_account_id}) }}"

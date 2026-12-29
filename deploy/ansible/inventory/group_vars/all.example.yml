@@ -1,0 +1,165 @@
+---
+# Copy to inventory/group_vars/all.yml and edit. Encrypt with `ansible-vault
+# encrypt` (or keep secrets in a separate inventory/group_vars/all/vault.yml
+# and include it). Run ansible-playbook from the deploy/ansible directory.
+#
+# Command example:
+#   ansible-vault encrypt_string --name 'bichon_encrypt_password' '...'
+#   ansible-vault encrypt_string --name 'bichon_admin_password' '...'
+
+# ── Edition & image ────────────────────────────────────────────────────────────
+# community | pro | enterprise
+bichon_edition: community
+# Pin a release tag in production instead of latest, then bump and re-run with
+# bichon_pull_image: true.
+bichon_image_tag: latest
+bichon_pull_image: false
+
+# Install Docker CE + Compose v2 from Docker's apt repository when Docker is
+# missing (Debian/Ubuntu x86_64/aarch64 only). If Docker + `docker compose` are
+# already installed the role leaves them untouched. If Docker is installed but
+# Compose v2 is missing the role stops with guidance. Set to false to skip
+# installation entirely (Docker + Compose v2 must then already be present).
+bichon_manage_docker: true
+
+# ── Network / storage ──────────────────────────────────────────────────────────
+bichon_install_dir: /opt/bichon
+bichon_data_dir: /var/lib/bichon/data
+bichon_http_port: 15630
+# Only publish on loopback when a reverse proxy terminates TLS on this host.
+bichon_publish_address: 0.0.0.0
+bichon_public_url: "http://bichon.example.lan:15630"
+# Sub-path deployment (e.g. /bichon). The role's readiness check and API calls
+# include this prefix; the public URL must include it too if users go through
+# the sub-path.
+bichon_base_url: /
+# Comma-separated reverse proxy IPs/CIDRs, only needed behind a proxy.
+bichon_trusted_proxies: ""
+bichon_cors_origins: ""
+bichon_log_level: info
+bichon_json_logs: false
+bichon_enable_rest_https: false
+
+# Optional: receive SMTP on the container (community has this too).
+bichon_enable_smtp: false
+bichon_smtp_port: 2525
+bichon_smtp_encryption: starttls
+bichon_smtp_auth_required: true
+# Paths are inside the container. Put certificate files in bichon_install_dir/certs
+# (mounted read-only at /etc/bichon/certs) and reference /etc/bichon/certs/...
+# when using starttls/tls, e.g. /etc/bichon/certs/smtp.crt.
+# bichon_smtp_tls_cert_path: /etc/bichon/certs/smtp.crt
+# bichon_smtp_tls_key_path: /etc/bichon/certs/smtp.key
+
+# Pro/Enterprise only: built-in read-only IMAP server.
+bichon_enable_imap: false
+bichon_imap_port: 10143
+bichon_imaps_port: 10993
+bichon_imap_encryption: none
+
+# ── Secrets (vault these) ──────────────────────────────────────────────────────
+# Required. Written to /opt/bichon/secrets/encrypt_password (0600) and passed
+# as BICHON_ENCRYPT_PASSWORD_FILE.
+bichon_encrypt_password: "change-me-use-a-long-random-secret"
+# Administrator bootstrap password. The role uses it with the login /
+# forced-password-change REST API; it is an Ansible input, not a process env var.
+bichon_admin_password: "change-me-another-long-secret"
+bichon_admin_username: admin
+
+# Recommended for repeatable Ansible runs: create an API token once
+# (Profile → API tokens in the WebUI) and store it in the vault. When set, the
+# role does not need the admin password to authenticate.
+bichon_api_token: ""
+
+# Optional Pro/Enterprise license (JWT string). Uploaded through the API after
+# the service is healthy; omit to run the 30-day trial.
+bichon_license: ""
+
+# ── OIDC SSO (Pro/Enterprise) ──────────────────────────────────────────────────
+# Applied through PUT /api/v1/sso with an authenticated API/session token.
+bichon_oidc_enabled: false
+bichon_oidc_issuer_url: ""
+bichon_oidc_client_id: ""
+bichon_oidc_client_secret: ""
+bichon_oidc_redirect_uri: ""
+bichon_oidc_allowed_email_domains: []
+# PEM bundle for a private IdP CA. Written to /opt/bichon/certs/oidc-ca.pem
+# and mounted at /etc/bichon/certs/oidc-ca.pem.
+bichon_oidc_ca_cert: ""
+# Advanced: point at an existing path inside the container instead of using
+# bichon_oidc_ca_cert. Only /etc/bichon/certs (from bichon_install_dir/certs)
+# is mounted by the role, so the path must live under that directory, e.g.
+# /etc/bichon/certs/oidc-ca-dir (a directory of PEM files). Use an image path
+# or bichon_oidc_use_system_ca for the system trust store.
+bichon_oidc_ca_path: ""
+bichon_oidc_use_system_ca: false
+# Note: the role updates OIDC whenever bichon_oidc_enabled is true or
+# bichon_oidc_issuer_url is non-empty. To disable SSO while keeping it
+# declarative, set bichon_oidc_enabled: false and keep issuer_url set;
+# removing all OIDC variables leaves any existing WebUI-configured SSO intact.
+
+# ── Declarative provisioning (REST API) ────────────────────────────────────────
+bichon_provision: true
+
+# Custom roles, keyed by name. Built-in roles (admin, manager, member,
+# account_manager, account_viewer) already exist and are resolved by name.
+bichon_roles: []
+# Example:
+# bichon_roles:
+#   - name: archive_readers
+#     role_type: Global
+#     description: Read-only archive staff
+#     permissions:
+#       - system:access
+#       - data:read:all
+#   - name: mailbox_auditor
+#     role_type: Account
+#     description: Read mail on assigned mailboxes
+#     permissions:
+#       - account:read_details
+#       - data:read
+
+# IMAP accounts. `imap.auth.auth_type` is Password or OAuth2.
+# `sync_folders` is applied through the update endpoint (create accepts it via
+# a follow-up update); omit to keep the default folders (INBOX, Sent).
+bichon_accounts: []
+# Example:
+# bichon_accounts:
+#   - email: alice@example.com
+#     account_name: Alice
+#     enabled: true
+#     download_interval_min: 15
+#     sync_folders:
+#       - INBOX
+#       - Sent
+#     imap:
+#       host: imap.example.com
+#       port: 993
+#       encryption: Ssl       # Ssl | StartTls | None
+#       auth:
+#         auth_type: Password
+#         password: "imap-app-password"
+
+# Users and their roles / account access, all referenced by name. Local users
+# need `email` and `password` on creation; existing users are updated without
+# touching their password. OIDC users can be listed here once they exist.
+# Set `update_password: true` (with a new 8+ character password) to rotate an
+# existing user's password; note that the task then reports changed and
+# revokes that user's WebUI sessions on every run while the flag is set.
+bichon_users: []
+# Example:
+# bichon_users:
+#   - username: auditor
+#     email: auditor@example.com
+#     password: "initial-password-change-me"
+#     description: Read-only auditor
+#     global_roles:
+#       - member
+#       - archive_readers
+#     account_access:
+#       - account: alice@example.com
+#         role: account_viewer
+
+# Extra environment variables merged into /opt/bichon/bichon.env, e.g.
+# BICHON_TSP_URL for Enterprise or BICHON_SYNC_CONCURRENCY.
+bichon_extra_env: {}

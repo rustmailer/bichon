@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  role_name: bichon
+  author: rustmailer
+  description: Deploy Bichon Community, Pro or Enterprise with Docker Compose.
+  license: AGPL-3.0-only
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+  galaxy_tags:
+    - email
+    - archiving
+    - docker
+dependencies: []

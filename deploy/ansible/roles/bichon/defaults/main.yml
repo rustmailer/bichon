@@ -1,0 +1,137 @@
+---
+# Bichon edition: community | pro | enterprise
+bichon_edition: community
+bichon_image_tag: latest
+bichon_image_repositories:
+  community: rustmailer/bichon
+  pro: rustmailer/bichon-pro
+  enterprise: rustmailer/bichon-enterprise
+bichon_image_repository: "{{ bichon_image_repositories[bichon_edition] }}"
+bichon_image: "{{ bichon_image_repository }}:{{ bichon_image_tag }}"
+bichon_pull_image: false
+bichon_container_name: bichon
+
+# Install Docker CE + Compose v2 when Docker is not already present. If
+# Docker and `docker compose` are already available they are left untouched;
+# if Docker is present but Compose v2 is missing the role fails with a clear
+# error instead of replacing the existing Docker installation.
+bichon_manage_docker: true
+bichon_docker_repo_url: https://download.docker.com/linux/debian
+
+bichon_install_dir: /opt/bichon
+bichon_data_dir: /var/lib/bichon/data
+bichon_secrets_dir: "{{ bichon_install_dir }}/secrets"
+bichon_certs_dir: "{{ bichon_install_dir }}/certs"
+bichon_compose_file: "{{ bichon_install_dir }}/docker-compose.yml"
+bichon_env_file: "{{ bichon_install_dir }}/bichon.env"
+
+bichon_http_port: 15630
+bichon_publish_address: 0.0.0.0
+# Address the role uses on the target host to reach the published API port.
+bichon_api_host: "{{ '127.0.0.1' if bichon_publish_address in ['0.0.0.0', '127.0.0.1', '::'] else bichon_publish_address }}"
+bichon_base_url: /
+bichon_base_path: "{{ bichon_base_url | regex_replace('/+$', '') }}"
+bichon_public_url: "http://{{ ansible_host | default(inventory_hostname) }}:{{ bichon_http_port }}"
+bichon_log_level: info
+bichon_ansi_logs: false
+bichon_json_logs: false
+bichon_log_to_file: false
+bichon_max_server_log_files: 5
+bichon_enable_rest_https: false
+# Scheme and certificate validation used by the role when it calls the Bichon
+# API on the target host. Keep bichon_enable_rest_https false unless you have
+# placed cert.pem/key.pem in bichon_data_dir and understand that the role does
+# not manage those files; HTTPS API calls validate the certificate only when
+# bichon_api_validate_certs is true (defaults to false for the self-signed
+# local loopback case).
+bichon_api_scheme: "{{ 'https' if (bichon_enable_rest_https | bool) else 'http' }}"
+bichon_api_validate_certs: "{{ not (bichon_enable_rest_https | bool) }}"
+bichon_http_compression_enabled: true
+bichon_upload_body_limit_mb: 1100
+bichon_web_mbox_upload_limit_mb: 1024
+bichon_web_pst_upload_limit_mb: 2048
+bichon_trusted_proxies: ""
+bichon_cors_origins: ""
+bichon_cors_max_age: 86400
+bichon_webui_token_expiration_hours: 168
+
+bichon_enable_smtp: false
+bichon_smtp_port: 2525
+bichon_smtp_encryption: starttls
+bichon_smtp_auth_required: true
+bichon_smtp_tls_key_path: ""
+bichon_smtp_tls_cert_path: ""
+
+# Pro / Enterprise only.
+bichon_enable_imap: false
+bichon_imap_port: 10143
+bichon_imaps_port: 10993
+bichon_imap_encryption: none
+
+# Secrets. Only variables the running Bichon process actually understands are
+# written to bichon.env; the administrator password is used through the REST
+# API (login + forced change), not as a process environment variable.
+bichon_encrypt_password: ""
+bichon_admin_password: ""
+bichon_admin_username: admin
+bichon_default_admin_password: admin@bichon
+bichon_api_token: ""
+bichon_license: ""
+
+# OIDC (Pro / Enterprise), applied through PUT /api/v1/sso.
+bichon_oidc_enabled: false
+bichon_oidc_issuer_url: ""
+bichon_oidc_client_id: ""
+bichon_oidc_client_secret: ""
+bichon_oidc_redirect_uri: ""
+bichon_oidc_allowed_email_domains: []
+bichon_oidc_ca_cert: ""
+bichon_oidc_ca_path: ""
+bichon_oidc_use_system_ca: false
+bichon_oidc_ca_container_path: "{{ '/etc/bichon/certs/oidc-ca.pem' if (bichon_oidc_ca_cert | length > 0) else bichon_oidc_ca_path }}"
+
+# Declarative provisioning through the REST API.
+bichon_provision: true
+bichon_roles: []
+bichon_accounts: []
+bichon_users: []
+bichon_extra_env: {}
+
+# Defaults merged into each bichon_accounts entry.
+bichon_account_defaults:
+  enabled: true
+  account_type: IMAP
+  use_dangerous: false
+
+# Fields accepted by POST /api/v1/account/:id (the update endpoint). Fields that
+# only exist on creation (login_name, account_type) or that require the
+# dedicated retention endpoint are deliberately excluded.
+bichon_account_update_fields:
+  - email
+  - enabled
+  - account_name
+  - imap
+  - date_since
+  - date_before
+  - clear_date_range
+  - sync_folders
+  - download_interval_min
+  - download_batch_size
+  - max_email_size_bytes
+  - use_dangerous
+  - pgp_key
+  - imap_quota_bytes
+  - imap_quota_window
+  - auto_download_new_mailboxes
+  - download_schedule
+  - clear_download_schedule
+  - archive_rules
+  - extraction_rules
+  - override_from_headers
+  - clear_override_from_headers
+  - remote_cleanup
+  - clear_remote_cleanup
+  - view
+
+bichon_wait_timeout: 120
+bichon_wait_delay: 3

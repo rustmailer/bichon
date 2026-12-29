@@ -1,0 +1,26 @@
+# Managed by Ansible — do not edit by hand.
+services:
+  bichon:
+    image: "{{ bichon_image }}"
+    container_name: "{{ bichon_container_name }}"
+    restart: unless-stopped
+    env_file:
+      - "{{ bichon_env_file }}"
+    ports:
+      - "{{ bichon_publish_address }}:{{ bichon_http_port }}:{{ bichon_http_port }}"
+{% if bichon_enable_smtp | bool %}
+      - "{{ bichon_publish_address }}:{{ bichon_smtp_port }}:{{ bichon_smtp_port }}"
+{% endif %}
+{% if bichon_edition != 'community' and (bichon_enable_imap | bool) %}
+      - "{{ bichon_publish_address }}:{{ bichon_imap_port }}:{{ bichon_imap_port }}"
+      - "{{ bichon_publish_address }}:{{ bichon_imaps_port }}:{{ bichon_imaps_port }}"
+{% endif %}
+    volumes:
+      - "{{ bichon_data_dir }}:/data"
+      - "{{ bichon_secrets_dir }}:/run/secrets:ro"
+      - "{{ bichon_certs_dir }}:/etc/bichon/certs:ro"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
