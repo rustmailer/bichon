@@ -1,0 +1,248 @@
+---
+# Declarative provisioning through Bichon's REST API.
+#
+# Current builds configure OIDC and create accounts / roles / users through
+# REST endpoints. The role uses GET + POST/PUT so the result is convergent on
+# re-runs even where the server does not yet offer a single idempotent upsert
+# endpoint (see README: Proposed server follow-ups).
+#
+# This file is skipped in Ansible check mode (see main.yml): it deliberately
+# runs API calls with check_mode: false so authentication and readiness checks
+# are real, and it must never mutate a server during `--check`.
+
+- name: Build the Bichon API base URL
+  ansible.builtin.set_fact:
+    bichon_api_url: "{{ bichon_api_scheme }}://{{ bichon_api_host }}:{{ bichon_http_port }}{{ bichon_base_path }}"
+    bichon_effective_token: "{{ bichon_api_token }}"
+  no_log: true
+
+- name: Authenticate and set up administrator access
+  when: bichon_effective_token | length == 0
+  block:
+    - name: Log in with the configured administrator password
+      ansible.builtin.uri:
+        url: "{{ bichon_api_url }}/api/login"
+        method: POST
+        body_format: json
+        body:
+          username: "{{ bichon_admin_username }}"
+          password: "{{ bichon_admin_password }}"
+        status_code: [200, 429, 500]
+        validate_certs: "{{ bichon_api_validate_certs | bool }}"
+      register: bichon_login
+      no_log: true
+      failed_when: false
+      check_mode: false
+
+    - name: Use the session token returned by login
+      ansible.builtin.set_fact:
+        bichon_effective_token: >-
+          {{ (bichon_login.json | default({}, true)).access_token | default('', true) }}
+      no_log: true
+      when: >-
+        ((bichon_login.json | default({}, true)).access_token | default('', true))
+        | length > 0
+
+    - name: Try the factory password to obtain a forced-change ticket
+      ansible.builtin.uri:
+        url: "{{ bichon_api_url }}/api/login"
+        method: POST
+        body_format: json
+        body:
+          username: "{{ bichon_admin_username }}"
+          password: "{{ bichon_default_admin_password }}"
+        status_code: [200, 429, 500]
+        validate_certs: "{{ bichon_api_validate_certs | bool }}"
+      register: bichon_login_default
+      no_log: true
+      failed_when: false
+      check_mode: false
+      when:
+        - bichon_effective_token | length == 0
+        - not ((bichon_login.json | default({}, true)).must_change_password | default(false, true) | bool)
+
+    - name: Change the factory administrator password
+      ansible.builtin.uri:
+        url: "{{ bichon_api_url }}/api/auth/password/change"
+        method: POST
+        body_format: json
+        body:
+          ticket: >-
+            {{ (bichon_login.json | default({}, true)).change_ticket | default('', true)
+               if ((bichon_login.json | default({}, true)).must_change_password | default(false, true) | bool)
+               else (bichon_login_default.json | default({}, true)).change_ticket | default('', true) }}
+          new_password: "{{ bichon_admin_password }}"
+        status_code: [200]
+        validate_certs: "{{ bichon_api_validate_certs | bool }}"
+      register: bichon_password_change
+      no_log: true
+      failed_when: false
+      changed_when: true
+      check_mode: false
+      when:
+        - bichon_effective_token | length == 0
+        - >-
+          ((bichon_login.json | default({}, true)).must_change_password | default(false, true) | bool)
+          or ((bichon_login_default.json | default({}, true)).must_change_password | default(false, true) | bool)
+
+    - name: Use the session token returned by the password change
+      ansible.builtin.set_fact:
+        bichon_effective_token: >-
+          {{ (bichon_password_change.json | default({}, true)).access_token | default('', true) }}
+      no_log: true
+      when:
+        - bichon_effective_token | length == 0
+        - >-
+          ((bichon_password_change.json | default({}, true)).access_token | default('', true))
+          | length > 0
+
+    - name: Verify API authentication succeeded
+      ansible.builtin.assert:
+        that:
+          - bichon_effective_token | length > 0
+        fail_msg: >-
+          Could not authenticate to the Bichon API at {{ bichon_api_url }}.
+          Set bichon_api_token, or set bichon_admin_password to the current
+          administrator password (on a fresh instance the role rotates the
+          factory password automatically). If the administrator account uses
+          MFA, create an API token (Profile -> API tokens) and set bichon_api_token.
+        quiet: true
+
+# ── License ───────────────────────────────────────────────────────────────────
+
+- name: Upload Pro/Enterprise license
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/license/upload"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body:
+      license: "{{ bichon_license }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_license_upload
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when:
+    - bichon_edition != 'community'
+    - bichon_license | length > 0
+
+# ── OIDC single sign-on ───────────────────────────────────────────────────────
+
+- name: Configure OIDC single sign-on through the REST API
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/sso"
+    method: PUT
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    body_format: json
+    body:
+      enabled: "{{ bichon_oidc_enabled | bool }}"
+      issuer_url: "{{ bichon_oidc_issuer_url }}"
+      client_id: "{{ bichon_oidc_client_id }}"
+      client_secret: "{{ bichon_oidc_client_secret }}"
+      redirect_uri: "{{ bichon_oidc_redirect_uri }}"
+      allowed_email_domains: "{{ bichon_oidc_allowed_email_domains }}"
+      ca_path: "{{ bichon_oidc_ca_container_path }}"
+      use_system_ca: "{{ bichon_oidc_use_system_ca | bool }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_oidc_result
+  no_log: true
+  changed_when: true
+  check_mode: false
+  when:
+    - bichon_edition != 'community'
+    - (bichon_oidc_enabled | bool) or (bichon_oidc_issuer_url | length > 0)
+
+# ── Roles ─────────────────────────────────────────────────────────────────────
+
+- name: List existing roles
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/list-roles"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_roles_list
+  no_log: true
+  changed_when: false
+  check_mode: false
+  when: (bichon_roles | length > 0) or (bichon_users | length > 0)
+
+- name: Start with an empty role index
+  ansible.builtin.set_fact:
+    bichon_role_ids: {}
+
+- name: Index existing roles by name
+  ansible.builtin.set_fact:
+    bichon_role_ids: "{{ bichon_roles_list.json | items2dict(key_name='name', value_name='id') }}"
+  when: bichon_roles_list.json is defined
+
+- name: Ensure declared roles exist
+  ansible.builtin.include_tasks: provision_role.yml
+  loop: "{{ bichon_roles }}"
+  loop_control:
+    loop_var: bichon_role_item
+    label: "{{ bichon_role_item.name }}"
+  when: bichon_roles | length > 0
+
+# ── Accounts ──────────────────────────────────────────────────────────────────
+
+- name: List minimal accounts
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/minimal-account-list"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_accounts_list
+  no_log: true
+  changed_when: false
+  check_mode: false
+  when: (bichon_accounts | length > 0) or (bichon_users | length > 0)
+
+- name: Start with an empty account index
+  ansible.builtin.set_fact:
+    bichon_account_ids: {}
+
+- name: Index existing accounts by email
+  ansible.builtin.set_fact:
+    bichon_account_ids: "{{ bichon_accounts_list.json | items2dict(key_name='email', value_name='id') }}"
+  when: bichon_accounts_list.json is defined
+
+- name: Ensure declared accounts exist
+  ansible.builtin.include_tasks: provision_account.yml
+  loop: "{{ bichon_accounts }}"
+  loop_control:
+    loop_var: bichon_account_item
+    label: "{{ bichon_account_item.email }}"
+  when: bichon_accounts | length > 0
+
+# ── Users and account access ──────────────────────────────────────────────────
+
+- name: List existing users
+  ansible.builtin.uri:
+    url: "{{ bichon_api_url }}/api/v1/list-users"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ bichon_effective_token }}"
+    status_code: [200]
+    validate_certs: "{{ bichon_api_validate_certs | bool }}"
+  register: bichon_users_list
+  no_log: true
+  changed_when: false
+  check_mode: false
+  when: bichon_users | length > 0
+
+- name: Ensure declared users and access exist
+  ansible.builtin.include_tasks: provision_user.yml
+  loop: "{{ bichon_users }}"
+  loop_control:
+    loop_var: bichon_user_item
+    label: "{{ bichon_user_item.username }}"
+  when: bichon_users | length > 0

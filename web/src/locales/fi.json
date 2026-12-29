@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Sallitut sähköpostiverkkotunnukset (valinnainen)",
       "allowedDomainsHint": "Pilkulla tai rivinvaihdolla erotettu. Kun asetettu, vain käyttäjät, joiden sähköpostiosoite on jollakin näistä verkkotunnuksista, voivat kirjautua. Jätä tyhjäksi hyväksyäksesi kaikki identiteetintarjoajan todentamat käyttäjät.",
+      "caPath": "Mukautettu CA-polku (valinnainen)",
+      "caPathHint": "Absoluuttinen polku PEM-tiedostoon tai hakemistoon, joka sisältää PEM-tiedostoja lähtevissä SSO-pyynnöissä luotettaville lisä-CA-varmenteille (palveluntarjoajan haku, token-vaihto, JWKS). Lisätään sisäänrakennettuihin juurivarmenteisiin; jätä tyhjäksi poistaaksesi käytöstä.",
       "clearSecret": "Tyhjennä",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Palvelin hylkäsi pyynnön. Välityspalvelin tai käyttösääntö voi estää sen.",
       "errDns": "Bichon ei löydä osoitteen palvelinta. Tarkista isäntänimi.",
       "errIncomplete": "Osoite palautti tietoja, mutta ei täydellistä identiteetintarjoajan määritystä.",
+      "errInvalidCa": "Mukautetun CA-määrityksen lataaminen epäonnistui. Tarkista CA-polku ja käyttöoikeudet.",
       "errInvalidIssuer": "Osoitteen on alettava http:// tai https:// ja osoitettava realmia, esim. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Tarjoaja ilmoittaa eri osoitteen kuin syötit. Käytä sen ilmoittamaa osoitetta.",
       "errNetwork": "Bichon ei saanut yhteyttä palvelimeen. Tarkista osoite, verkko ja välityspalvelin.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Palvelin ei vastannut ajoissa. Tarkista verkko ja palomuuri.",
       "errTls": "HTTPS-varmenteeseen ei luoteta. Käytä kelvollista varmennetta palvelimen nimelle.",
       "forbidden": "Kertakirjautuminen edellyttää Pro-versiota sekä system:root- tai user:manage-käyttöoikeutta.",
+      "invalidCaPath": "Anna absoluuttinen polku PEM-tiedostoon tai hakemistoon",
       "invalidDomain": "Virheellinen sähköpostiverkkotunnus: {{domain}}",
       "invalidUrl": "Anna kelvollinen http(s)-URL",
       "issuerHint": "Issuer-osoitteesta haetaan .well-known/openid-configuration-asiakirja. Mikä tahansa OIDC-yhteensopiva tarjoaja toimii.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Tekniset tiedot",
       "test": "Testaa yhteys",
       "testFailed": "Yhteystesti epäonnistui",
-      "testOk": "Yhteys onnistui"
+      "testOk": "Yhteys onnistui",
+      "useSystemCa": "Luota järjestelmän varmennevarastoon",
+      "useSystemCaHint": "Luota lähtevissä SSO-pyynnöissä myös käyttöjärjestelmän varmennevarastoon. Hyödyllinen käyttöjärjestelmätasolla asennetuille yrityksen juurivarmenteille."
     },
     "theRootPasswordHasBeenReset": "Pääkäyttäjän salasana on nollattu",
     "theRootTokenHasBeenReset": "Pääkäyttäjän tunnus on nollattu",

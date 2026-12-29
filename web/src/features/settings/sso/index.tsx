@@ -61,6 +61,7 @@ const TEST_ERROR_KEYS: Record<string, string> = {
   connection_refused: 'settings.sso.errRefused',
   timeout: 'settings.sso.errTimeout',
   tls: 'settings.sso.errTls',
+  invalid_ca: 'settings.sso.errInvalidCa',
   network: 'settings.sso.errNetwork',
   redirect: 'settings.sso.errRedirect',
   not_found: 'settings.sso.errNotFound',
@@ -80,6 +81,8 @@ function valuesFromConfig(cfg: SsoConfigView): SsoFormValues {
     client_secret: '',
     redirect_uri: cfg.redirect_uri ?? suggestedRedirectUri(),
     allowed_email_domains: cfg.allowed_email_domains.join(', '),
+    ca_path: cfg.ca_path ?? '',
+    use_system_ca: cfg.use_system_ca,
   }
 }
 
@@ -125,6 +128,10 @@ export function SsoSettings() {
       client_secret_set: false,
       redirect_uri: null,
       allowed_email_domains: [],
+      ca_path: null,
+      use_system_ca: false,
+      ca_certificates: null,
+      system_ca_certificates: null,
       configured: false,
       active: false,
       updated_at: 0,
@@ -191,6 +198,8 @@ export function SsoSettings() {
         client_id: values.client_id.trim(),
         redirect_uri: values.redirect_uri.trim(),
         allowed_email_domains: parseDomains(values.allowed_email_domains),
+        ca_path: values.ca_path.trim(),
+        use_system_ca: values.use_system_ca,
       }
       // Secrets: omit keeps the stored value, "" clears it.
       if (clearSecret) {
@@ -226,9 +235,11 @@ export function SsoSettings() {
     setTestResult(null)
     setTestError('')
     try {
-      const result = await test_sso_config(
-        form.getValues('issuer_url').trim() || null,
-      )
+      const result = await test_sso_config({
+        issuer_url: form.getValues('issuer_url').trim() || null,
+        ca_path: form.getValues('ca_path').trim() || null,
+        use_system_ca: form.getValues('use_system_ca'),
+      })
       setTestResult(result)
     } catch (err) {
       setTestError(errorMessage(err) || '')
@@ -332,6 +343,78 @@ export function SsoSettings() {
                   {t(
                     'settings.sso.issuerHint',
                     'The issuer is used to fetch its .well-known/openid-configuration document. Any OIDC-compliant provider works.',
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='use_system_ca'
+            render={({ field }) => (
+              <FormItem className='flex items-center justify-between gap-4'>
+                <div className='space-y-1'>
+                  <FormLabel>
+                    {t(
+                      'settings.sso.useSystemCa',
+                      'Trust the system certificate store',
+                    )}
+                  </FormLabel>
+                  <FormDescription>
+                    {t(
+                      'settings.sso.useSystemCaHint',
+                      "Also trust the operating system's certificate store for SSO requests. Useful for enterprise roots installed at the OS level.",
+                    )}
+                  </FormDescription>
+                  {field.value &&
+                    current?.system_ca_certificates != null && (
+                      <p className='text-[11px] text-muted-foreground'>
+                        {t('systemConfig.runtime.caCertificatesLoaded', {
+                          value: current.system_ca_certificates,
+                        })}
+                      </p>
+                    )}
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='ca_path'
+            render={({ field }) => (
+              <FormItem>
+                <div className='flex items-start justify-between gap-4'>
+                  <FormLabel>
+                    {t('settings.sso.caPath', 'Custom CA path (optional)')}
+                  </FormLabel>
+                  {current?.ca_certificates != null && (
+                    <span className='shrink-0 text-[11px] text-muted-foreground'>
+                      {t('systemConfig.runtime.caCertificatesLoaded', {
+                        value: current.ca_certificates,
+                      })}
+                    </span>
+                  )}
+                </div>
+                <FormControl>
+                  <Input
+                    {...field}
+                    className='font-mono'
+                    placeholder='/etc/bichon/ca.d or /etc/bichon/corp-ca.pem'
+                  />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'settings.sso.caPathHint',
+                    'Absolute path to a PEM bundle or a directory of PEM files with extra CAs trusted for SSO requests. Added to the built-in roots; leave empty to disable.',
                   )}
                 </FormDescription>
                 <FormMessage />

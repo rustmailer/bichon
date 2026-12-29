@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Domaines e-mail autorisés (facultatif)",
       "allowedDomainsHint": "Séparés par des virgules ou des retours à la ligne. Si défini, seuls les utilisateurs dont l’adresse e-mail appartient à l’un de ces domaines peuvent se connecter. Laissez vide pour accepter tous les utilisateurs authentifiés par le fournisseur d’identité.",
+      "caPath": "Chemin CA personnalisé (facultatif)",
+      "caPathHint": "Chemin absolu vers un bundle PEM ou un répertoire de fichiers PEM contenant des CA supplémentaires approuvées pour les requêtes SSO sortantes (découverte du fournisseur, échange de jetons, JWKS). Ajouté aux racines intégrées ; laissez vide pour désactiver.",
       "clearSecret": "Effacer",
       "clientId": "Client ID",
       "clientSecret": "Secret client",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Le serveur a refusé la requête. Un proxy ou une règle d’accès bloque peut-être l’accès.",
       "errDns": "Bichon ne trouve pas le serveur indiqué dans l’adresse. Vérifiez le nom d’hôte.",
       "errIncomplete": "L’adresse a renvoyé des données, mais pas une configuration complète de fournisseur d’identité.",
+      "errInvalidCa": "La configuration CA personnalisée n'a pas pu être chargée. Vérifiez le chemin CA et les permissions.",
       "errInvalidIssuer": "L’adresse doit commencer par http:// ou https:// et pointer vers un domaine (realm), par exemple http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Le fournisseur indique une adresse différente de celle saisie. Utilisez l’adresse qu’il indique.",
       "errNetwork": "Bichon n’a pas pu se connecter au serveur. Vérifiez l’adresse, le réseau et le proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Le serveur n’a pas répondu à temps. Vérifiez le réseau et le pare-feu.",
       "errTls": "Le certificat HTTPS n’est pas reconnu. Utilisez un certificat valide pour ce nom de serveur.",
       "forbidden": "L’authentification unique nécessite l’édition Pro et la permission system:root ou user:manage.",
+      "invalidCaPath": "Saisissez un chemin absolu vers un bundle PEM ou un répertoire",
       "invalidDomain": "Domaine e-mail invalide : {{domain}}",
       "invalidUrl": "Saisissez une URL http(s) valide",
       "issuerHint": "L’émetteur sert à récupérer son document .well-known/openid-configuration. Tout fournisseur conforme OIDC fonctionne.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Détails techniques",
       "test": "Tester la connexion",
       "testFailed": "Échec du test de connexion",
-      "testOk": "Connexion réussie"
+      "testOk": "Connexion réussie",
+      "useSystemCa": "Faire confiance au magasin de certificats du système",
+      "useSystemCaHint": "Fait aussi confiance au magasin de certificats du système d'exploitation pour les requêtes SSO sortantes. Utile pour les racines d'entreprise installées au niveau de l'OS."
     },
     "theRootPasswordHasBeenReset": "Le mot de passe root a été réinitialisé",
     "theRootTokenHasBeenReset": "Le jeton root a été réinitialisé",

@@ -1,0 +1,25 @@
+---
+- name: Create Bichon directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ bichon_install_dir }}", mode: "0755" }
+    - { path: "{{ bichon_data_dir }}", mode: "0750" }
+    - { path: "{{ bichon_secrets_dir }}", mode: "0700" }
+    - { path: "{{ bichon_certs_dir }}", mode: "0755" }
+
+- name: Write encryption password file
+  ansible.builtin.copy:
+    dest: "{{ bichon_secrets_dir }}/encrypt_password"
+    content: "{{ bichon_encrypt_password }}\n"
+    mode: "0600"
+  no_log: true
+
+- name: Write OIDC custom CA bundle
+  ansible.builtin.copy:
+    dest: "{{ bichon_certs_dir }}/oidc-ca.pem"
+    content: "{{ bichon_oidc_ca_cert }}\n"
+    mode: "0644"
+  when: bichon_oidc_ca_cert | length > 0

@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "허용된 이메일 도메인(선택 사항)",
       "allowedDomainsHint": "쉼표 또는 줄바꿈으로 구분합니다. 설정하면 이메일 주소가 이 도메인 중 하나에 속한 사용자만 로그인할 수 있습니다. 비워 두면 ID 공급자가 인증한 모든 사용자를 허용합니다.",
+      "caPath": "사용자 지정 CA 경로(선택 사항)",
+      "caPathHint": "아웃바운드 SSO 요청(공급자 검색, 토큰 교환, JWKS)에서 추가로 신뢰할 CA가 담긴 PEM 번들 또는 PEM 파일 디렉터리의 절대 경로입니다. 내장 루트 인증서에 추가되며, 비워 두면 사용하지 않습니다.",
       "clearSecret": "지우기",
       "clientId": "클라이언트 ID",
       "clientSecret": "클라이언트 시크릿",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "서버가 요청을 거부했습니다. 프록시나 접근 규칙이 차단하고 있을 수 있습니다.",
       "errDns": "주소의 서버를 찾을 수 없습니다. 호스트 이름을 확인하세요.",
       "errIncomplete": "데이터는 반환되었지만 완전한 로그인 공급자 설정이 아닙니다.",
+      "errInvalidCa": "사용자 지정 CA 설정을 불러올 수 없습니다. CA 경로와 권한을 확인하세요.",
       "errInvalidIssuer": "주소는 http:// 또는 https://로 시작하고 realm을 가리켜야 합니다. 예: http://keycloak.example.com:8080/realms/bichon",
       "errIssuerMismatch": "공급자가 입력한 주소와 다른 주소를 보고합니다. 공급자가 보고한 주소를 사용하세요.",
       "errNetwork": "서버에 연결할 수 없습니다. 주소, 네트워크, 프록시를 확인하세요.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "서버가 제때 응답하지 않았습니다. 네트워크와 방화벽을 확인하세요.",
       "errTls": "HTTPS 인증서를 신뢰할 수 없습니다. 서버 이름과 일치하는 유효한 인증서를 사용하세요.",
       "forbidden": "싱글 사인온에는 Pro 에디션과 system:root 또는 user:manage 권한이 필요합니다.",
+      "invalidCaPath": "PEM 번들 또는 디렉터리의 절대 경로를 입력하세요",
       "invalidDomain": "유효하지 않은 이메일 도메인: {{domain}}",
       "invalidUrl": "유효한 http(s) URL을 입력하세요",
       "issuerHint": "Issuer는 .well-known/openid-configuration 문서를 가져오는 데 사용됩니다. OIDC를 지원하는 모든 공급자에서 작동합니다.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "기술 세부 정보",
       "test": "연결 테스트",
       "testFailed": "연결 테스트 실패",
-      "testOk": "연결 테스트 성공"
+      "testOk": "연결 테스트 성공",
+      "useSystemCa": "시스템 인증서 저장소 신뢰",
+      "useSystemCaHint": "아웃바운드 SSO 요청에서 운영 체제 인증서 저장소도 신뢰합니다. OS 수준에서 설치된 기업 루트 인증서에 유용합니다."
     },
     "theRootPasswordHasBeenReset": "루트 비밀번호가 초기화되었습니다",
     "theRootTokenHasBeenReset": "루트 토큰이 초기화되었습니다",

@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Dozwolone domeny e-mail (opcjonalnie)",
       "allowedDomainsHint": "Oddzielone przecinkami lub nowymi liniami. Po ustawieniu mogą logować się tylko użytkownicy, których adres e-mail należy do jednej z tych domen. Pozostaw puste, aby akceptować wszystkich uwierzytelnionych przez dostawcę tożsamości.",
+      "caPath": "Niestandardowa ścieżka CA (opcjonalnie)",
+      "caPathHint": "Bezwzględna ścieżka do pakietu PEM lub katalogu plików PEM z dodatkowymi CA zaufanymi dla wychodzących żądań SSO (wykrywanie dostawcy, wymiana tokenu, JWKS). Dodawana do wbudowanych korzeni; pozostaw puste, aby wyłączyć.",
       "clearSecret": "Wyczyść",
       "clientId": "Client ID",
       "clientSecret": "Sekret klienta",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Serwer odrzucił żądanie. Może blokować je proxy lub reguła dostępu.",
       "errDns": "Bichon nie może znaleźć serwera z adresu. Sprawdź nazwę hosta.",
       "errIncomplete": "Adres zwrócił dane, ale nie pełną konfigurację dostawcy tożsamości.",
+      "errInvalidCa": "Nie udało się wczytać niestandardowej konfiguracji CA. Sprawdź ścieżkę CA i uprawnienia.",
       "errInvalidIssuer": "Adres musi zaczynać się od http:// lub https:// i wskazywać realm, np. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Dostawca podaje inny adres niż wpisany. Użyj adresu, który podaje.",
       "errNetwork": "Bichon nie mógł połączyć się z serwerem. Sprawdź adres, sieć i proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Serwer nie odpowiedział na czas. Sprawdź sieć i zaporę.",
       "errTls": "Certyfikat HTTPS nie jest zaufany. Użyj ważnego certyfikatu dla nazwy serwera.",
       "forbidden": "Logowanie jednokrotne wymaga edycji Pro i uprawnienia system:root lub user:manage.",
+      "invalidCaPath": "Podaj bezwzględną ścieżkę do pakietu PEM lub katalogu",
       "invalidDomain": "Nieprawidłowa domena e-mail: {{domain}}",
       "invalidUrl": "Podaj prawidłowy URL http(s)",
       "issuerHint": "Wystawca służy do pobrania dokumentu .well-known/openid-configuration. Działa każdy dostawca zgodny z OIDC.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Szczegóły techniczne",
       "test": "Testuj połączenie",
       "testFailed": "Test połączenia nie powiódł się",
-      "testOk": "Połączenie udane"
+      "testOk": "Połączenie udane",
+      "useSystemCa": "Ufaj magazynowi certyfikatów systemu",
+      "useSystemCaHint": "Ufaj także magazynowi certyfikatów systemu operacyjnego dla wychodzących żądań SSO. Przydatne dla korzeni enterprise zainstalowanych na poziomie systemu."
     },
     "theRootPasswordHasBeenReset": "Hasło roota zostało zresetowane",
     "theRootTokenHasBeenReset": "Token główny został zresetowany",

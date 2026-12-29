@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Dominios de correo permitidos (opcional)",
       "allowedDomainsHint": "Separados por comas o saltos de línea. Si se define, solo podrán iniciar sesión los usuarios cuya dirección de correo pertenezca a uno de estos dominios. Déjalo vacío para aceptar a todos los que autentique el proveedor de identidad.",
+      "caPath": "Ruta de CA personalizada (opcional)",
+      "caPathHint": "Ruta absoluta a un bundle PEM o a un directorio de archivos PEM con CA adicionales de confianza para las solicitudes SSO salientes (descubrimiento del proveedor, intercambio de tokens, JWKS). Se añade a las raíces integradas; déjalo vacío para desactivarlo.",
       "clearSecret": "Borrar",
       "clientId": "Client ID",
       "clientSecret": "Secreto de cliente",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "El servidor rechazó la solicitud. Puede que un proxy o una regla de acceso la esté bloqueando.",
       "errDns": "Bichon no encuentra el servidor indicado en la dirección. Comprueba el nombre del host.",
       "errIncomplete": "La dirección devolvió datos, pero no una configuración completa del proveedor de identidad.",
+      "errInvalidCa": "No se pudo cargar la configuración de CA personalizada. Revisa la ruta de la CA y los permisos.",
       "errInvalidIssuer": "La dirección debe empezar por http:// o https:// y apuntar a un realm, por ejemplo http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "El proveedor indica una dirección distinta de la introducida. Usa la que indica.",
       "errNetwork": "Bichon no pudo conectar con el servidor. Comprueba la dirección, la red y el proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "El servidor no respondió a tiempo. Comprueba la red y el cortafuegos.",
       "errTls": "El certificado HTTPS no es de confianza. Usa un certificado válido para el nombre del servidor.",
       "forbidden": "El inicio de sesión único requiere la edición Pro y el permiso system:root o user:manage.",
+      "invalidCaPath": "Introduce una ruta absoluta a un bundle PEM o directorio",
       "invalidDomain": "Dominio de correo no válido: {{domain}}",
       "invalidUrl": "Introduce una URL http(s) válida",
       "issuerHint": "El emisor se usa para obtener su documento .well-known/openid-configuration. Cualquier proveedor compatible con OIDC funciona.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Detalles técnicos",
       "test": "Probar conexión",
       "testFailed": "Error en la prueba de conexión",
-      "testOk": "Conexión correcta"
+      "testOk": "Conexión correcta",
+      "useSystemCa": "Confiar en el almacén de certificados del sistema",
+      "useSystemCaHint": "Confía también en el almacén de certificados del sistema operativo para las solicitudes SSO salientes. Útil para raíces corporativas instaladas a nivel del sistema."
     },
     "theRootPasswordHasBeenReset": "La contraseña raíz ha sido restablecida",
     "theRootTokenHasBeenReset": "El token raíz ha sido restablecido",

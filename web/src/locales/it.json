@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Domini e-mail consentiti (facoltativo)",
       "allowedDomainsHint": "Separati da virgole o a capo. Se impostati, possono accedere solo gli utenti il cui indirizzo e-mail appartiene a uno di questi domini. Lascia vuoto per accettare tutti gli utenti autenticati dal provider di identità.",
+      "caPath": "Percorso CA personalizzato (facoltativo)",
+      "caPathHint": "Percorso assoluto di un bundle PEM o di una directory di file PEM con CA aggiuntive considerate attendibili per le richieste SSO in uscita (scoperta del provider, scambio di token, JWKS). Viene aggiunto alle radici integrate; lascia vuoto per disattivarlo.",
       "clearSecret": "Cancella",
       "clientId": "Client ID",
       "clientSecret": "Segreto client",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Il server ha rifiutato la richiesta. Un proxy o una regola di accesso potrebbe bloccarla.",
       "errDns": "Bichon non trova il server indicato nell’indirizzo. Controlla il nome host.",
       "errIncomplete": "L’indirizzo ha restituito dati, ma non una configurazione completa del provider di identità.",
+      "errInvalidCa": "Impossibile caricare la configurazione CA personalizzata. Controlla il percorso CA e i permessi.",
       "errInvalidIssuer": "L’indirizzo deve iniziare con http:// o https:// e puntare a un realm, ad esempio http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Il provider indica un indirizzo diverso da quello inserito. Usa l’indirizzo che indica.",
       "errNetwork": "Bichon non è riuscito a connettersi al server. Controlla indirizzo, rete e proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Il server non ha risposto in tempo. Controlla rete e firewall.",
       "errTls": "Il certificato HTTPS non è attendibile. Usa un certificato valido per il nome del server.",
       "forbidden": "Il single sign-on richiede l’edizione Pro e l’autorizzazione system:root o user:manage.",
+      "invalidCaPath": "Inserisci un percorso assoluto a un bundle PEM o a una directory",
       "invalidDomain": "Dominio e-mail non valido: {{domain}}",
       "invalidUrl": "Inserisci un URL http(s) valido",
       "issuerHint": "L’emittente viene usato per recuperare il documento .well-known/openid-configuration. Funziona qualsiasi provider compatibile con OIDC.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Dettagli tecnici",
       "test": "Verifica connessione",
       "testFailed": "Test di connessione non riuscito",
-      "testOk": "Connessione riuscita"
+      "testOk": "Connessione riuscita",
+      "useSystemCa": "Considera attendibile l'archivio certificati del sistema",
+      "useSystemCaHint": "Considera attendibile anche l'archivio certificati del sistema operativo per le richieste SSO in uscita. Utile per le radici aziendali installate a livello di sistema."
     },
     "theRootPasswordHasBeenReset": "La password root è stata ripristinata",
     "theRootTokenHasBeenReset": "Il token root è stato ripristinato",

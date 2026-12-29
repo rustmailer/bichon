@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "允許的電子郵件網域（選填）",
       "allowedDomainsHint": "以逗號或換行分隔。設定後，只有電子郵件地址屬於這些網域的使用者才能登入。留空則接受身分提供者驗證的所有使用者。",
+      "caPath": "自訂 CA 路徑（選填）",
+      "caPathHint": "為出站 SSO 請求（探索文件、權杖交換、JWKS）額外信任的 CA 憑證 PEM 檔案或目錄的絕對路徑，疊加在內建根憑證之上；留空表示不使用。",
       "clearSecret": "清除",
       "clientId": "Client ID",
       "clientSecret": "Client Secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "伺服器拒絕了請求。可能有代理或存取規則在攔截。",
       "errDns": "找不到位址中的伺服器。請檢查主機名稱。",
       "errIncomplete": "該位址傳回了資料，但不是完整的登入服務設定。",
+      "errInvalidCa": "無法載入自訂 CA 設定，請檢查 CA 路徑與權限。",
       "errInvalidIssuer": "位址必須以 http:// 或 https:// 開頭，並指向一個 Realm，例如 http://keycloak.example.com:8080/realms/bichon。",
       "errIssuerMismatch": "服務商回報的位址與你填寫的不一致。請使用它回報的位址。",
       "errNetwork": "無法連線到伺服器。請檢查位址、網路和代理。",
@@ -3182,6 +3185,7 @@
       "errTimeout": "伺服器沒有及時回應。請檢查網路和防火牆。",
       "errTls": "HTTPS 憑證不受信任。請使用與該伺服器名稱相符的有效憑證。",
       "forbidden": "單一登入需要 Pro 版以及 system:root 或 user:manage 權限。",
+      "invalidCaPath": "請輸入 PEM 檔案或目錄的絕對路徑",
       "invalidDomain": "無效的電子郵件網域：{{domain}}",
       "invalidUrl": "請輸入有效的 http(s) URL",
       "issuerHint": "Issuer 用於取得其 .well-known/openid-configuration 文件。任何相容 OIDC 的身分提供者皆可。",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "技術詳情",
       "test": "測試連線",
       "testFailed": "連線測試失敗",
-      "testOk": "連線測試成功"
+      "testOk": "連線測試成功",
+      "useSystemCa": "信任系統憑證存放區",
+      "useSystemCaHint": "出站 SSO 請求同時信任作業系統憑證存放區，適用於在系統層安裝的企業根憑證。"
     },
     "theRootPasswordHasBeenReset": "根目錄密碼已重設",
     "theRootTokenHasBeenReset": "根權杖已重設",

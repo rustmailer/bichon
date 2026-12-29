@@ -1,0 +1,39 @@
+---
+- name: Validate role inputs
+  ansible.builtin.assert:
+    that:
+      - bichon_edition in ['community', 'pro', 'enterprise']
+      - bichon_base_url is match('^/')
+      - bichon_public_url is match('^https?://')
+      - bichon_encrypt_password | length >= 8
+      - (bichon_admin_password | length == 0) or (bichon_admin_password | length >= 8)
+      - (bichon_admin_password | length == 0) or (bichon_admin_password != bichon_default_admin_password)
+      - (not (bichon_provision | bool)) or (bichon_api_token | length > 0) or (bichon_admin_password | length >= 8)
+      - (not (bichon_oidc_enabled | bool)) or (bichon_edition != 'community')
+      - (not (bichon_oidc_enabled | bool)) or (bichon_oidc_issuer_url | length > 0)
+      - (not (bichon_oidc_enabled | bool)) or (bichon_oidc_client_id | length > 0)
+      - (not (bichon_oidc_enabled | bool)) or (bichon_oidc_client_secret | length > 0)
+      - (not (bichon_oidc_enabled | bool)) or (bichon_oidc_redirect_uri | length > 0)
+      - (not (bichon_enable_imap | bool)) or (bichon_edition != 'community')
+    fail_msg: >-
+      Invalid Bichon Ansible variables: check bichon_edition, bichon_base_url
+      (must start with /), bichon_public_url (must start with http:// or
+      https://), the encryption / administrator passwords (>= 8 chars, not the
+      factory default), OIDC settings (Pro/Enterprise only, all required fields
+      when enabled), and the IMAP listener (Pro/Enterprise only).
+    quiet: true
+
+- name: Ensure Docker and Compose v2 are available
+  ansible.builtin.import_tasks: docker.yml
+
+- name: Prepare directories and secret files
+  ansible.builtin.import_tasks: directories.yml
+
+- name: Render configuration and start the container
+  ansible.builtin.import_tasks: deploy.yml
+
+- name: Provision Bichon through the REST API
+  ansible.builtin.import_tasks: provision.yml
+  when:
+    - bichon_provision | bool
+    - not ansible_check_mode

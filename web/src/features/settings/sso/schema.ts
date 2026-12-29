@@ -7,6 +7,8 @@ export type SsoFormValues = {
   client_secret: string
   redirect_uri: string
   allowed_email_domains: string
+  ca_path: string
+  use_system_ca: boolean
 }
 
 export function isHttpUrl(value: string): boolean {
@@ -16,6 +18,17 @@ export function isHttpUrl(value: string): boolean {
   } catch {
     return false
   }
+}
+
+/** Absolute-path pre-check only: the server also verifies the path exists,
+ *  parses as a PEM bundle or directory, and contains a usable CA. */
+export function isAbsolutePath(value: string): boolean {
+  return (
+    value === '' ||
+    value.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(value) ||
+    value.startsWith('\\\\')
+  )
 }
 
 /** Split on commas, semicolons and newlines — deliberately **not** on spaces,
@@ -68,6 +81,8 @@ export function ssoSchema(
       client_secret: z.string(),
       redirect_uri: z.string().trim(),
       allowed_email_domains: z.string(),
+      ca_path: z.string().trim(),
+      use_system_ca: z.boolean(),
     })
     .superRefine((values, ctx) => {
       const issue = (path: keyof SsoFormValues, message: string) =>
@@ -78,6 +93,9 @@ export function ssoSchema(
       }
       if (values.redirect_uri && !isHttpUrl(values.redirect_uri)) {
         issue('redirect_uri', t('settings.sso.invalidUrl'))
+      }
+      if (values.ca_path && !isAbsolutePath(values.ca_path)) {
+        issue('ca_path', t('settings.sso.invalidCaPath'))
       }
       for (const domain of parseDomains(values.allowed_email_domains)) {
         if (!normalizeDomain(domain)) {

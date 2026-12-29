@@ -1,0 +1,14 @@
+---
+# Deploy Bichon Community, Pro or Enterprise as Docker Compose.
+#
+# Pick the edition with `bichon_edition` (community | pro | enterprise),
+# normally set in group_vars/all.yml or passed with `-e`.
+#
+#   ansible-playbook playbooks/site.yml
+#   ansible-playbook playbooks/site.yml -e bichon_edition=pro
+#
+- name: Deploy Bichon
+  hosts: bichon
+  become: true
+  roles:
+    - role: bichon

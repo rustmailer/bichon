@@ -3162,6 +3162,8 @@
     "sso": {
       "allowedDomains": "Erlaubte E-Mail-Domains (optional)",
       "allowedDomainsHint": "Durch Komma oder Zeilenumbruch getrennt. Wenn gesetzt, dürfen sich nur Benutzer mit einer E-Mail-Adresse auf einer dieser Domains anmelden. Leer lassen, um alle vom Identitätsanbieter authentifizierten Benutzer zu akzeptieren.",
+      "caPath": "Benutzerdefinierter CA-Pfad (optional)",
+      "caPathHint": "Absoluter Pfad zu einem PEM-Bundle oder einem Verzeichnis mit PEM-Dateien zusätzlicher CA-Zertifikate für ausgehende SSO-Anfragen (Anbietererkennung, Token-Austausch, JWKS). Wird zu den eingebauten Stammzertifikaten hinzugefügt; leer lassen zum Deaktivieren.",
       "clearSecret": "Löschen",
       "clientId": "Client-ID",
       "clientSecret": "Client-Secret",
@@ -3171,6 +3173,7 @@
       "errAccessDenied": "Der Server hat die Anfrage abgelehnt. Möglicherweise blockiert ein Proxy oder eine Zugriffsregel.",
       "errDns": "Bichon findet den Server in der Adresse nicht. Prüfen Sie den Hostnamen.",
       "errIncomplete": "Die Adresse lieferte Daten, aber keine vollständige Anmeldedienste-Konfiguration.",
+      "errInvalidCa": "Die benutzerdefinierte CA-Konfiguration konnte nicht geladen werden. Prüfen Sie CA-Pfad und Berechtigungen.",
       "errInvalidIssuer": "Die Adresse muss mit http:// oder https:// beginnen und auf ein Realm zeigen, z. B. http://keycloak.example.com:8080/realms/bichon.",
       "errIssuerMismatch": "Der Anbieter meldet eine andere Adresse als die eingegebene. Verwenden Sie die gemeldete Adresse.",
       "errNetwork": "Bichon konnte keine Verbindung herstellen. Prüfen Sie Adresse, Netzwerk und Proxy.",
@@ -3182,6 +3185,7 @@
       "errTimeout": "Der Server hat nicht rechtzeitig geantwortet. Prüfen Sie Netzwerk und Firewall.",
       "errTls": "Das HTTPS-Zertifikat ist nicht vertrauenswürdig. Verwenden Sie ein gültiges Zertifikat für den Servernamen.",
       "forbidden": "Single Sign-On erfordert die Pro-Edition und die Berechtigung system:root oder user:manage.",
+      "invalidCaPath": "Geben Sie einen absoluten Pfad zu einem PEM-Bundle oder Verzeichnis ein",
       "invalidDomain": "Ungültige E-Mail-Domain: {{domain}}",
       "invalidUrl": "Geben Sie eine gültige http(s)-URL ein",
       "issuerHint": "Der Issuer wird verwendet, um das Dokument .well-known/openid-configuration abzurufen. Jeder OIDC-konforme Anbieter funktioniert.",
@@ -3197,7 +3201,9 @@
       "technicalDetails": "Technische Details",
       "test": "Verbindung testen",
       "testFailed": "Verbindungstest fehlgeschlagen",
-      "testOk": "Verbindung erfolgreich"
+      "testOk": "Verbindung erfolgreich",
+      "useSystemCa": "System-Zertifikatsspeicher vertrauen",
+      "useSystemCaHint": "Vertraut für ausgehende SSO-Anfragen zusätzlich dem Zertifikatsspeicher des Betriebssystems. Nützlich für Stammzertifikate, die auf OS-Ebene installiert sind."
     },
     "theRootPasswordHasBeenReset": "Das Root-Passwort wurde zurückgesetzt",
     "theRootTokenHasBeenReset": "Das Root-Token wurde zurückgesetzt",

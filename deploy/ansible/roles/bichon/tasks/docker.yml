@@ -1,0 +1,165 @@
+---
+# Ensure Docker Engine + Compose v2 are available on the target.
+#
+# - If both are already present (Docker CE, docker.io, ...), nothing is changed.
+# - If Docker is absent and bichon_manage_docker is true, Docker CE and the
+#   Compose v2 plugin are installed from Docker's apt repository (Debian/Ubuntu).
+# - If Docker is present but `docker compose` is missing, the role stops with
+#   guidance instead of replacing the existing Docker installation.
+
+- name: Check whether Docker Engine is already installed
+  ansible.builtin.command:
+    cmd: docker --version
+  register: bichon_docker_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check whether Docker Compose v2 is already available
+  ansible.builtin.command:
+    cmd: docker compose version
+  register: bichon_docker_compose_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Refuse to replace an existing Docker installation that lacks Compose v2
+  ansible.builtin.assert:
+    that:
+      - not ((bichon_docker_version.rc == 0) and (bichon_docker_compose_version.rc != 0))
+    fail_msg: >-
+      Docker is installed but the Compose v2 plugin (`docker compose`) is not.
+      Install Compose v2 (docker-compose-plugin from Docker's repository, or
+      docker-compose-v2 on Ubuntu) and set bichon_manage_docker: false, or
+      remove the existing Docker packages before letting this role install
+      Docker CE. The role will not replace an existing Docker installation.
+    quiet: true
+
+- name: Install Docker Engine and Compose v2
+  when:
+    - bichon_manage_docker | bool
+    - bichon_docker_version.rc != 0
+  block:
+    - name: Check supported platform for Docker installation
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['os_family'] == 'Debian'
+          - ansible_facts['distribution'] in ['Debian', 'Ubuntu']
+          - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+        fail_msg: >-
+          Automatic Docker installation supports Debian and Ubuntu hosts on
+          x86_64 or aarch64. Install Docker Engine and Compose v2 manually and
+          set bichon_manage_docker: false on any other platform.
+
+    - name: Map Debian architecture to Docker architecture
+      ansible.builtin.set_fact:
+        bichon_docker_arch: "{{ 'amd64' if ansible_facts['architecture'] == 'x86_64' else 'arm64' }}"
+
+    - name: Install Docker repository prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+        state: present
+        update_cache: true
+
+    - name: Ensure apt keyring directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Install Docker repository signing key
+      ansible.builtin.get_url:
+        url: "{{ bichon_docker_repo_url }}/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ bichon_docker_arch }} signed-by=/etc/apt/keyrings/docker.asc]
+          {{ bichon_docker_repo_url }} {{ ansible_facts['distribution_release'] }} stable
+        filename: docker
+        state: present
+        update_cache: true
+      when: ansible_facts['distribution'] == 'Debian'
+
+    - name: Add Docker apt repository (Ubuntu)
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ bichon_docker_arch }} signed-by=/etc/apt/keyrings/docker.asc]
+          {{ bichon_docker_repo_url | regex_replace('/debian$', '/ubuntu') }}
+          {{ ansible_facts['distribution_release'] }} stable
+        filename: docker
+        state: present
+        update_cache: true
+      when: ansible_facts['distribution'] == 'Ubuntu'
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Ensure Docker service is running
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+- name: Re-check Docker Engine availability
+  ansible.builtin.command:
+    cmd: docker --version
+  register: bichon_docker_version_after
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Re-check Docker Compose v2 availability
+  ansible.builtin.command:
+    cmd: docker compose version
+  register: bichon_docker_compose_version_after
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Verify Docker Engine and Compose v2 are available
+  ansible.builtin.assert:
+    that:
+      - bichon_docker_version_after.rc == 0
+      - bichon_docker_compose_version_after.rc == 0
+    fail_msg: >-
+      Docker Engine and Compose v2 (`docker compose`) are required on the
+      target host. Install Docker manually and set bichon_manage_docker: false,
+      or leave bichon_manage_docker: true on a supported Debian/Ubuntu host
+      with network access to download.docker.com.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Check that the Docker daemon is reachable
+  ansible.builtin.command:
+    cmd: docker info
+  register: bichon_docker_info
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Fail when the Docker daemon is not reachable
+  ansible.builtin.assert:
+    that:
+      - bichon_docker_info.rc == 0
+    fail_msg: >-
+      Docker is installed but the daemon is not reachable. Start it on the
+      target host (for example `systemctl enable --now docker`) and re-run the
+      playbook.
+    quiet: true
+  when: not ansible_check_mode

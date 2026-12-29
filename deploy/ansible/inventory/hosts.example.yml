@@ -1,0 +1,20 @@
+---
+# Copy to inventory/hosts.yml and edit.
+#
+# Bichon is expected to run on Debian/Ubuntu (for example a Debian LXC
+# container on Proxmox, or any VM/bare-metal host with Docker Compose).
+# The controller must be able to SSH in as root or a user with sudo.
+all:
+  children:
+    bichon:
+      hosts:
+        bichon-archive:
+          ansible_host: 192.168.1.50
+          ansible_user: root
+          # Logging in as root needs no privilege escalation, and minimal
+          # Debian LXC images often have no sudo installed. Remove this line
+          # if you switch to a non-root sudo user.
+          ansible_become: false
+          # ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+          # ansible_port: 22
+          # ansible_python_interpreter: /usr/bin/python3
