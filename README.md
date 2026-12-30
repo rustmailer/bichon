@@ -52,6 +52,7 @@
   <a href="https://bichon.rustmailer.com/docs"><strong>Documentation</strong></a> ·
   <a href="https://bichon.rustmailer.com/docs/quick-start"><strong>Quick Start</strong></a> ·
   <a href="https://bichon.rustmailer.com/docs/api-reference"><strong>API Reference</strong></a> ·
+  <a href="https://bichon.rustmailer.com/desktop"><strong>Bichon Desktop</strong></a> ·
   <a href="SECURITY.md"><strong>Security</strong></a>
 </p>
 
@@ -60,6 +61,7 @@
 - **IMAP archiving** — multiple accounts with password or OAuth 2.0 (XOAUTH2) login, incremental UID sync, gap-fill repair, UIDVALIDITY rebuilds, per-account schedules, archive scoping and SOCKS5 routing.
 - **Full-text search** — search subject, body, senders, recipients and attachment metadata; filter by date, size, folder and tags; reconstruct threads; browse an aggregated contact list.
 - **Attachment search** — attachment metadata in the Community edition; full attachment **content** indexing on Pro.
+- **Document library (Pro/Enterprise, Desktop Pro)** — automatically detects e-invoices in archived attachments (EN 16931 UBL/CII, ZUGFeRD/Factur-X PDF and NF-e XML), extracts supplier, VAT IDs, dates and totals, and supports tags, batch updates and ZIP/CSV/manifest export. See the [document library guide](https://bichon.rustmailer.com/docs/pro/documents).
 - **Embedded storage** — Tantivy for search, bichon-blob for content-addressed blobs and memdb for metadata. Zstd compression, BLAKE3 deduplication, zero external dependencies.
 - **Import & export** — EML, MBOX (including the Gmail variant), Thunderbird profiles and Outlook PST; MBOX export; WebUI upload; bulk restore back to the source IMAP server.
 - **SMTP receiver** — receive mail at delivery time into local accounts, including mail deleted from the source before the first sync. Tenant-wide journaling is Enterprise.
@@ -87,15 +89,16 @@
 | Storage accounts | Unlimited | 10 | 100 |
 | Attachment metadata search | ✓ | ✓ | ✓ |
 | PDF / Word attachment full-text search | — | ✓ | ✓ |
+| Document library & e-invoice extraction (UBL, CII, ZUGFeRD, NF-e) | — | ✓ | ✓ |
 | Tamper-evident audit log | — | ✓ | ✓ |
 | Email integrity checks & compliance export verification | — | ✓ | ✓ |
 | Audit backup, integrity snapshots & restore drills | — | ✓ | ✓ |
 | Cross-account analytics with saved views | — | ✓ | ✓ |
-| OIDC single sign-on | — | ✓ | ✓ |
+| OIDC single sign-on, with custom CA trust (2.5.0) | — | ✓ | ✓ |
 | LDAP / Active Directory sign-in | — | ✓ | ✓ |
 | Built-in read-only IMAP server | — | ✓ | ✓ |
 | View accounts (read-only, filter-scoped access) | — | ✓ | ✓ |
-| MCP server for AI assistants | — | ✓ | ✓ |
+| MCP server for AI assistants (Streamable HTTP) | — | ✓ | ✓ |
 | White-label branding | — | ✓ | ✓ |
 | **Compliance suite** — legal hold, retention locks, GDPR erasure, evidence pack, RFC 3161 anchoring, SIEM forwarding, compliance dashboard | — | — | ✓ |
 | Dual-control approvals, break-glass & compliance officer role | — | — | ✓ |
@@ -105,6 +108,12 @@ The full per-feature comparison is in [Editions](https://bichon.rustmailer.com/d
 
 > [!NOTE]
 > **Trying Pro or Enterprise?** The commercial binaries are published as GitHub Release assets on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest) (Windows, Linux x64/arm64, macOS), and as the [`rustmailer/bichon-pro`](https://hub.docker.com/r/rustmailer/bichon-pro) and [`rustmailer/bichon-enterprise`](https://hub.docker.com/r/rustmailer/bichon-enterprise) Docker images. Both start a 30-day trial with no license required.
+
+### Bichon Desktop (Windows & macOS)
+
+Bichon Desktop is a separate single-user desktop application built on the same archiving core — no server, no account needed, with the archive stored locally on your computer. It is **free by default** for personal and commercial use; an optional one-time **Desktop Pro** licence unlocks MCP, attachment text search, the document library and integrity checks, and every new install includes an opt-in 14-day Pro trial. When Pro is inactive the app keeps syncing and working, and existing Pro data stays readable and exportable. Desktop licences are separate from the Bichon Pro / Enterprise server licences.
+
+Downloads (`.msi` for Windows, `.dmg` for macOS Apple Silicon / Intel) are published on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest); more on the [Bichon Desktop page](https://bichon.rustmailer.com/desktop).
 
 ## Quick Start
 
@@ -146,7 +155,8 @@ Full documentation lives at **[bichon.rustmailer.com/docs](https://bichon.rustma
 | Operations | [Storage & Backup](https://bichon.rustmailer.com/docs/storage-backup) · [Monitoring](https://bichon.rustmailer.com/docs/monitoring) · [Migration](https://bichon.rustmailer.com/docs/migration) · [FAQ](https://bichon.rustmailer.com/docs/faq) |
 | Architecture & API | [Architecture](https://bichon.rustmailer.com/docs/architecture) · [Content Deduplication](https://bichon.rustmailer.com/docs/content-deduplication) · [API Reference](https://bichon.rustmailer.com/docs/api-reference) |
 | Editions & licensing | [Editions](https://bichon.rustmailer.com/docs/editions) · [Licensing](https://bichon.rustmailer.com/docs/licensing) |
-| Pro & Enterprise | [Analytics](https://bichon.rustmailer.com/docs/pro/analytics) · [SSO](https://bichon.rustmailer.com/docs/pro/sso) · [Journaling](https://bichon.rustmailer.com/docs/pro/journaling) · [MCP](https://bichon.rustmailer.com/docs/pro/mcp) · [Legal Hold](https://bichon.rustmailer.com/docs/enterprise/legal-hold) · [Dual Control](https://bichon.rustmailer.com/docs/enterprise/dual-control) |
+| Pro & Enterprise | [Analytics](https://bichon.rustmailer.com/docs/pro/analytics) · [Document Library](https://bichon.rustmailer.com/docs/pro/documents) · [SSO](https://bichon.rustmailer.com/docs/pro/sso) · [MCP](https://bichon.rustmailer.com/docs/pro/mcp) · [Legal Hold](https://bichon.rustmailer.com/docs/enterprise/legal-hold) · [Dual Control](https://bichon.rustmailer.com/docs/enterprise/dual-control) |
+| Desktop | [Bichon Desktop](https://bichon.rustmailer.com/desktop) · [Document Library](https://bichon.rustmailer.com/docs/pro/documents) |
 | Contributing | [Contributing](https://bichon.rustmailer.com/docs/contributing) |
 
 ## Tech Stack
