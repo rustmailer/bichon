@@ -92,13 +92,22 @@ pub fn trigrams(term: &str) -> Vec<String> {
     out
 }
 
-/// Thresholded trigram subquery on a single field (leave-one-out):
-/// `Should[ all grams Must, one-gram-missing Must × n ]` — i.e. at least
-/// (n-1)/n grams must be present.
+/// Thresholded trigram subquery on a single field: at least n-1 of the n
+/// grams must be present (tolerates one level of inflection,
+/// kroatiens↔kroatien, while rejecting hits driven by a single common gram).
 ///
-/// Tolerates one level of inflection (kroatiens↔kroatien) while rejecting hits
-/// driven by a single common gram ("ers" in "Vers"). Dumping every gram into
-/// BM25 as `Should` collapses precision@10, so the threshold is mandatory.
+/// The previous formulation built `Should[ all grams Must, one-gram-missing
+/// Must × n ]`, which creates O(n²) term queries per field. A long unbroken
+/// query term (e.g. a pasted URL) therefore exhausted memory before the
+/// search ran. This version uses one flat `Should` query with
+/// `minimum_number_should_match = n - 1` plus one boosted all-grams query:
+/// O(n) clauses, and the same BM25 scores as the old leave-one-out variants
+/// (an all-grams hit matches the threshold query once and the exact query
+/// `n - 1` times; a one-gram-missing hit matches only the threshold query).
+///
+/// For one or two grams the threshold would collapse to "any gram matches"
+/// (`haus` would match `Mauser` on `aus`), so those keep the exact all-grams
+/// requirement.
 fn tri_field_subquery(field: Field, term: &str) -> Box<dyn Query> {
     let grams = trigrams(term);
     if grams.is_empty() {
@@ -108,40 +117,45 @@ fn tri_field_subquery(field: Field, term: &str) -> Box<dyn Query> {
         .iter()
         .map(|g| Term::from_field_text(field, g))
         .collect();
-
-    let must_clauses = |skip: Option<usize>| -> Vec<(Occur, Box<dyn Query>)> {
-        gram_terms
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| Some(*i) != skip)
-            .map(|(_, t)| {
-                (
-                    Occur::Must,
-                    Box::new(TermQuery::new(t.clone(), IndexRecordOption::Basic)) as Box<dyn Query>,
-                )
-            })
-            .collect()
+    let term_query = |t: &Term| -> Box<dyn Query> {
+        Box::new(TermQuery::new(t.clone(), IndexRecordOption::Basic))
     };
 
-    let mut variants: Vec<(Occur, Box<dyn Query>)> = Vec::new();
-    // Variant 0: every gram Must (pure substring semantics).
-    variants.push((Occur::Should, Box::new(BooleanQuery::new(must_clauses(None)))));
-    // Variants 1..n: one gram missing (one level of inflection).
-    //
-    // Only worth generating from 3 grams up. With exactly 2 grams (a 4-character
-    // term) a "one gram missing" variant collapses to a single gram, i.e. "either
-    // gram matches" — for `haus` that would match `Mauser` on the shared `aus`
-    // gram, and `haus` is not even a substring of `mauser`. Requiring both grams
-    // is precisely the 4-character substring test, so nothing real is lost.
-    if gram_terms.len() >= 3 {
-        for skip in 0..gram_terms.len() {
-            let clauses = must_clauses(Some(skip));
-            if !clauses.is_empty() {
-                variants.push((Occur::Should, Box::new(BooleanQuery::new(clauses))));
-            }
-        }
+    if gram_terms.len() <= 2 {
+        let clauses = gram_terms
+            .iter()
+            .map(|t| (Occur::Must, term_query(t)))
+            .collect();
+        return Box::new(BooleanQuery::new(clauses));
     }
-    Box::new(BooleanQuery::new(variants))
+
+    let n = gram_terms.len();
+    let mut at_least_n_minus_one = BooleanQuery::new(
+        gram_terms
+            .iter()
+            .map(|t| (Occur::Should, term_query(t)))
+            .collect(),
+    );
+    at_least_n_minus_one.set_minimum_number_should_match(n - 1);
+
+    let all_grams = BooleanQuery::new(
+        gram_terms
+            .iter()
+            .map(|t| (Occur::Must, term_query(t)))
+            .collect(),
+    );
+
+    Box::new(BooleanQuery::new(vec![
+        (
+            Occur::Should,
+            Box::new(at_least_n_minus_one) as Box<dyn Query>,
+        ),
+        (
+            Occur::Should,
+            Box::new(BoostQuery::new(Box::new(all_grams), (n - 1) as f32))
+                as Box<dyn Query>,
+        ),
+    ]))
 }
 
 /// Fuzzy subquery for a query text over the given trigram fields.

@@ -218,6 +218,13 @@ provided you:
 This safe-harbor statement is limited to the extent permitted by applicable
 law and does not authorize testing of third-party systems or services.
 
+## Acknowledgements
+
+We thank the following researchers for responsibly reporting security issues:
+
+- **Zackary Loevseth** — reported the long-token trigram search memory
+  exhaustion issue fixed after 2.5.0.
+
 ## Transparency
 
 Bichon's trust documentation — outbound connection inventory, data handling,

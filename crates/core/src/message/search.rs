@@ -38,11 +38,12 @@ use crate::{
 
 /// Maximum accepted length, in characters, of a single search text field.
 ///
-/// Real searches are a few dozen characters; this generous bound protects the
-/// query parser and the index from oversized payloads without rejecting normal
-/// pasted subjects or phrases. Anything longer is rejected with a 400 rather
-/// than silently truncated.
-pub const MAX_SEARCH_QUERY_CHARS: usize = 2048;
+/// Real searches are a few dozen characters. A bound of 256 still accepts
+/// long pasted subjects and phrases, while preventing oversized unbroken
+/// tokens (long tracking URLs, base64/hash blobs) from turning the trigram
+/// layer into seconds of unnecessary index work. Anything longer is rejected
+/// with a 400 rather than silently truncated.
+pub const MAX_SEARCH_QUERY_CHARS: usize = 256;
 
 /// Reject a search field longer than [`MAX_SEARCH_QUERY_CHARS`].
 pub fn ensure_search_text_len(field: &str, value: &str) -> BichonResult<()> {
