@@ -324,7 +324,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bichon-admin"
-version = "2.4.10"
+version = "2.5.0"
 dependencies = [
  "bichon-blob",
  "bichon-core",
@@ -374,7 +374,7 @@ dependencies = [
 
 [[package]]
 name = "bichon-cli"
-version = "2.4.10"
+version = "2.5.0"
 dependencies = [
  "base64 0.23.1",
  "bichon-core",
@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "bichon-core"
-version = "2.4.10"
+version = "2.5.0"
 dependencies = [
  "argon2",
  "async-imap",
@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "bichon-server"
-version = "2.4.10"
+version = "2.5.0"
 dependencies = [
  "base64 0.23.1",
  "bichon-core",
@@ -513,7 +513,7 @@ dependencies = [
 
 [[package]]
 name = "bichon-smtp"
-version = "2.4.10"
+version = "2.5.0"
 dependencies = [
  "base64 0.23.1",
  "bichon-core",
