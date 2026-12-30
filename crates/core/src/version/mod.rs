@@ -71,6 +71,29 @@ pub struct SystemAlert {
     pub message: String,
 }
 
+/// GitHub repository the update check reads its latest release from.
+///
+/// Defaults to the community repository. Pro/Enterprise and Desktop are
+/// published from `rustmailer/bichon-pro-release`; their server overrides this
+/// at startup through [`set_release_repo`], so only the community build checks
+/// the community repository.
+static RELEASE_REPO: std::sync::OnceLock<(&'static str, &'static str)> =
+    std::sync::OnceLock::new();
+
+const DEFAULT_RELEASE_REPO: (&str, &str) = ("rustmailer", "bichon");
+
+/// Override the repository used by the latest-release check.
+///
+/// Takes effect at most once per process; only the first call (the server
+/// startup path) wins. Community never calls this and keeps the default.
+pub fn set_release_repo(owner: &'static str, repo: &'static str) {
+    let _ = RELEASE_REPO.set((owner, repo));
+}
+
+fn release_repo() -> (&'static str, &'static str) {
+    RELEASE_REPO.get().copied().unwrap_or(DEFAULT_RELEASE_REPO)
+}
+
 /// Whether the product may contact GitHub for release information.
 ///
 /// Defaults to `true` and can only be changed by the Pro/Enterprise server,
@@ -93,7 +116,8 @@ pub fn set_updates_enabled(enabled: bool) {
 pub async fn fetch_notifications() -> BichonResult<Notifications> {
     let release = if updates_enabled() {
         let current_version = bichon_version!();
-        check_new_release("rustmailer", "bichon", current_version).await
+        let (owner, repo) = release_repo();
+        check_new_release(owner, repo, current_version).await
     } else {
         // Updates are disabled: report no release and, deliberately, no
         // error. The notification bell stays quiet instead of showing a
@@ -264,8 +288,15 @@ async fn check_new_release(owner: &str, repo: &str, current_version: &str) -> Re
 
 #[cfg(test)]
 mod test {
-    use super::{backup_alerts, overdue_alert, warnings_to_alerts};
+    use super::{backup_alerts, overdue_alert, release_repo, warnings_to_alerts};
     use crate::backup::schedule::OverdueBackup;
+
+    #[test]
+    fn default_release_repo_is_the_community_repository() {
+        // Pro/Enterprise and Desktop override this at startup; the community
+        // build never does and must keep checking rustmailer/bichon.
+        assert_eq!(release_repo(), ("rustmailer", "bichon"));
+    }
 
     #[test]
     fn backup_warnings_map_to_backup_alerts() {

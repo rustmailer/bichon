@@ -226,8 +226,12 @@ export default function MailArchiveDashboard() {
   const currentLocale = i18n.resolvedLanguage || i18n.language || navigator.language;
 
   const stats1 = stats ?? INITIAL_DASHBOARD_STATS;
-  const { edition } = useEdition();
+  const { edition, isDesktop } = useEdition();
   const brandName = editionBrandName(edition);
+  const releaseRepo =
+    edition !== 'community' || isDesktop
+      ? 'rustmailer/bichon-pro-release'
+      : 'rustmailer/bichon';
   const currentYear = new Date().getFullYear();
   const copyrightYears = currentYear > 2025 ? `2025–${currentYear}` : '2025';
 
@@ -718,7 +722,7 @@ export default function MailArchiveDashboard() {
           </p>
           {stats1.system_version && (
             <a
-              href={`https://github.com/rustmailer/bichon/releases/tag/${stats1.system_version}`}
+              href={`https://github.com/${releaseRepo}/releases/tag/${stats1.system_version}`}
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground hover:underline"
