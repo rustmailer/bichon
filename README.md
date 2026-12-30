@@ -41,7 +41,13 @@
     <img src="https://img.youtube.com/vi/MNULtqsrIBk/maxresdefault.jpg" alt="Watch the demo"/>
   </a>
   <br/>
-  <em>▶ Click to watch the demo</em>
+  <em>▶ Click to watch the full demo video on YouTube</em>
+</p>
+
+<p align="center">
+  <img src="assets/readme-pro-demo.gif" alt="Bichon Pro quick tour: dashboard with 10 accounts and 5,000 emails, account list, mailbox, search, attachments, document library with e-invoices, invoice details and analytics" width="900"/>
+  <br/>
+  <em>Bichon Pro quick tour — 10 accounts, 5,000 archived emails (search, document library, e-invoice details and analytics)</em>
 </p>
 
 > [!NOTE]
