@@ -34,7 +34,7 @@
   </a>
 </p>
 
-<p align="center">A self-hosted email archiving server built in Rust. Download emails from IMAP accounts, builds a full-text search index, and serves a REST API with an embedded WebUI. Purpose-built for long-term preservation, unified cross-account search, and programmatic access to archived email.</p>
+<p align="center">A self-hosted email archiving server built in Rust. Download emails from IMAP accounts, builds a full-text search index, and serves a REST API with an embedded WebUI. Purpose-built for long-term preservation, unified cross-account search, and programmatic access to archived email. The same archiving core also ships as <strong>Bichon Desktop</strong>, a free single-user app for Windows and macOS.</p>
 
 <p align="center">
   <a href="https://youtu.be/MNULtqsrIBk">
@@ -72,9 +72,15 @@
 - **Interfaces** — WebUI in 21 languages, OpenAPI 3.0 at `/api-docs`, plus `bichon-cli` and `bichon-admin`.
 - **Deployment** — a single Rust binary or Docker image; no external database, search engine or message queue.
 
+## Bichon Desktop (Windows & macOS)
+
+Bichon Desktop is a separate single-user desktop application built on the same archiving core — no server, no account needed, with the archive stored locally on your computer. It is **free by default** for personal and commercial use; an optional one-time **Desktop Pro** licence unlocks MCP, attachment text search, the document library and integrity checks, and every new install includes an opt-in 14-day Pro trial. When Pro is inactive the app keeps syncing and working, and existing Pro data stays readable and exportable. Desktop licences are separate from the Bichon Pro / Enterprise server licences.
+
+Downloads (`.msi` for Windows, `.dmg` for macOS Apple Silicon / Intel) are published on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest); more on the [Bichon Desktop page](https://bichon.rustmailer.com/desktop).
+
 ## Editions and Product Philosophy
 
-> **Bichon ships in three editions built on one shared core.**
+> **Bichon Server ships in three editions built on one shared core. Bichon Desktop is a separate Windows & macOS app built on the same core.**
 
 **Community** is the open-source AGPL-3.0 build — powered by the full archiving engine, not a reduced demo. It is a complete, usable, and actively maintained open-source product in its own right.
 
@@ -108,12 +114,6 @@ The full per-feature comparison is in [Editions](https://bichon.rustmailer.com/d
 
 > [!NOTE]
 > **Trying Pro or Enterprise?** The commercial binaries are published as GitHub Release assets on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest) (Windows, Linux x64/arm64, macOS), and as the [`rustmailer/bichon-pro`](https://hub.docker.com/r/rustmailer/bichon-pro) and [`rustmailer/bichon-enterprise`](https://hub.docker.com/r/rustmailer/bichon-enterprise) Docker images. Both start a 30-day trial with no license required.
-
-### Bichon Desktop (Windows & macOS)
-
-Bichon Desktop is a separate single-user desktop application built on the same archiving core — no server, no account needed, with the archive stored locally on your computer. It is **free by default** for personal and commercial use; an optional one-time **Desktop Pro** licence unlocks MCP, attachment text search, the document library and integrity checks, and every new install includes an opt-in 14-day Pro trial. When Pro is inactive the app keeps syncing and working, and existing Pro data stays readable and exportable. Desktop licences are separate from the Bichon Pro / Enterprise server licences.
-
-Downloads (`.msi` for Windows, `.dmg` for macOS Apple Silicon / Intel) are published on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest); more on the [Bichon Desktop page](https://bichon.rustmailer.com/desktop).
 
 ## Quick Start
 
