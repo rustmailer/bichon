@@ -42,6 +42,7 @@ use std::sync::{LazyLock, Mutex, RwLock};
 type AccountLimitCheck = fn(&AccountType) -> Result<(), String>;
 type SyncAllowedCheck = fn() -> bool;
 type AttachmentContentSearchAllowedCheck = fn() -> bool;
+type AttachmentTextExtractionAllowedCheck = fn() -> bool;
 
 static ACCOUNT_LIMIT_CHECK: LazyLock<RwLock<Option<AccountLimitCheck>>> =
     LazyLock::new(|| RwLock::new(None));
@@ -49,6 +50,9 @@ static SYNC_ALLOWED_CHECK: LazyLock<RwLock<Option<SyncAllowedCheck>>> =
     LazyLock::new(|| RwLock::new(None));
 static ATTACHMENT_CONTENT_SEARCH_ALLOWED_CHECK: LazyLock<
     RwLock<Option<AttachmentContentSearchAllowedCheck>>,
+> = LazyLock::new(|| RwLock::new(None));
+static ATTACHMENT_TEXT_EXTRACTION_ALLOWED_CHECK: LazyLock<
+    RwLock<Option<AttachmentTextExtractionAllowedCheck>>,
 > = LazyLock::new(|| RwLock::new(None));
 
 /// Serializes "check the account limit" with "insert the account", so two
@@ -87,6 +91,25 @@ pub fn attachment_content_search_allowed() -> bool {
         .unwrap_or(false)
 }
 
+/// Called at startup with a live check deciding whether *new* attachment
+/// text may be extracted and indexed. Defaults to allowed (community builds
+/// have no text extractor; Pro servers keep extracting in fallback). Bichon
+/// Desktop registers a check that is only true while its Pro plan is active:
+/// existing extracted text stays searchable either way.
+pub fn set_attachment_text_extraction_allowed_check(
+    check: AttachmentTextExtractionAllowedCheck,
+) {
+    *ATTACHMENT_TEXT_EXTRACTION_ALLOWED_CHECK.write().unwrap() = Some(check);
+}
+
+pub fn attachment_text_extraction_allowed() -> bool {
+    ATTACHMENT_TEXT_EXTRACTION_ALLOWED_CHECK
+        .read()
+        .unwrap()
+        .map(|check| check())
+        .unwrap_or(true)
+}
+
 /// Run `insert` while holding the account-creation lock, after the registered
 /// limit check has passed. This is the **only** correct way to create an
 /// account in a build that can be license-limited: callers that insert
@@ -101,14 +124,6 @@ pub fn insert_account_checked<T>(
     let _guard = ACCOUNT_CREATE_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-
-    if crate::ext::desktop_license::is_read_only() {
-        return Err(raise_error!(
-            "Read-only mode: account creation is disabled until a valid Bichon Desktop licence is activated."
-                .to_string(),
-            ErrorCode::Forbidden
-        ));
-    }
 
     if let Some(check) = *ACCOUNT_LIMIT_CHECK.read().unwrap() {
         check(account_type).map_err(|message| raise_error!(message, ErrorCode::Forbidden))?;
@@ -174,5 +189,10 @@ mod tests {
     #[test]
     fn attachment_content_search_defaults_to_denied() {
         assert!(!attachment_content_search_allowed());
+    }
+
+    #[test]
+    fn attachment_text_extraction_defaults_to_allowed() {
+        assert!(attachment_text_extraction_allowed());
     }
 }

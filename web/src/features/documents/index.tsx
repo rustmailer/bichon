@@ -151,8 +151,12 @@ export default function DocumentsPage() {
     isLoading: editionLoading,
     isPro,
     isDesktop,
+    isDesktopPro,
     documentsEnabled,
   } = useEdition()
+  // Bichon Desktop Free keeps the library readable; creating/editing entries
+  // requires Pro (or the trial).
+  const desktopReadOnly = isDesktop && !isDesktopPro
   const { minimalList } = useMinimalAccountList()
   const { require_any_permission } = useCurrentUser()
   const queryClient = useQueryClient()
@@ -409,6 +413,7 @@ export default function DocumentsPage() {
 
   // ── batch selection ──────────────────────────────────────────────────────
   const canManageEntry = (entryAccountId: number) =>
+    !desktopReadOnly &&
     require_any_permission(
       ['data:manage', 'data:manage:all'],
       entryAccountId
@@ -613,6 +618,7 @@ export default function DocumentsPage() {
   })
 
   const canManageAny =
+    !desktopReadOnly &&
     accounts.length > 0 &&
     require_any_permission(['data:manage', 'data:manage:all'])
 
@@ -778,6 +784,12 @@ export default function DocumentsPage() {
               )}
             </p>
           </div>
+          {desktopReadOnly && (
+            <div className='rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground'>
+              Read-only: your existing documents stay available. The Pro plan (one-time
+              licence) resumes scanning and library editing.
+            </div>
+          )}
           <div className='flex flex-wrap items-center gap-2'>
             <Button
               variant='outline'

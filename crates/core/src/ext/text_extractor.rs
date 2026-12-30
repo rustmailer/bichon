@@ -54,7 +54,9 @@ static EXTRACTOR: LazyLock<RwLock<Box<dyn AttachmentTextExtractor>>> =
 /// whole blob / parent lookup path for attachment text re-extraction.
 static EXTRACTOR_IS_NOOP: AtomicBool = AtomicBool::new(true);
 
-/// Whether the default noop extractor is still installed.
+/// Whether the default noop extractor is still installed. The reindex command
+/// uses this to skip the whole blob / parent lookup path for attachment text
+/// re-extraction.
 pub fn is_noop() -> bool {
     EXTRACTOR_IS_NOOP.load(Ordering::Relaxed)
 }

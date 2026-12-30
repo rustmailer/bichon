@@ -25,7 +25,7 @@ interface DesktopUpdateInfo {
   error_message: string | null
 }
 
-/** Desktop-only licence badge + offline activation dialog. */
+/** Desktop-only plan badge + offline activation dialog. */
 export function DesktopLicenseStatus() {
   const { isDesktop, desktopLicense } = useEdition()
   const [open, setOpen] = useState(false)
@@ -48,16 +48,15 @@ export function DesktopLicenseStatus() {
   if (!isDesktop) return null
 
   const info = desktopLicense
-  const readOnly = info?.read_only ?? false
+  const proActive = info?.pro_active ?? false
+  const trialLeft = info?.trial_days_remaining ?? 0
   const label = !info
-    ? 'Licence'
-    : info.licensed
-      ? 'Licensed'
-      : info.status === 'trial'
-        ? `Trial · ${info.trial_days_remaining ?? 0}d left`
-        : readOnly
-          ? 'Read-only · Activate'
-          : 'Licence'
+    ? 'Free'
+    : info.plan === 'pro'
+      ? 'Pro'
+      : info.plan === 'trial'
+        ? `Pro trial · ${trialLeft}d left`
+        : 'Free'
 
   async function submit() {
     setBusy(true)
@@ -65,8 +64,9 @@ export function DesktopLicenseStatus() {
     try {
       await axiosInstance.post('api/v1/desktop/license/activate', { license: key })
       window.location.reload()
-    } catch (e: any) {
-      setError(e?.response?.data?.message || e?.message || 'Activation failed')
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } }; message?: string }
+      setError(err?.response?.data?.message || err?.message || 'Activation failed')
     } finally {
       setBusy(false)
     }
@@ -75,7 +75,7 @@ export function DesktopLicenseStatus() {
   return (
     <>
       <Button
-        variant={readOnly ? 'destructive' : 'outline'}
+        variant={proActive ? 'outline' : 'default'}
         size='sm'
         className='h-8 text-xs'
         onClick={() => setOpen(true)}
@@ -85,19 +85,17 @@ export function DesktopLicenseStatus() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className='sm:max-w-xl'>
           <DialogHeader>
-            <DialogTitle>Bichon Desktop licence</DialogTitle>
+            <DialogTitle>Bichon Desktop</DialogTitle>
             <DialogDescription>
-              {readOnly
-                ? 'Read-only mode: existing mail stays readable and exportable. Activate a licence to add accounts, sync and import again.'
-                : 'Trial or activate a perpetual Bichon Desktop licence offline.'}
+              {proActive
+                ? 'Pro is active. Updates are included.'
+                : 'Bichon Desktop is free. A one-time Pro licence unlocks MCP, attachment content search, the document library and integrity checks.'}
             </DialogDescription>
           </DialogHeader>
           {info && (
             <div className='space-y-4 text-sm'>
               {info.message && (
-                <p className={readOnly ? 'text-destructive' : 'text-muted-foreground'}>
-                  {info.message}
-                </p>
+                <p className='text-muted-foreground'>{info.message}</p>
               )}
               <div>
                 <div className='mb-1 text-xs font-medium text-muted-foreground'>
@@ -137,9 +135,8 @@ export function DesktopLicenseStatus() {
                           </p>
                         )}
                         <p className='text-muted-foreground'>
-                          {update.update_entitlement_active
-                            ? 'Included in your update coverage.'
-                            : 'Your trial or update coverage has ended. Renew to install this update; your current version keeps working and will not be replaced automatically.'}
+                          Updates are included — installing the new version keeps your
+                          archive and your plan.
                         </p>
                         {update.latest_url && (
                           <a
@@ -173,7 +170,7 @@ export function DesktopLicenseStatus() {
                   value={key}
                   onChange={(e) => setKey(e.target.value)}
                   rows={6}
-                  placeholder='Paste the Bichon Desktop licence here'
+                  placeholder='Paste the Bichon Desktop Pro licence here'
                 />
               </div>
               {error && <p className='text-xs text-destructive'>{error}</p>}

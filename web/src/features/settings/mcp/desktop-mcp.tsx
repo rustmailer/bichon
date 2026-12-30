@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
+import { useEdition } from '@/hooks/use-edition'
 import {
   createMcpConnection,
   getMcpConfig,
@@ -12,15 +13,26 @@ import {
   updateMcpConfig,
 } from '@/api/mcp/api'
 
+function errorMessage(e: unknown): string | undefined {
+  const err = e as { response?: { data?: { message?: string } }; message?: string }
+  return err?.response?.data?.message || err?.message
+}
+
 /** Single-user desktop MCP settings: one local toggle + one connection token
  *  and a ready-to-paste client configuration snippet (read-only tools). */
 export function DesktopMcpSettings() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const { data: cfg } = useQuery({ queryKey: ['mcp-config'], queryFn: getMcpConfig })
+  const { isDesktopPro } = useEdition()
+  const { data: cfg } = useQuery({
+    queryKey: ['mcp-config'],
+    queryFn: getMcpConfig,
+    enabled: isDesktopPro,
+  })
   const { data: connections } = useQuery({
     queryKey: ['mcp-connections'],
     queryFn: listMcpConnections,
+    enabled: isDesktopPro,
   })
   const [token, setToken] = useState<string | null>(null)
 
@@ -37,10 +49,10 @@ export function DesktopMcpSettings() {
         rate_limit_per_min: cfg?.rate_limit_per_min ?? 120,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mcp-config'] }),
-    onError: (e: any) =>
+    onError: (e: unknown) =>
       toast({
         variant: 'destructive',
-        description: e?.response?.data?.message || e?.message || 'Failed to update MCP settings',
+        description: errorMessage(e) || 'Failed to update MCP settings',
       }),
   })
 
@@ -59,12 +71,27 @@ export function DesktopMcpSettings() {
       setToken(r.token)
       queryClient.invalidateQueries({ queryKey: ['mcp-connections'] })
     },
-    onError: (e: any) =>
+    onError: (e: unknown) =>
       toast({
         variant: 'destructive',
-        description: e?.response?.data?.message || e?.message || 'Failed to create connection',
+        description: errorMessage(e) || 'Failed to create connection',
       }),
   })
+
+  if (!isDesktopPro) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className='text-base'>AI access (MCP) — Pro</CardTitle>
+          <CardDescription>
+            Connect a local AI client (Claude Desktop, Cursor, ...) to search and read
+            this archive. MCP is a Pro feature: activate a Bichon Desktop Pro licence
+            in the licence dialog to enable it.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
 
   const serverUrl = cfg?.server_url
     ? /^https?:\/\//i.test(cfg.server_url)

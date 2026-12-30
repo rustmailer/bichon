@@ -54,7 +54,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [addDocOpen, setAddDocOpen] = useState(false);
   const { require_any_permission } = useCurrentUser()
-  const { isPro, isDesktop, documentsEnabled } = useEdition()
+  const { isPro, isDesktopPro, documentsEnabled } = useEdition()
 
   const canRepair = require_any_permission(
     ['system:root', 'data:manage', 'data:manage:all'],
@@ -62,7 +62,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   )
 
   const canAddToDocuments =
-    (isPro || isDesktop) &&
+    (isPro || isDesktopPro) &&
     documentsEnabled &&
     require_any_permission(
       ['data:manage', 'data:manage:all'],

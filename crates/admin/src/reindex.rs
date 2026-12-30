@@ -1562,7 +1562,9 @@ fn rebuild_attachments(
         .map_err(|e| raise_error!(format!("cannot create writer: {e:#?}"), ErrorCode::InternalError))?;
     writer.set_merge_policy(Box::new(NoMergePolicy));
 
-    let extract = !skip_text && !text_extractor::is_noop();
+    let extract = !skip_text
+        && !text_extractor::is_noop()
+        && bichon_core::ext::license_gate::attachment_text_extraction_allowed();
     let mut stats = PhaseStats::default();
     let mut processed = 0u64;
     // Attachments of one message are usually adjacent; a one-entry cache keeps

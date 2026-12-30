@@ -1127,6 +1127,10 @@ pub fn strip_attachment_bodies(
 
             if (!inline || !has_cid)
                 && should_extract
+                // New attachment text is only extracted while the edition's
+                // extraction gate allows it (desktop Free does not produce new
+                // `f_text`; existing text stays searchable).
+                && crate::ext::license_gate::attachment_text_extraction_allowed()
                 && contents.len() <= crate::ext::text_extractor::max_extract_bytes()
                 && crate::ext::text_extractor::should_try_extract(&file_type, &ext)
             {
