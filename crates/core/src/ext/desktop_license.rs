@@ -24,6 +24,13 @@ pub struct DesktopLicenseInfo {
     /// trial is running). Pro data that already exists stays readable even
     /// when this is false.
     pub pro_active: bool,
+    /// True while on the Free plan and the user has not started the 14-day
+    /// Pro trial yet. The trial only begins when the user explicitly asks.
+    #[serde(default)]
+    pub trial_available: bool,
+    /// True when the one-time Pro trial was started and has since ended.
+    #[serde(default)]
+    pub trial_expired: bool,
     pub trial_days_remaining: Option<u32>,
     /// Informational: date the licence was issued with. Updates are included;
     /// this value no longer gates features or startup.
@@ -33,9 +40,11 @@ pub struct DesktopLicenseInfo {
 }
 
 pub type ActivateHandler = fn(&str) -> Result<DesktopLicenseInfo, String>;
+pub type StartTrialHandler = fn() -> Result<DesktopLicenseInfo, String>;
 
 static INFO: LazyLock<RwLock<Option<DesktopLicenseInfo>>> = LazyLock::new(|| RwLock::new(None));
 static ACTIVATE: LazyLock<RwLock<Option<ActivateHandler>>> = LazyLock::new(|| RwLock::new(None));
+static START_TRIAL: LazyLock<RwLock<Option<StartTrialHandler>>> = LazyLock::new(|| RwLock::new(None));
 static PRO_ACTIVE: AtomicBool = AtomicBool::new(false);
 static APP_VERSION: LazyLock<RwLock<Option<String>>> = LazyLock::new(|| RwLock::new(None));
 
@@ -74,6 +83,26 @@ pub fn activate(key: &str) -> Result<DesktopLicenseInfo, String> {
             Err(e) => Err(e),
         },
         None => Err("Desktop licence activation is not available in this build.".to_string()),
+    }
+}
+
+pub fn set_start_trial_handler(handler: StartTrialHandler) {
+    *START_TRIAL.write().unwrap() = Some(handler);
+}
+
+/// Explicitly start the one-time 14-day Pro trial. Only succeeds while the
+/// trial has never been started and no licence was ever installed.
+pub fn start_trial() -> Result<DesktopLicenseInfo, String> {
+    let handler = *START_TRIAL.read().unwrap();
+    match handler {
+        Some(handler) => match handler() {
+            Ok(info) => {
+                set_info(info.clone());
+                Ok(info)
+            }
+            Err(e) => Err(e),
+        },
+        None => Err("Desktop trial is not available in this build.".to_string()),
     }
 }
 

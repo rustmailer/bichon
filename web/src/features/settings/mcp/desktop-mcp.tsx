@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { useEdition } from '@/hooks/use-edition'
+import { DesktopProNotice } from '@/components/desktop-pro-notice'
 import {
   createMcpConnection,
   getMcpConfig,
@@ -78,19 +79,17 @@ export function DesktopMcpSettings() {
       }),
   })
 
+  const proNotice = (
+    <DesktopProNotice
+      title='AI assistant connections (MCP)'
+      summary='Connect Claude Desktop, Cursor and other local AI tools so they can read and search this archive (read-only).'
+      trialNote='AI assistant connections are enabled during the trial. When the trial ends, connections pause; saved settings and tokens stay and work again after activation.'
+      lockedNote='Saved settings and tokens are kept and work again after activation. Syncing, mail search, reads, exports, imports and backup are not affected.'
+    />
+  )
+
   if (!isDesktopPro) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className='text-base'>AI access (MCP) — Pro</CardTitle>
-          <CardDescription>
-            Connect a local AI client (Claude Desktop, Cursor, ...) to search and read
-            this archive. MCP is a Pro feature: activate a Bichon Desktop Pro licence
-            in the licence dialog to enable it.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    )
+    return proNotice
   }
 
   const serverUrl = cfg?.server_url
@@ -115,6 +114,7 @@ export function DesktopMcpSettings() {
 
   return (
     <div className='space-y-4'>
+      {proNotice}
       <Card>
         <CardHeader>
           <CardTitle className='text-base'>AI access (MCP) — local only</CardTitle>

@@ -7,6 +7,10 @@ export interface DesktopLicenseInfo {
   plan: string
   /** Whether Pro capabilities are unlocked (paid licence or running trial). */
   pro_active: boolean
+  /** Free plan and the one-time 14-day Pro trial has not been started yet. */
+  trial_available?: boolean
+  /** The one-time Pro trial was started and has ended. */
+  trial_expired?: boolean
   trial_days_remaining: number | null
   /** Informational only: updates are included in every plan. */
   updates_until: number | null
@@ -30,6 +34,8 @@ export interface EditionInfo {
   /** Desktop only: Pro plan unlocked (paid licence or 14-day trial). */
   desktop_pro?: boolean
   desktop_plan?: string
+  desktop_trial_available?: boolean
+  desktop_trial_expired?: boolean
   /** Desktop: Pro features that produce/modify data are writable. */
   documents_write?: boolean
   /** Desktop: new attachment text is being extracted/indexed. */
@@ -94,6 +100,14 @@ export function useEdition() {
      *  on the community/Pro server. */
     isDesktopPro: data?.desktop_pro ?? false,
     desktopPlan: data?.desktop_plan ?? null,
+    desktopTrialAvailable:
+      data?.desktop_license?.trial_available ??
+      data?.desktop_trial_available ??
+      false,
+    desktopTrialExpired:
+      data?.desktop_license?.trial_expired ??
+      data?.desktop_trial_expired ??
+      false,
     desktopLicense: data?.desktop_license ?? null,
   } as const
 }

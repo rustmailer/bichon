@@ -66,6 +66,7 @@ import { toast } from '@/hooks/use-toast'
 import { Main } from '@/components/layout/main'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { Button } from '@/components/ui/button'
+import { DesktopProNotice } from '@/components/desktop-pro-notice'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -784,12 +785,12 @@ export default function DocumentsPage() {
               )}
             </p>
           </div>
-          {desktopReadOnly && (
-            <div className='rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground'>
-              Read-only: your existing documents stay available. The Pro plan (one-time
-              licence) resumes scanning and library editing.
-            </div>
-          )}
+          <DesktopProNotice
+            title='Document library and e-invoices'
+            summary='Collects e-invoices automatically from your mail; other files (like PDFs) can be added yourself from the attachment view.'
+            trialNote='New documents are being scanned and library edits are unlocked. When the trial ends, existing documents stay viewable, searchable, downloadable and exportable; new scanning and edits stop.'
+            lockedNote='Existing documents stay viewable, searchable, downloadable and exportable. Syncing, mail search, exports and backup are not affected.'
+          />
           <div className='flex flex-wrap items-center gap-2'>
             <Button
               variant='outline'

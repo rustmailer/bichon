@@ -110,6 +110,7 @@ export default function Settings() {
       icon: <Bot size={iconSize} />,
       group: groups.integrations,
       wide: true,
+      badge: isDesktop ? 'Pro' : undefined,
       visible: (isPro || isDesktop) && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {

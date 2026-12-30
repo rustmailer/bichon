@@ -75,7 +75,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {version && (
             <span className='flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden'>
               <span className='shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary'>
-                {isDesktop ? `desktop ${desktopPlan ?? 'free'}` : edition}
+                {isDesktop ? (desktopPlan === 'pro' ? 'desktop pro' : 'desktop free') : edition}
               </span>
               <span className='truncate text-xs text-muted-foreground'>
                 v{version}

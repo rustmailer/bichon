@@ -130,15 +130,16 @@ function PolicyBadges({
  *  A child of the `/settings` layout, so it renders neither `FixedHeader` nor
  *  `Main` — those come from `@/features/settings`. */
 export function McpSettings() {
+  const { isDesktop } = useEdition()
+  return isDesktop ? <DesktopMcpSettings /> : <ServerMcpSettings />
+}
+
+function ServerMcpSettings() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const { isPro, isDesktop } = useEdition()
+  const { isPro } = useEdition()
   const { canGlobal } = useCurrentUser()
-
-  if (isDesktop) {
-    return <DesktopMcpSettings />
-  }
 
   const canManage =
     isPro && (canGlobal('system:root') || canGlobal('user:manage'))

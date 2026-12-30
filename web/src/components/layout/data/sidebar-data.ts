@@ -46,7 +46,7 @@ export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
 
   const { require_any_permission } = useCurrentUser()
-  const { isPro, isEnterprise, isDesktop, isDesktopPro, documentsEnabled } = useEdition()
+  const { isPro, isEnterprise, isDesktop, documentsEnabled } = useEdition()
 
   return {
     navGroups: [
@@ -91,7 +91,7 @@ export function useSidebarData(): SidebarData {
             title: t('navigation.documents', 'Documents'),
             url: '/documents' as LinkProps['to'],
             icon: FileText,
-            badge: t('navigation.new', 'NEW'),
+            badge: isDesktop ? 'Pro' : t('navigation.new', 'NEW'),
             visible:
               (isPro || isDesktop) &&
               documentsEnabled &&
@@ -123,7 +123,13 @@ export function useSidebarData(): SidebarData {
             title: t('import.title', 'Import'),
             url: '/import',
             icon: Upload,
-            visible: require_any_permission(['data:import:batch']),
+            // Mailbox writes stay implied by system:root (unlike mail-content
+            // permissions), and the built-in Admin role carries root without
+            // the scoped import string, so match the backend rule here.
+            visible: require_any_permission([
+              'data:import:batch',
+              'system:root',
+            ]),
           },
           {
             title: t('export_tasks.title', 'Export Tasks'),
@@ -192,11 +198,14 @@ export function useSidebarData(): SidebarData {
             title: t('navigation.integrity', 'Integrity'),
             url: '/integrity',
             icon: ShieldCheck,
+            // Desktop keeps the entry visible while Free: existing reports stay
+            // readable and the page explains how to unlock new checks.
+            badge: isDesktop ? 'Pro' : undefined,
             // The backend serves integrity checks from the Pro edition up
             // (bichon-pro integrity.rs) and the page itself gates on isPro;
             // isEnterprise here hid the entry for plain-Pro installs.
             visible:
-              (isPro || isDesktopPro) &&
+              (isPro || isDesktop) &&
               require_any_permission([
                 'system:root',
                 'account:manage:all',

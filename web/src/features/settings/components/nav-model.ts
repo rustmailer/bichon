@@ -26,6 +26,8 @@ export interface SettingsNavItem {
   group?: string
   /** Pages that need the full panel (tables, grids) instead of a form column. */
   wide?: boolean
+  /** Small trailing badge (e.g. "Pro" for Desktop-locked features). */
+  badge?: string
   /** Resolved at build time in the settings layout, never rendered as-is. */
   visible?: boolean
 }

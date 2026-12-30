@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DesktopProNotice } from '@/components/desktop-pro-notice'
 import {
   Card,
   CardContent,
@@ -992,7 +993,7 @@ function FailuresTable({
 }
 export default function IntegrityPage() {
   const { t } = useTranslation()
-  const { isPro, isDesktopPro } = useEdition()
+  const { isPro, isDesktop, isDesktopPro } = useEdition()
   const { require_any_permission } = useCurrentUser()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(
@@ -1003,7 +1004,7 @@ export default function IntegrityPage() {
   // Read access includes compliance officers (`compliance:audit`,
   // separation of duties); starting/canceling runs stays manage-only.
   const canView =
-    (isPro || isDesktopPro) &&
+    (isPro || isDesktop) &&
     require_any_permission([
       'system:root',
       'account:manage:all',
@@ -1083,6 +1084,13 @@ export default function IntegrityPage() {
               )}
             </p>
           </div>
+
+          <DesktopProNotice
+            title='Integrity checks'
+            summary='Verify archived mail content against the envelope index and download reports.'
+            trialNote='You can start new integrity checks during the trial. When the trial ends, existing reports stay viewable and exportable; new checks cannot be started.'
+            lockedNote='Existing reports stay viewable and exportable. Syncing, mail search, exports and backup are not affected.'
+          />
 
           {activeRun && (
             <ActiveRunCard
