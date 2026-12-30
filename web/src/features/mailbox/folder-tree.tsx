@@ -92,13 +92,31 @@ export function FolderTree({
     return buildTree(filtered)
   }, [mailboxes, search])
 
+  // Maps a tree item id to the index id of the real mailbox it stands for.
+  // Synthetic parent nodes (only grouping children) have no entry.
+  const mailboxIdByItemId = React.useMemo(() => {
+    const map = new Map<string, number>()
+    const visit = (
+      nodes: ReturnType<typeof buildTree>
+    ) => {
+      for (const node of nodes) {
+        if (node.mailboxId !== undefined) {
+          map.set(node.id, node.mailboxId)
+        }
+        if (node.children) visit(node.children)
+      }
+    }
+    visit(treeData)
+    return map
+  }, [treeData])
+
   const handleSelect = (itemId: string | null) => {
     if (itemId === null) return
-    const numericId = Number(itemId)
     // Parent nodes that are not real mailboxes carry their full path as the
-    // id; only numeric ids name a mailbox in the index.
-    if (!Number.isFinite(numericId)) return
-    onSelectMailbox(numericId)
+    // id; only items backed by a mailbox in the index may start a search.
+    const selectedId = mailboxIdByItemId.get(itemId)
+    if (selectedId === undefined) return
+    onSelectMailbox(selectedId)
   }
 
   const CustomTreeItem = React.forwardRef(function CustomTreeItem(
@@ -113,21 +131,34 @@ export function FolderTree({
       getLabelProps,
       getIconContainerProps,
       getGroupTransitionProps,
+      publicAPI,
       status,
     } = useTreeItem({ id, itemId, children, label, disabled, rootRef: ref })
     const item = useTreeItemModel<ExtendedTreeItemProps>(itemId)
 
-    const numericId = item?.id !== undefined ? Number(item.id) : NaN
-    const deletable = Number.isFinite(numericId)
+    const itemMailboxId = item?.mailboxId
+    const deletable = itemMailboxId !== undefined
     const deleteQueued =
       accountId !== undefined &&
-      deletable &&
-      hasPending(OP_MAILBOX_DELETE, `mailbox:${accountId}:${item!.id}`)
+      itemMailboxId !== undefined &&
+      hasPending(OP_MAILBOX_DELETE, `mailbox:${accountId}:${itemMailboxId}`)
+
+    // A synthetic parent groups nested paths but names no mailbox. Clicking
+    // its label opens/closes the group instead of selecting, so it cannot
+    // look like the active folder while the list stays on the previous one.
+    const contentProps = getContentProps({
+      onClick: (event: React.MouseEvent) => {
+        if (itemMailboxId !== undefined) return
+        const target = event.target as Element | null
+        if (target?.closest('[class*="MuiTreeItem-iconContainer"]')) return
+        publicAPI.setItemExpansion({ itemId, event })
+      },
+    })
 
     return (
       <TreeItemProvider {...getContextProviderProps()}>
         <TreeItemRoot {...getRootProps(other)} className="group">
-          <TreeItemContent {...getContentProps()} sx={{ paddingY: '2px' }}>
+          <TreeItemContent {...contentProps} sx={{ paddingY: '2px' }}>
             <TreeItemIconContainer {...getIconContainerProps()}>
               <TreeItemIcon status={status} />
             </TreeItemIconContainer>
@@ -136,7 +167,14 @@ export function FolderTree({
               sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
             >
               <FolderIcon className="mr-2 h-3.5 w-3.5 shrink-0" />
-              <span className="truncate font-medium text-xs text-inherit">
+              <span
+                className={cn(
+                  'truncate text-xs',
+                  deletable
+                    ? 'font-medium text-inherit'
+                    : 'font-normal text-muted-foreground'
+                )}
+              >
                 {label}
               </span>
               {deletable && (
@@ -157,7 +195,9 @@ export function FolderTree({
                     onClick={(event) => {
                       event.stopPropagation()
                       event.preventDefault()
-                      onDeleteMailbox(numericId)
+                      if (itemMailboxId !== undefined) {
+                        onDeleteMailbox(itemMailboxId)
+                      }
                     }}
                   >
                     {deleteQueued ? (
@@ -246,6 +286,11 @@ export function FolderTree({
           ) : (
             <RichTreeView
               items={treeData}
+              // Synthetic parents only group children; they name no mailbox,
+              // so selecting them must not look like switching folders while
+              // the list stays on the previous one. Selection is disabled
+              // rather than the item itself, so the folder stays expandable.
+              isItemSelectionDisabled={(item) => item.mailboxId === undefined}
               selectedItems={mailboxId !== undefined ? String(mailboxId) : null}
               onSelectedItemsChange={(_event, itemId) =>
                 handleSelect(itemId as string | null)

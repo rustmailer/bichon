@@ -26,6 +26,12 @@ export type ExtendedTreeItemProps = {
     attributes?: { attr: string; extension: string | null }[],
     id: string;
     label: string;
+    /**
+     * Index id of the real mailbox this node stands for. Undefined on
+     * synthetic parent nodes that only group nested mailbox paths (e.g. the
+     * INBOX heading when only INBOX/Archive was downloaded).
+     */
+    mailboxId?: number;
 };
 
 
@@ -55,6 +61,7 @@ export function buildTree(items: MailboxData[]): TreeViewBaseItem<ExtendedTreeIt
             if (i === parts.length - 1) {
                 const node = nodeByName.get(currentFullName)!;
                 node.id = String(mb.id);
+                node.mailboxId = mb.id;
             }
         }
     }
