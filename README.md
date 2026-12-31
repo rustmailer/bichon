@@ -37,17 +37,54 @@
 <p align="center">A self-hosted email archiving server built in Rust. Download emails from IMAP accounts, builds a full-text search index, and serves a REST API with an embedded WebUI. Purpose-built for long-term preservation, unified cross-account search, and programmatic access to archived email. The same archiving core also ships as <strong>Bichon Desktop</strong>, a free single-user app for Windows and macOS.</p>
 
 <p align="center">
-  <a href="https://youtu.be/MNULtqsrIBk">
-    <img src="https://img.youtube.com/vi/MNULtqsrIBk/maxresdefault.jpg" alt="Watch the demo"/>
-  </a>
-  <br/>
-  <em>▶ Click to watch the full demo video on YouTube</em>
-</p>
-
-<p align="center">
   <img src="assets/readme-pro-demo.gif" alt="Bichon Pro quick tour: dashboard with 10 accounts and 5,000 emails, account list, mailbox, search, attachments, document library with e-invoices, invoice details and analytics" width="900"/>
   <br/>
   <em>Bichon Pro quick tour — 10 accounts, 5,000 archived emails (search, document library, e-invoice details and analytics)</em>
+</p>
+
+## Videos
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://youtu.be/MNULtqsrIBk">
+        <img src="https://img.youtube.com/vi/MNULtqsrIBk/maxresdefault.jpg" alt="Bichon product tour" width="420"/>
+      </a><br/>
+      <strong>Bichon product tour</strong><br/>
+      <sub>Dashboard, mailbox, search, analytics, integrity, governance and backup</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://youtu.be/NhR-22T5ycU">
+        <img src="https://img.youtube.com/vi/NhR-22T5ycU/maxresdefault.jpg" alt="Built-in IMAP server" width="420"/>
+      </a><br/>
+      <strong>Built-in IMAP server</strong><br/>
+      <sub>Use Thunderbird or any IMAP client, Access Token auth and virtual top-level folders</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://youtu.be/sw5JLue49LY">
+        <img src="https://img.youtube.com/vi/sw5JLue49LY/maxresdefault.jpg" alt="Document library and e-invoices" width="420"/>
+      </a><br/>
+      <strong>Document library &amp; e-invoices</strong><br/>
+      <sub>Automatic e-invoice extraction, filters, tags and ZIP/CSV export</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://youtu.be/19x3FN3G1w0">
+        <img src="https://img.youtube.com/vi/19x3FN3G1w0/maxresdefault.jpg" alt="AI access for your archive (MCP)" width="420"/>
+      </a><br/>
+      <strong>AI access for your archive (MCP)</strong><br/>
+      <sub>Scoped, read-only MCP access from Claude Desktop, Cursor and other clients</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="https://bichon.rustmailer.com/videos"><strong>▶ Watch all videos</strong></a>
+</p>
+
+<p align="center">
+  <sub>More: <a href="https://youtu.be/4wto1sdc65w">Attachment search</a> · <a href="https://youtu.be/CDJddC3fsmE">Keycloak</a> · <a href="https://youtu.be/cSPf-kF4w9w">Authentik</a> · <a href="https://youtu.be/MBme_YptKUs">Zitadel</a> · <a href="https://youtu.be/RBciys7ZSuM">Kanidm</a> · <a href="https://youtu.be/eeFaU35AhBI">LDAP</a></sub>
 </p>
 
 > [!NOTE]
