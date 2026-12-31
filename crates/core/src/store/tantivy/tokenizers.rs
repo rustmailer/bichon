@@ -17,10 +17,13 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 use deunicode::deunicode;
-use tantivy::query::{BooleanQuery, BoostQuery, EmptyQuery, Occur, Query, QueryParser, TermQuery};
+use tantivy::query::{
+    BooleanQuery, BoostQuery, EmptyQuery, EnableScoring, Explanation, Occur, Query, QueryParser,
+    Scorer, TermQuery, Weight,
+};
 use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::tokenizer::*;
-use tantivy::{Index, Term};
+use tantivy::{DocId, DocSet, Index, Score, SegmentReader, TantivyError, Term, TERMINATED};
 
 use crate::store::tantivy::filter::DeunicodeFilter;
 
@@ -92,70 +95,224 @@ pub fn trigrams(term: &str) -> Vec<String> {
     out
 }
 
-/// Thresholded trigram subquery on a single field: at least n-1 of the n
-/// grams must be present (tolerates one level of inflection,
-/// kroatiens↔kroatien, while rejecting hits driven by a single common gram).
+/// Fused thresholded trigram subquery on a single field.
 ///
-/// The previous formulation built `Should[ all grams Must, one-gram-missing
-/// Must × n ]`, which creates O(n²) term queries per field. A long unbroken
-/// query term (e.g. a pasted URL) therefore exhausted memory before the
-/// search ran. This version uses one flat `Should` query with
-/// `minimum_number_should_match = n - 1` plus one boosted all-grams query:
-/// O(n) clauses, and the same BM25 scores as the old leave-one-out variants
-/// (an all-grams hit matches the threshold query once and the exact query
-/// `n - 1` times; a one-gram-missing hit matches only the threshold query).
+/// Replaces the two-branch BooleanQuery (a `minimum_should_match = n - 1`
+/// threshold branch plus a boosted all-grams branch) with one custom scorer
+/// that merges the gram postings in a single pass and computes the same match
+/// rule and the same BM25 score formula:
+///
+/// - match a document when at least `n - 1` of the `n` grams are present
+///   (`n <= 2` requires every gram, preserving the exact 4-character substring
+///   semantics);
+/// - a document matching all `n` grams gets `score * (1 + (n - 1))`; a document
+///   matching `n - 1` grams gets the sum of the matched gram scores.
 ///
 /// For one or two grams the threshold would collapse to "any gram matches"
 /// (`haus` would match `Mauser` on `aus`), so those keep the exact all-grams
 /// requirement.
-fn tri_field_subquery(field: Field, term: &str) -> Box<dyn Query> {
-    let grams = trigrams(term);
-    if grams.is_empty() {
-        return Box::new(EmptyQuery);
-    }
-    let gram_terms: Vec<Term> = grams
-        .iter()
-        .map(|g| Term::from_field_text(field, g))
-        .collect();
-    let term_query = |t: &Term| -> Box<dyn Query> {
-        Box::new(TermQuery::new(t.clone(), IndexRecordOption::Basic))
-    };
+#[derive(Clone, Debug)]
+struct FusedTriQuery {
+    terms: Vec<Term>,
+    required: usize,
+    all_count: usize,
+    all_boost: Option<f32>,
+}
 
-    if gram_terms.len() <= 2 {
-        let clauses = gram_terms
+impl FusedTriQuery {
+    fn from_field_term(field: Field, term: &str) -> Box<dyn Query> {
+        let grams = trigrams(term);
+        if grams.is_empty() {
+            return Box::new(EmptyQuery);
+        }
+        let terms: Vec<Term> = grams
             .iter()
-            .map(|t| (Occur::Must, term_query(t)))
+            .map(|g| Term::from_field_text(field, g))
             .collect();
-        return Box::new(BooleanQuery::new(clauses));
+        let n = terms.len();
+        let (required, all_boost) = if n <= 2 {
+            (n, None)
+        } else {
+            (n - 1, Some((n - 1) as f32))
+        };
+        Box::new(FusedTriQuery {
+            terms,
+            required,
+            all_count: n,
+            all_boost,
+        })
+    }
+}
+
+impl Query for FusedTriQuery {
+    fn weight(&self, enable_scoring: EnableScoring<'_>) -> tantivy::Result<Box<dyn Weight>> {
+        let mut weights: Vec<Box<dyn Weight>> = Vec::with_capacity(self.terms.len());
+        for term in &self.terms {
+            let tq = TermQuery::new(term.clone(), IndexRecordOption::Basic);
+            weights.push(tq.weight(enable_scoring)?);
+        }
+        Ok(Box::new(FusedTriWeight {
+            weights,
+            required: self.required,
+            all_count: self.all_count,
+            all_boost: self.all_boost,
+            scoring_enabled: enable_scoring.is_scoring_enabled(),
+        }))
     }
 
-    let n = gram_terms.len();
-    let mut at_least_n_minus_one = BooleanQuery::new(
-        gram_terms
-            .iter()
-            .map(|t| (Occur::Should, term_query(t)))
-            .collect(),
-    );
-    at_least_n_minus_one.set_minimum_number_should_match(n - 1);
+    fn query_terms<'a>(&'a self, visitor: &mut dyn FnMut(&'a Term, bool)) {
+        for term in &self.terms {
+            visitor(term, false);
+        }
+    }
+}
 
-    let all_grams = BooleanQuery::new(
-        gram_terms
-            .iter()
-            .map(|t| (Occur::Must, term_query(t)))
-            .collect(),
-    );
+struct FusedTriWeight {
+    weights: Vec<Box<dyn Weight>>,
+    required: usize,
+    all_count: usize,
+    all_boost: Option<f32>,
+    scoring_enabled: bool,
+}
 
-    Box::new(BooleanQuery::new(vec![
-        (
-            Occur::Should,
-            Box::new(at_least_n_minus_one) as Box<dyn Query>,
-        ),
-        (
-            Occur::Should,
-            Box::new(BoostQuery::new(Box::new(all_grams), (n - 1) as f32))
-                as Box<dyn Query>,
-        ),
-    ]))
+impl Weight for FusedTriWeight {
+    fn scorer(&self, reader: &SegmentReader, boost: Score) -> tantivy::Result<Box<dyn Scorer>> {
+        let mut scorers: Vec<Box<dyn Scorer>> = Vec::with_capacity(self.weights.len());
+        for weight in &self.weights {
+            scorers.push(weight.scorer(reader, boost)?);
+        }
+        Ok(Box::new(FusedTriScorer::new(
+            scorers,
+            self.required,
+            self.all_count,
+            self.all_boost,
+            self.scoring_enabled,
+        )))
+    }
+
+    fn explain(&self, reader: &SegmentReader, doc: DocId) -> tantivy::Result<Explanation> {
+        let mut scorer = self.scorer(reader, 1.0)?;
+        if scorer.seek(doc) == doc {
+            Ok(Explanation::new_with_string(
+                "FusedTriQuery".to_string(),
+                scorer.score(),
+            ))
+        } else {
+            Err(TantivyError::InvalidArgument(format!(
+                "document {doc} does not match FusedTriQuery"
+            )))
+        }
+    }
+}
+
+struct FusedTriScorer {
+    scorers: Vec<Box<dyn Scorer>>,
+    current_doc: DocId,
+    current_score: Score,
+    required: usize,
+    all_count: usize,
+    all_boost: Option<f32>,
+    scoring_enabled: bool,
+}
+
+impl FusedTriScorer {
+    fn new(
+        scorers: Vec<Box<dyn Scorer>>,
+        required: usize,
+        all_count: usize,
+        all_boost: Option<f32>,
+        scoring_enabled: bool,
+    ) -> Self {
+        let mut scorer = FusedTriScorer {
+            scorers,
+            current_doc: TERMINATED,
+            current_score: 0.0,
+            required,
+            all_count,
+            all_boost,
+            scoring_enabled,
+        };
+        scorer.current_doc = scorer.next_match();
+        scorer
+    }
+
+    /// Merge the gram postings in one pass: each term scorer is advanced once
+    /// per matching doc, while counting matched grams and summing their scores.
+    fn next_match(&mut self) -> DocId {
+        loop {
+            let mut min_doc = TERMINATED;
+            for scorer in &self.scorers {
+                let doc = scorer.doc();
+                if doc < min_doc {
+                    min_doc = doc;
+                }
+            }
+            if min_doc == TERMINATED {
+                self.current_doc = TERMINATED;
+                return TERMINATED;
+            }
+            let mut count = 0usize;
+            let mut sum: Score = 0.0;
+            for scorer in &mut self.scorers {
+                if scorer.doc() == min_doc {
+                    count += 1;
+                    if self.scoring_enabled {
+                        sum += scorer.score();
+                    }
+                    scorer.advance();
+                }
+            }
+            if count >= self.required {
+                self.current_doc = min_doc;
+                self.current_score = if !self.scoring_enabled {
+                    1.0
+                } else if count == self.all_count {
+                    match self.all_boost {
+                        Some(boost) => sum * (1.0 + boost),
+                        None => sum,
+                    }
+                } else {
+                    sum
+                };
+                return min_doc;
+            }
+        }
+    }
+}
+
+impl DocSet for FusedTriScorer {
+    fn advance(&mut self) -> DocId {
+        if self.current_doc == TERMINATED {
+            return TERMINATED;
+        }
+        self.next_match()
+    }
+
+    fn doc(&self) -> DocId {
+        self.current_doc
+    }
+
+    fn size_hint(&self) -> u32 {
+        self.scorers
+            .iter()
+            .fold(0u32, |acc, scorer| acc.saturating_add(scorer.size_hint()))
+    }
+
+    fn cost(&self) -> u64 {
+        self.scorers
+            .iter()
+            .fold(0u64, |acc, scorer| acc.saturating_add(scorer.cost()))
+    }
+}
+
+impl Scorer for FusedTriScorer {
+    fn score(&mut self) -> Score {
+        self.current_score
+    }
+}
+
+fn tri_field_subquery(field: Field, term: &str) -> Box<dyn Query> {
+    FusedTriQuery::from_field_term(field, term)
 }
 
 /// Fuzzy subquery for a query text over the given trigram fields.
