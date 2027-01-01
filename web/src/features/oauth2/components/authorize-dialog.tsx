@@ -38,6 +38,8 @@ import { toast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import { AxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
+import { useCurrentUser } from '@/hooks/use-current-user'
+import { can_access_oauth2_account } from '../permissions'
 
 interface Props {
   currentRow: OAuth2Entity
@@ -51,6 +53,13 @@ export function AuthorizeDialog({ currentRow, open, onOpenChange }: Props) {
   const navigate = useNavigate()
   const [accountId, setAccountId] = useState<number | null>(null)
   const { accountsOptions, minimalList, isLoading } = useMinimalAccountList();
+  const { canGlobal, canAccount } = useCurrentUser()
+  // Only offer accounts the backend would accept for this caller; otherwise
+  // picking one fails with 403 on POST /oauth2-authorize-url.
+  const authorizableOptions = accountsOptions.filter(option =>
+    can_access_oauth2_account({ canGlobal, canAccount }, Number(option.value)),
+  )
+  const hasRegisteredAccounts = (minimalList?.length ?? 0) > 0
 
 
   const authorizeMutation = useMutation({
@@ -101,18 +110,18 @@ export function AuthorizeDialog({ currentRow, open, onOpenChange }: Props) {
           {isLoading && <div className="flex justify-center items-center h-full">
             <div>{t('oauth2.loadingAccounts')}</div>
           </div>}
-          {!isLoading && minimalList && minimalList.length > 0 && (
+          {!isLoading && authorizableOptions.length > 0 && (
             <div className="flex justify-start items-start h-full ml-4">
               <VirtualizedSelect
                 isLoading={isLoading}
                 className='w-full'
-                options={accountsOptions}
+                options={authorizableOptions}
                 onSelectOption={(values) => setAccountId(parseInt(values[0], 10))}
                 placeholder={t('oauth2.selectAnAccount')}
               />
             </div>
           )}
-          {!isLoading && minimalList?.length === 0 && (
+          {!isLoading && !hasRegisteredAccounts && (
             <div className="flex flex-col items-center justify-center h-full">
               <p className="mb-4">{t('oauth2.noEmailAccountsRegistered')}</p>
               <Button onClick={() => {
@@ -122,12 +131,17 @@ export function AuthorizeDialog({ currentRow, open, onOpenChange }: Props) {
               </Button>
             </div>
           )}
+          {!isLoading && hasRegisteredAccounts && authorizableOptions.length === 0 && (
+            <div className="flex items-center justify-center h-full">
+              <p className="text-sm text-muted-foreground">{t('errors.forbiddenDesc')}</p>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant='outline' className="px-2 py-1 text-sm h-auto">{t('common.close')}</Button>
           </DialogClose>
-          {!isLoading && minimalList && minimalList.length > 0 && <Button disabled={!accountId} onClick={doAuthorize}>{t('oauth2.authorize')}</Button>}
+          {!isLoading && authorizableOptions.length > 0 && <Button disabled={!accountId} onClick={doAuthorize}>{t('oauth2.authorize')}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

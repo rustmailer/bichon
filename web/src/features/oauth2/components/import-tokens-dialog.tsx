@@ -53,6 +53,8 @@ import { useTranslation } from 'react-i18next'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { Loader2 } from 'lucide-react'
 import { getImportTokensSchema, type ImportTokensFormValues } from './schema'
+import { useCurrentUser } from '@/hooks/use-current-user'
+import { can_access_oauth2_account } from '../permissions'
 
 interface Props {
   currentRow: OAuth2Entity
@@ -67,12 +69,20 @@ export function ImportTokensDialog({ currentRow, open, onOpenChange }: Props) {
   const queryClient = useQueryClient()
 
   const { minimalList, isLoading } = useMinimalAccountList()
+  const { canGlobal, canAccount } = useCurrentUser()
 
   // Only accounts that authenticate over OAuth2 can do anything with an imported token.
-  // `minimal-account-list` already scopes the list to the accounts this user may access.
+  // `minimal-account-list` already scopes the list to the accounts this user may access;
+  // on top of that the backend requires account:manage + data:read on the account
+  // (POST /store-external-oauth2-token), so only offer accounts that pass that gate.
   const oauth2Accounts = useMemo(
-    () => (minimalList ?? []).filter((account) => account.auth_type === 'OAuth2'),
-    [minimalList]
+    () =>
+      (minimalList ?? []).filter(
+        (account) =>
+          account.auth_type === 'OAuth2' &&
+          can_access_oauth2_account({ canGlobal, canAccount }, account.id),
+      ),
+    [minimalList, canGlobal, canAccount]
   )
 
   const accountsOptions = useMemo(
@@ -132,7 +142,13 @@ export function ImportTokensDialog({ currentRow, open, onOpenChange }: Props) {
 
 
   const hasAnyAccount = (minimalList?.length ?? 0) > 0;
-  const hasOAuth2Account = oauth2Accounts.length > 0;
+  // Whether any of the user's visible accounts uses OAuth2 at all, regardless of
+  // whether the user may manage it — tells "no OAuth2 account" apart from
+  // "OAuth2 accounts exist, but you lack permission to import tokens for them".
+  const hasAnyOAuth2Account = (minimalList ?? []).some(
+    (account) => account.auth_type === 'OAuth2'
+  );
+  const hasEligibleOAuth2Account = oauth2Accounts.length > 0;
 
   return (
     <Dialog
@@ -176,7 +192,7 @@ export function ImportTokensDialog({ currentRow, open, onOpenChange }: Props) {
                   {isLoading && <div className="flex h-16 justify-center items-center">
                     <div>{t('oauth2.loadingAccounts')}</div>
                   </div>}
-                  {!isLoading && hasOAuth2Account && (
+                  {!isLoading && hasEligibleOAuth2Account && (
                     <VirtualizedSelect
                       isLoading={isLoading}
                       className='w-full'
@@ -186,18 +202,22 @@ export function ImportTokensDialog({ currentRow, open, onOpenChange }: Props) {
                       placeholder={t('oauth2.selectAnAccount')}
                     />
                   )}
-                  {!isLoading && !hasOAuth2Account && (
+                  {!isLoading && !hasEligibleOAuth2Account && (
                     <div className="flex flex-col items-center justify-center py-4">
                       <p className="mb-4 text-sm text-muted-foreground">
-                        {hasAnyAccount
-                          ? t('oauth2.noOAuth2Accounts')
-                          : t('oauth2.noEmailAccountsRegistered')}
+                        {!hasAnyAccount
+                          ? t('oauth2.noEmailAccountsRegistered')
+                          : !hasAnyOAuth2Account
+                            ? t('oauth2.noOAuth2Accounts')
+                            : t('errors.forbiddenDesc')}
                       </p>
-                      <Button type='button' onClick={() => {
-                        navigate({ to: '/accounts' })
-                      }}>
-                        {t('oauth2.createAccount')}
-                      </Button>
+                      {(!hasAnyAccount || !hasAnyOAuth2Account) && (
+                        <Button type='button' onClick={() => {
+                          navigate({ to: '/accounts' })
+                        }}>
+                          {t('oauth2.createAccount')}
+                        </Button>
+                      )}
                     </div>
                   )}
                   <FormMessage />
@@ -250,7 +270,7 @@ export function ImportTokensDialog({ currentRow, open, onOpenChange }: Props) {
           <DialogClose asChild>
             <Button type='button' variant='outline' className="px-2 py-1 text-sm h-auto">{t('common.close')}</Button>
           </DialogClose>
-          {!isLoading && hasOAuth2Account && (
+          {!isLoading && hasEligibleOAuth2Account && (
             <Button
               type='submit'
               form='oauth2-import-tokens-form'

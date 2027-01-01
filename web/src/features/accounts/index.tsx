@@ -44,6 +44,7 @@ import { useEdition } from '@/hooks/use-edition'
 import { useTranslation } from 'react-i18next'
 import { AccountAccessAssignmentDialog } from './components/access-assignment-dialog'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { can_access_oauth2_account } from '@/features/oauth2/permissions'
 
 export default function Accounts() {
   const logo = useBrandLogo()
@@ -53,7 +54,7 @@ export default function Accounts() {
   // Dialog states
   const [currentRow, setCurrentRow] = useState<AccountModel | null>(null)
   const [open, setOpen] = useDialogState<AccountDialogType>(null)
-  const { require_any_permission } = useCurrentUser()
+  const { require_any_permission, canGlobal, canAccount } = useCurrentUser()
   const { isPro } = useEdition()
   // A view delegates read access, so the backend requires account management
   // on every source. Do not offer the entry to someone who manages none.
@@ -240,7 +241,7 @@ export default function Accounts() {
             onOpenChange={() => setOpen('detail')}
             currentRow={currentRow}
           />
-          {require_any_permission(['system:root', 'account:manage'], currentRow.id) && <OAuth2TokensDialog open={open === 'oauth2'}
+          {can_access_oauth2_account({ canGlobal, canAccount }, currentRow.id) && <OAuth2TokensDialog open={open === 'oauth2'}
             onOpenChange={() => setOpen('oauth2')}
             currentRow={currentRow}
           />}

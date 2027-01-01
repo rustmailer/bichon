@@ -39,7 +39,8 @@ pub struct OAuth2Api;
 impl OAuth2Api {
     /// Retrieves the OAuth2 configuration for a specified id.
     ///
-    /// Requires root privileges.
+    /// Open to any authenticated caller; callers without `data:read:all` only
+    /// receive masked records (the client secret is redacted).
     /// This endpoint fetches the OAuth2 configuration identified by the given id.
     #[oai(
         path = "/oauth2/:id",
@@ -168,7 +169,9 @@ impl OAuth2Api {
     /// Lists OAuth2 configurations with pagination and sorting options.
     ///
     /// This endpoint retrieves a paginated list of OAuth2 configurations, allowing for
-    /// optional pagination and sorting parameters. It requires root access.
+    /// optional pagination and sorting parameters. It is open to any authenticated
+    /// caller so account managers can pick a provider to authorize; callers without
+    /// `data:read:all` only receive masked records (the client secret is redacted).
     #[oai(
         path = "/oauth2-list",
         method = "get",

@@ -25,6 +25,7 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { toast } from '@/hooks/use-toast'
 import { ToastAction } from '@/components/ui/toast'
 import { AccountModel } from '@/api/account/api'
+import { can_access_oauth2_account } from '@/features/oauth2/permissions'
 
 interface DataTableRowActionsProps {
   row: Row<AccountModel>
@@ -32,10 +33,12 @@ interface DataTableRowActionsProps {
 export function OAuth2Action({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const { setOpen, setCurrentRow } = useAccountContext()
-  const { require_any_permission } = useCurrentUser()
+  const { canGlobal, canAccount } = useCurrentUser()
   const mailer = row.original
   const account_type = mailer.account_type;
-  const hasPermission = require_any_permission(['system:root', 'account:manage'], row.original.id)
+  // Viewing tokens requires account:manage + data:read on this account, same
+  // gate as GET /oauth2-tokens/:account_id.
+  const hasPermission = can_access_oauth2_account({ canGlobal, canAccount }, row.original.id)
 
   // NoSync, password and View accounts have no auth action to offer. A view
   // stores nothing and has no credentials at all, so rendering "Password"

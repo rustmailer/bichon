@@ -34,6 +34,8 @@ import { OAuth2Entity } from '../data/schema'
 import { WorkflowIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import useMinimalAccountList from '@/hooks/use-minimal-account-list'
+import { can_access_oauth2_account } from '../permissions'
 
 
 interface DataTableRowActionsProps {
@@ -43,12 +45,20 @@ interface DataTableRowActionsProps {
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const { t } = useTranslation()
   const { setOpen, setCurrentRow } = useOAuth2Context()
-  const { require_any_permission } = useCurrentUser()
-  const canAuthorize = require_any_permission([
-    'system:root',
-    'account:create',
-    'account:manage',
-  ])
+  const { require_any_permission, canGlobal, canAccount } = useCurrentUser()
+  const { minimalList } = useMinimalAccountList()
+  // Authorize is only useful if there is at least one account the backend
+  // would accept from this caller (account:manage + data:read on it).
+  const canAuthorize = (minimalList ?? []).some(account =>
+    can_access_oauth2_account({ canGlobal, canAccount }, account.id),
+  )
+  // Importing tokens is only offered for OAuth2 accounts the backend would
+  // accept from this caller (same per-account gate as authorize).
+  const canImportTokens = (minimalList ?? []).some(
+    account =>
+      account.auth_type === 'OAuth2' &&
+      can_access_oauth2_account({ canGlobal, canAccount }, account.id),
+  )
 
 
   return (
@@ -92,8 +102,9 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            disabled={!require_any_permission(['system:root', 'account:manage'])}
+            disabled={!canImportTokens}
             onClick={() => {
+              if (!canImportTokens) return
               setCurrentRow(row.original)
               setOpen('import-tokens')
             }}
