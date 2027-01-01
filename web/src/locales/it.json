@@ -1920,6 +1920,7 @@
     "statusValid": "Valido",
     "trialDays": "Giorni di prova",
     "trialDaysRemaining": "{{days}} giorni rimanenti",
+    "trialExpiredBanner": "Il periodo di prova di {{product}} è terminato. Le funzioni a pagamento sono disattivate finché non viene installata una licenza; i dati archiviati vengono conservati.",
     "updatesUntil": "Aggiornamenti fino a",
     "upload": "Carica",
     "uploadDesc": "Carica il file di licenza o incolla direttamente il contenuto per applicare gli aggiornamenti.",

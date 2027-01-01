@@ -1920,6 +1920,7 @@
     "statusValid": "Gültig",
     "trialDays": "Testtage",
     "trialDaysRemaining": "Noch {{days}} Tage",
+    "trialExpiredBanner": "Ihre {{product}}-Testversion ist abgelaufen. Kostenpflichtige Funktionen sind deaktiviert, bis eine Lizenz installiert wird; Ihre archivierten Daten bleiben erhalten.",
     "updatesUntil": "Updates bis",
     "upload": "Hochladen",
     "uploadDesc": "Laden Sie Ihre Lizenzdatei hoch oder fügen Sie den Inhalt direkt ein, um Aktualisierungen anzuwenden.",

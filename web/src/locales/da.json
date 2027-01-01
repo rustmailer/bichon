@@ -1920,6 +1920,7 @@
     "statusValid": "Gyldig",
     "trialDays": "Prøvedage",
     "trialDaysRemaining": "{{days}} dage tilbage",
+    "trialExpiredBanner": "Din prøveperiode for {{product}} er slut. Betalte funktioner er slået fra, indtil en licens installeres; dine arkiverede data bevares.",
     "updatesUntil": "Opdateringer indtil",
     "upload": "Upload",
     "uploadDesc": "Upload din licensfil eller indsæt indholdet direkte for at anvende opdateringer.",

@@ -1920,6 +1920,7 @@
     "statusValid": "Érvényes",
     "trialDays": "Próbanapok",
     "trialDaysRemaining": "{{days}} nap van hátra",
+    "trialExpiredBanner": "A(z) {{product}} próbaidőszaka lejárt. A fizetős funkciók ki vannak kapcsolva, amíg licencet nem telepít; az archivált adatok megmaradnak.",
     "updatesUntil": "Frissítések eddig:",
     "upload": "Feltöltés",
     "uploadDesc": "Töltse fel a licencfájlt, vagy illessze be a tartalmát közvetlenül a frissítések alkalmazásához.",

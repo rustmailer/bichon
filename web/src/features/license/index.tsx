@@ -69,7 +69,10 @@ export default function LicensePage() {
   const { t } = useTranslation()
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const { isPro } = useEdition()
+  // Pro/Enterprise server binaries keep the License page reachable even after
+  // the trial expires and the community feature set is served, so a license
+  // can still be installed from the WebUI.
+  const { canManageLicense } = useEdition()
   const { require_any_permission } = useCurrentUser()
   const [licenseText, setLicenseText] = useState('')
 
@@ -122,7 +125,7 @@ export default function LicensePage() {
     e.target.value = ''
   }
 
-  const canView = isPro && require_any_permission(['system:root', 'user:manage'])
+  const canView = canManageLicense && require_any_permission(['system:root', 'user:manage'])
 
   if (!canView) {
     return (

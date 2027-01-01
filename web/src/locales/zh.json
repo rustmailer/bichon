@@ -1920,6 +1920,7 @@
     "statusValid": "有效",
     "trialDays": "试用天数",
     "trialDaysRemaining": "剩余 {{days}} 天",
+    "trialExpiredBanner": "{{product}} 试用已结束。安装许可证前，付费功能将保持关闭；已归档的数据会保留。",
     "updatesUntil": "更新维护期至",
     "upload": "上传",
     "uploadDesc": "上传许可证文件或直接粘贴内容以应用更新。",

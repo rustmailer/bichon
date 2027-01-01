@@ -1920,6 +1920,7 @@
     "statusValid": "有效",
     "trialDays": "試用天數",
     "trialDaysRemaining": "剩餘 {{days}} 天",
+    "trialExpiredBanner": "{{product}} 試用已結束。安裝授權前，付費功能將維持停用；已封存的資料會保留。",
     "updatesUntil": "更新維護期至",
     "upload": "上傳",
     "uploadDesc": "上傳授權檔案或直接貼上內容以套用更新。",

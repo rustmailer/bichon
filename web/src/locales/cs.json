@@ -1920,6 +1920,7 @@
     "statusValid": "Platná",
     "trialDays": "Dny zkušební verze",
     "trialDaysRemaining": "Zbývá dní: {{days}}",
+    "trialExpiredBanner": "Zkušební verze {{product}} skončila. Placené funkce jsou vypnuté, dokud nebude nainstalována licence; archivovaná data zůstávají zachována.",
     "updatesUntil": "Aktualizace do",
     "upload": "Nahrát",
     "uploadDesc": "Nahrajte licenční soubor nebo vložte jeho obsah přímo, aby se změny projevily.",

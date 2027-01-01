@@ -1920,6 +1920,7 @@
     "statusValid": "有効",
     "trialDays": "試用日数",
     "trialDaysRemaining": "残り {{days}} 日",
+    "trialExpiredBanner": "{{product}} の試用期間が終了しました。ライセンスをインストールするまで有料機能は無効になりますが、アーカイブ済みのデータは保持されます。",
     "updatesUntil": "更新期限",
     "upload": "アップロード",
     "uploadDesc": "ライセンスファイルをアップロードするか、コンテンツを直接貼り付けて更新を適用します。",

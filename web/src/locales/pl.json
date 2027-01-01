@@ -1920,6 +1920,7 @@
     "statusValid": "Ważna",
     "trialDays": "Dni próbne",
     "trialDaysRemaining": "Pozostało dni: {{days}}",
+    "trialExpiredBanner": "Okres próbny {{product}} dobiegł końca. Płatne funkcje są wyłączone do czasu zainstalowania licencji; zarchiwizowane dane zostają zachowane.",
     "updatesUntil": "Aktualizacje do",
     "upload": "Prześlij",
     "uploadDesc": "Prześlij plik licencji lub wklej treść bezpośrednio, aby zastosować aktualizacje.",

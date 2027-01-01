@@ -1920,6 +1920,7 @@
     "statusValid": "Geldig",
     "trialDays": "Proefdagen",
     "trialDaysRemaining": "Nog {{days}} dagen",
+    "trialExpiredBanner": "Je {{product}}-proefperiode is verlopen. Betaalde functies zijn uitgeschakeld totdat een licentie is geïnstalleerd; je gearchiveerde gegevens blijven bewaard.",
     "updatesUntil": "Updates tot",
     "upload": "Uploaden",
     "uploadDesc": "Upload uw licentiebestand of plak de inhoud direct om updates toe te passen.",

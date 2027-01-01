@@ -1920,6 +1920,7 @@
     "statusValid": "유효함",
     "trialDays": "체험 일수",
     "trialDaysRemaining": "{{days}}일 남음",
+    "trialExpiredBanner": "{{product}} 체험 기간이 종료되었습니다. 라이선스를 설치할 때까지 유료 기능이 꺼지며, 보관된 데이터는 유지됩니다.",
     "updatesUntil": "업데이트 기한",
     "upload": "업로드",
     "uploadDesc": "라이선스 파일을 업로드하거나 내용을 직접 붙여넣어 업데이트를 적용하세요.",

@@ -33,6 +33,11 @@ export interface EditionInfo {
   documents?: boolean
   /** Desktop only: Pro plan unlocked (paid licence or 14-day trial). */
   desktop_pro?: boolean
+  /** Server builds only: "pro" or "enterprise" — the edition this binary runs
+   *  as, even after a trial expires and `edition` falls back to "community". */
+  server_edition?: 'pro' | 'enterprise'
+  /** Server builds only: the trial ran out and no valid license is installed. */
+  trial_expired?: boolean
   desktop_plan?: string
   desktop_trial_available?: boolean
   desktop_trial_expired?: boolean
@@ -81,6 +86,15 @@ export function useEdition() {
     isPro: data?.edition === 'pro' || data?.edition === 'enterprise',
     isEnterprise: data?.edition === 'enterprise',
     edition: data?.edition ?? 'community',
+    /** Server builds only: Pro/Enterprise binary, regardless of whether the
+     *  license or trial is currently active. Keeps the License page reachable
+     *  after a trial expires so a license can be installed. */
+    canManageLicense:
+      data?.server_edition === 'pro' || data?.server_edition === 'enterprise',
+    serverEdition: data?.server_edition ?? 'community',
+    /** Server builds only: trial ended without a license; drives the admin
+     *  banner that replaced the silent drop to community mode. */
+    serverTrialExpired: data?.trial_expired ?? false,
     version: data?.version ?? '',
     ssoEnabled: data?.sso_enabled ?? false,
     ldapEnabled: data?.ldap_enabled ?? false,

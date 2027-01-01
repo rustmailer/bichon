@@ -1920,6 +1920,7 @@
     "statusValid": "Voimassa",
     "trialDays": "Kokeilupäivät",
     "trialDaysRemaining": "{{days}} päivää jäljellä",
+    "trialExpiredBanner": "{{product}}-kokeiluaikasi on päättynyt. Maksulliset toiminnot ovat pois päältä, kunnes lisenssi asennetaan; arkistoidut tietosi säilytetään.",
     "updatesUntil": "Päivitykset asti",
     "upload": "Lataa",
     "uploadDesc": "Lataa lisenssitiedostosi tai liitä sisältö suoraan päivitysten ottamiseksi käyttöön.",

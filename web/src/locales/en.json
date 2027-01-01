@@ -1920,6 +1920,7 @@
     "statusValid": "Valid",
     "trialDays": "Trial days",
     "trialDaysRemaining": "{{days}} days remaining",
+    "trialExpiredBanner": "Your {{product}} trial has ended. Paid features are switched off until a license is installed; your archived data is kept.",
     "updatesUntil": "Updates until",
     "upload": "Upload",
     "uploadDesc": "Upload your license file or paste the content directly to apply updates.",

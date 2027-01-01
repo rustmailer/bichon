@@ -20,6 +20,7 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { useIsTopNav } from '@/context/nav-layout-context'
+import { TrialExpiredBanner } from '@/components/trial-expired-banner'
 
 interface MainProps extends React.HTMLAttributes<HTMLElement> {
   fixed?: boolean;
@@ -27,7 +28,7 @@ interface MainProps extends React.HTMLAttributes<HTMLElement> {
   ref?: React.Ref<HTMLElement>;
 }
 
-export const Main = ({ fixed, higher, ...props }: MainProps) => {
+export const Main = ({ fixed, higher, children, ...props }: MainProps) => {
   // The top bar replaces the fixed page header, so its 16 (or 12) unit
   // clearance above the content is no longer needed.
   const topNav = useIsTopNav();
@@ -40,7 +41,10 @@ export const Main = ({ fixed, higher, ...props }: MainProps) => {
         fixed && 'fixed-main flex flex-col flex-grow overflow-hidden'
       )}
       {...props}
-    />
+    >
+      <TrialExpiredBanner />
+      {children}
+    </main>
   );
 };
 

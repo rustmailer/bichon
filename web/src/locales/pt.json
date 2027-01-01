@@ -1920,6 +1920,7 @@
     "statusValid": "Válida",
     "trialDays": "Dias de avaliação",
     "trialDaysRemaining": "{{days}} dias restantes",
+    "trialExpiredBanner": "Seu período de avaliação do {{product}} terminou. Os recursos pagos ficam desativados até que uma licença seja instalada; seus dados arquivados são mantidos.",
     "updatesUntil": "Atualizações até",
     "upload": "Enviar",
     "uploadDesc": "Envie seu arquivo de licença ou cole o conteúdo diretamente para aplicar atualizações.",

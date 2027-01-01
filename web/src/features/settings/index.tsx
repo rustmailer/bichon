@@ -39,7 +39,7 @@ const iconSize = 16
 export default function Settings() {
   const { t } = useTranslation()
   const { canGlobal } = useCurrentUser()
-  const { isPro, isEnterprise, isDesktop } = useEdition()
+  const { isPro, isEnterprise, isDesktop, canManageLicense } = useEdition()
   const { pathname } = useLocation()
   const topNav = useIsTopNav()
 
@@ -179,11 +179,14 @@ export default function Settings() {
       visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
+      // Stays visible on a Pro/Enterprise server even after the trial expires
+      // (when `isPro` is false), so an admin can see the status and install a
+      // license instead of silently losing the page.
       title: t('navigation.license'),
       href: '/settings/license',
       icon: <BadgeCheck size={iconSize} />,
       group: groups.administration,
-      visible: isPro && (canGlobal('system:root') || canGlobal('user:manage')),
+      visible: canManageLicense && (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('navigation.apiDocs'),

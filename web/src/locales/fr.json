@@ -1920,6 +1920,7 @@
     "statusValid": "Valide",
     "trialDays": "Jours d'essai",
     "trialDaysRemaining": "{{days}} jours restants",
+    "trialExpiredBanner": "Votre période d'essai {{product}} est terminée. Les fonctionnalités payantes sont désactivées jusqu'à l'installation d'une licence ; vos données archivées sont conservées.",
     "updatesUntil": "Mises à jour jusqu'au",
     "upload": "Télécharger",
     "uploadDesc": "Téléchargez votre fichier de licence ou collez directement le contenu pour appliquer les mises à jour.",

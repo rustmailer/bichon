@@ -1920,6 +1920,7 @@
     "statusValid": "Giltig",
     "trialDays": "Testdagar",
     "trialDaysRemaining": "{{days}} dagar kvar",
+    "trialExpiredBanner": "Din testperiod för {{product}} har gått ut. Betalda funktioner är avstängda tills en licens installeras; dina arkiverade data behålls.",
     "updatesUntil": "Uppdateringar till",
     "upload": "Ladda upp",
     "uploadDesc": "Ladda upp din licensfil eller klistra in innehållet direkt för att tillämpa uppdateringar.",
