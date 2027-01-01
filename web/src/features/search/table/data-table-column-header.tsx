@@ -56,7 +56,12 @@ export function DataTableColumnHeader<TData, TValue>({
       <TooltipProvider delayDuration={0}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className={cn('min-w-0 truncate text-xs', className)}>{title}</div>
+            <span
+              data-header-title
+              className={cn('inline-block max-w-full truncate text-xs', className)}
+            >
+              {title}
+            </span>
           </TooltipTrigger>
           <TooltipContent className='max-w-xs'>{title}</TooltipContent>
         </Tooltip>
@@ -75,7 +80,7 @@ export function DataTableColumnHeader<TData, TValue>({
                         <TooltipProvider delayDuration={0}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className='min-w-0 truncate'>{title}</span>
+                  <span data-header-title className='min-w-0 truncate'>{title}</span>
                 </TooltipTrigger>
                 <TooltipContent className='max-w-xs'>{title}</TooltipContent>
               </Tooltip>

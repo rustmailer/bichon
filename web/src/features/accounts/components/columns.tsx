@@ -44,7 +44,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
       cell: ({ row }) => <FavoriteStarAction accountId={row.original.id} />,
       enableSorting: false,
       enableHiding: false,
-      meta: { className: 'text-center', weight: 0.4 },
+      meta: { className: 'text-center', weight: 0.4, minWidth: 32 },
     },
     {
       // Never shown: the toolbar's "Favorites only" toggle filters on it.
@@ -242,7 +242,7 @@ export function useColumns(): ColumnDef<AccountModel>[] {
     {
       id: 'actions',
       cell: DataTableRowActions,
-      meta: { className: 'text-center', weight: 0.45 },
+      meta: { className: 'text-center', weight: 0.45, minWidth: 48 },
     },
   ]
 }
