@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import { useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useBranding } from '@/hooks/use-branding'
 import { useBrandLogo } from '@/hooks/use-brand-logo'
@@ -33,6 +33,16 @@ import { cn } from '@/lib/utils'
 import { useSidebarData } from './data/sidebar-data'
 import { HeaderActions } from './fixed-header'
 import type { NavItem, NavLink } from './types'
+
+const HOVER_OPEN_DELAY_MS = 120
+const HOVER_CLOSE_DELAY_MS = 150
+/**
+ * A touch panel that reports itself as a mouse can deliver a duplicate click
+ * or a pointer leave as part of the same tap. Clicks and leaves inside this
+ * window after a menu opened are not treated as "close the menu": otherwise
+ * the dropdown vanished before a sub-item could be tapped (#424).
+ */
+const TAP_GRACE_MS = 500
 
 /** Collapsible entries are flattened: a top bar has no room for a third level. */
 function visibleLinks(items: NavItem[]): NavLink[] {
@@ -58,43 +68,6 @@ function isActive(pathname: string, url?: string) {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
-/**
- * Radix opens the menu on hover and toggles it on click, so clicking a trigger
- * that hover already opened immediately closes it again. Keep it open when the
- * pointer is what opened it; keyboard and touch clicks still toggle as usual.
- */
-function GroupTrigger({
-  title,
-  active,
-}: {
-  title: string
-  active: boolean
-}) {
-  const hoverOpened = useRef(false)
-
-  return (
-    <NavigationMenuTrigger
-      className={cn(
-        'h-9 bg-transparent',
-        active && 'bg-accent text-accent-foreground'
-      )}
-      onPointerEnter={(event) => {
-        hoverOpened.current = event.pointerType === 'mouse'
-      }}
-      onPointerLeave={() => {
-        hoverOpened.current = false
-      }}
-      onClick={(event) => {
-        if (hoverOpened.current && event.currentTarget.dataset.state === 'open') {
-          event.preventDefault()
-        }
-      }}
-    >
-      {title}
-    </NavigationMenuTrigger>
-  )
-}
-
 export function TopNav() {
   const { navGroups } = useSidebarData()
   const { pathname } = useLocation()
@@ -102,6 +75,38 @@ export function TopNav() {
   const { companyName } = useBranding()
   const logo = useBrandLogo()
   const displayName = companyName || editionBrandName(edition)
+
+  // The menu is controlled here because Radix's built-in hover handling
+  // treats touch hardware that emits mouse-style pointer events as "hover
+  // left" right after a tap, closing the menu again (#424). Opening is split
+  // by input: mouse hover opens and leave closes, while click/tap toggles and
+  // stays open until an explicit close (outside tap, Esc, link selection).
+  const [openId, setOpenId] = useState('')
+  const openedByHover = useRef(false)
+  const openedAt = useRef(0)
+  const hoverOpenTimer = useRef<number | undefined>(undefined)
+  const hoverCloseTimer = useRef<number | undefined>(undefined)
+
+  const clearHoverTimers = useCallback(() => {
+    window.clearTimeout(hoverOpenTimer.current)
+    window.clearTimeout(hoverCloseTimer.current)
+  }, [])
+
+  useEffect(() => clearHoverTimers, [clearHoverTimers])
+
+  const handleValueChange = useCallback(
+    (next: string) => {
+      clearHoverTimers()
+      if (next !== '') {
+        openedByHover.current = false
+        openedAt.current = Date.now()
+      } else {
+        openedByHover.current = false
+      }
+      setOpenId(next)
+    },
+    [clearHoverTimers]
+  )
 
   return (
     <header className='relative z-40 flex h-14 shrink-0 items-center gap-4 border-b bg-background px-4'>
@@ -116,16 +121,82 @@ export function TopNav() {
         </span>
       </Link>
 
-      <NavigationMenu viewport={false} className='max-w-full justify-start'>
+      <NavigationMenu
+        viewport={false}
+        activationMode='manual'
+        value={openId}
+        onValueChange={handleValueChange}
+        className='max-w-full justify-start'
+      >
         <NavigationMenuList className='justify-start'>
           {navGroups.map((group) => {
             const links = visibleLinks(group.items)
             if (links.length === 0) return null
             const groupActive = links.some((link) => isActive(pathname, link.url))
+            const open = openId === group.id
 
             return (
-              <NavigationMenuItem key={group.id} className='relative'>
-                <GroupTrigger title={group.title} active={groupActive} />
+              <NavigationMenuItem
+                key={group.id}
+                value={group.id}
+                className='relative'
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'mouse') return
+                  window.clearTimeout(hoverCloseTimer.current)
+                  window.clearTimeout(hoverOpenTimer.current)
+                  if (open) return
+                  hoverOpenTimer.current = window.setTimeout(() => {
+                    openedByHover.current = true
+                    openedAt.current = Date.now()
+                    setOpenId(group.id)
+                  }, HOVER_OPEN_DELAY_MS)
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'mouse') return
+                  window.clearTimeout(hoverOpenTimer.current)
+                  window.clearTimeout(hoverCloseTimer.current)
+                  // Only hover-opened menus close on leave: a click/tap-opened
+                  // menu stays until an explicit close, so the stray leave of a
+                  // touch panel cannot dismiss it.
+                  if (!openedByHover.current) return
+                  hoverCloseTimer.current = window.setTimeout(() => {
+                    openedByHover.current = false
+                    setOpenId((prev) => (prev === group.id ? '' : prev))
+                  }, HOVER_CLOSE_DELAY_MS)
+                }}
+              >
+                <NavigationMenuTrigger
+                  className={cn(
+                    'h-9 bg-transparent',
+                    groupActive && 'bg-accent text-accent-foreground'
+                  )}
+                  onPointerDown={(event) => {
+                    window.clearTimeout(hoverOpenTimer.current)
+                    if (event.pointerType !== 'mouse') {
+                      window.clearTimeout(hoverCloseTimer.current)
+                    }
+                  }}
+                  onClick={(event) => {
+                    const state = (event.currentTarget as HTMLElement).dataset.state
+                    if (state !== 'open') return
+                    if (openedByHover.current) {
+                      // Clicking a hover-opened menu pins it open instead of
+                      // closing it (and protects a touch panel whose press
+                      // lasted long enough to trigger the hover-open).
+                      window.clearTimeout(hoverCloseTimer.current)
+                      openedByHover.current = false
+                      event.preventDefault()
+                      return
+                    }
+                    // Keyboard activation reports detail 0 and always toggles.
+                    const fromPointer = event.detail > 0
+                    if (fromPointer && Date.now() - openedAt.current < TAP_GRACE_MS) {
+                      event.preventDefault()
+                    }
+                  }}
+                >
+                  {group.title}
+                </NavigationMenuTrigger>
                 {/* Anchored to its own trigger: each group's list opens right
                     below that group instead of at one shared panel position. */}
                 <NavigationMenuContent className='top-full mt-1 w-64 rounded-md border bg-popover p-2 shadow-md md:w-64'>
