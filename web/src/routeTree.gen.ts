@@ -10,211 +10,218 @@
 
 import { createFileRoute } from '@tanstack/react-router'
 
-// Import Routes
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAttachmentIndexRouteImport } from './routes/_authenticated/attachment/index'
+import { Route as AuthenticatedBackupIndexRouteImport } from './routes/_authenticated/backup/index'
+import { Route as AuthenticatedExportsIndexRouteImport } from './routes/_authenticated/exports/index'
+import { Route as AuthenticatedImportIndexRouteImport } from './routes/_authenticated/import/index'
+import { Route as AuthenticatedMailboxIndexRouteImport } from './routes/_authenticated/mailbox/index'
+import { Route as AuthenticatedSearchIndexRouteImport } from './routes/_authenticated/search/index'
 
-import { Route as rootRoute } from './routes/__root'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated/route'
-import { Route as AuthenticatedIndexImport } from './routes/_authenticated/index'
-import { Route as authSignInImport } from './routes/(auth)/sign-in'
-import { Route as auth500Import } from './routes/(auth)/500'
-import { Route as AuthenticatedSearchIndexImport } from './routes/_authenticated/search/index'
-import { Route as AuthenticatedMailboxIndexImport } from './routes/_authenticated/mailbox/index'
-import { Route as AuthenticatedImportIndexImport } from './routes/_authenticated/import/index'
-import { Route as AuthenticatedExportsIndexImport } from './routes/_authenticated/exports/index'
-import { Route as AuthenticatedBackupIndexImport } from './routes/_authenticated/backup/index'
-import { Route as AuthenticatedAttachmentIndexImport } from './routes/_authenticated/attachment/index'
-
-// Create Virtual Routes
-
-const AuthenticatedTimestampAnchorLazyImport = createFileRoute(
-  '/_authenticated/timestamp-anchor',
-)()
-const AuthenticatedLegalHoldLazyImport = createFileRoute(
-  '/_authenticated/legal-hold',
-)()
-const AuthenticatedIntegrityLazyImport = createFileRoute(
-  '/_authenticated/integrity',
-)()
-const AuthenticatedConfigurationLazyImport = createFileRoute(
-  '/_authenticated/configuration',
-)()
-const AuthenticatedComplianceExportLazyImport = createFileRoute(
-  '/_authenticated/compliance-export',
-)()
-const AuthenticatedComplianceDashboardLazyImport = createFileRoute(
-  '/_authenticated/compliance-dashboard',
-)()
-const AuthenticatedAuditLogLazyImport = createFileRoute(
-  '/_authenticated/audit-log',
-)()
-const AuthenticatedApprovalsLazyImport = createFileRoute(
-  '/_authenticated/approvals',
-)()
-const AuthenticatedAnalyticsLazyImport = createFileRoute(
+const errors401LazyRouteImport = createFileRoute('/(errors)/401')()
+const errors403LazyRouteImport = createFileRoute('/(errors)/403')()
+const errors404LazyRouteImport = createFileRoute('/(errors)/404')()
+const errors500LazyRouteImport = createFileRoute('/(errors)/500')()
+const errors503LazyRouteImport = createFileRoute('/(errors)/503')()
+const AuthenticatedAnalyticsLazyRouteImport = createFileRoute(
   '/_authenticated/analytics',
 )()
-const AuthenticatedDocumentsLazyImport = createFileRoute(
+const AuthenticatedApprovalsLazyRouteImport = createFileRoute(
+  '/_authenticated/approvals',
+)()
+const AuthenticatedAuditLogLazyRouteImport = createFileRoute(
+  '/_authenticated/audit-log',
+)()
+const AuthenticatedComplianceDashboardLazyRouteImport = createFileRoute(
+  '/_authenticated/compliance-dashboard',
+)()
+const AuthenticatedComplianceExportLazyRouteImport = createFileRoute(
+  '/_authenticated/compliance-export',
+)()
+const AuthenticatedConfigurationLazyRouteImport = createFileRoute(
+  '/_authenticated/configuration',
+)()
+const AuthenticatedDocumentsLazyRouteImport = createFileRoute(
   '/_authenticated/documents',
 )()
-const errors503LazyImport = createFileRoute('/(errors)/503')()
-const errors500LazyImport = createFileRoute('/(errors)/500')()
-const errors404LazyImport = createFileRoute('/(errors)/404')()
-const errors403LazyImport = createFileRoute('/(errors)/403')()
-const errors401LazyImport = createFileRoute('/(errors)/401')()
-const AuthenticatedUsersRouteLazyImport = createFileRoute(
-  '/_authenticated/users',
+const AuthenticatedIntegrityLazyRouteImport = createFileRoute(
+  '/_authenticated/integrity',
 )()
-const AuthenticatedSettingsRouteLazyImport = createFileRoute(
+const AuthenticatedLegalHoldLazyRouteImport = createFileRoute(
+  '/_authenticated/legal-hold',
+)()
+const AuthenticatedSettingsRouteLazyRouteImport = createFileRoute(
   '/_authenticated/settings',
 )()
-const AuthenticatedUsersIndexLazyImport = createFileRoute(
-  '/_authenticated/users/',
+const AuthenticatedTimestampAnchorLazyRouteImport = createFileRoute(
+  '/_authenticated/timestamp-anchor',
 )()
-const AuthenticatedSettingsIndexLazyImport = createFileRoute(
-  '/_authenticated/settings/',
+const AuthenticatedUsersRouteLazyRouteImport = createFileRoute(
+  '/_authenticated/users',
 )()
-const AuthenticatedOauth2IndexLazyImport = createFileRoute(
-  '/_authenticated/oauth2/',
-)()
-const AuthenticatedOauth2ResultIndexLazyImport = createFileRoute(
-  '/_authenticated/oauth2-result/',
-)()
-const AuthenticatedAccountsIndexLazyImport = createFileRoute(
+const AuthenticatedAccountsIndexLazyRouteImport = createFileRoute(
   '/_authenticated/accounts/',
 )()
-const AuthenticatedUsersRolesLazyImport = createFileRoute(
-  '/_authenticated/users/roles',
-)()
-const AuthenticatedUsersApiTokensLazyImport = createFileRoute(
-  '/_authenticated/users/api-tokens',
-)()
-const AuthenticatedSettingsUpdatesLazyImport = createFileRoute(
-  '/_authenticated/settings/updates',
-)()
-const AuthenticatedSettingsDocumentsLazyImport = createFileRoute(
-  '/_authenticated/settings/documents',
-)()
-const AuthenticatedSettingsSsoLazyImport = createFileRoute(
-  '/_authenticated/settings/sso',
-)()
-const AuthenticatedSettingsSiemLazyImport = createFileRoute(
-  '/_authenticated/settings/siem',
-)()
-const AuthenticatedSettingsProxyLazyImport = createFileRoute(
-  '/_authenticated/settings/proxy',
-)()
-const AuthenticatedSettingsProfileLazyImport = createFileRoute(
-  '/_authenticated/settings/profile',
-)()
-const AuthenticatedSettingsMfaLazyImport = createFileRoute(
-  '/_authenticated/settings/mfa',
-)()
-const AuthenticatedSettingsMcpLazyImport = createFileRoute(
-  '/_authenticated/settings/mcp',
-)()
-const AuthenticatedSettingsLicenseLazyImport = createFileRoute(
-  '/_authenticated/settings/license',
-)()
-const AuthenticatedSettingsLdapLazyImport = createFileRoute(
-  '/_authenticated/settings/ldap',
-)()
-const AuthenticatedSettingsJournalLazyImport = createFileRoute(
-  '/_authenticated/settings/journal',
-)()
-const AuthenticatedSettingsConfigurationsLazyImport = createFileRoute(
-  '/_authenticated/settings/configurations',
-)()
-const AuthenticatedSettingsBrandingLazyImport = createFileRoute(
-  '/_authenticated/settings/branding',
-)()
-const AuthenticatedSettingsApprovalsLazyImport = createFileRoute(
-  '/_authenticated/settings/approvals',
-)()
-const AuthenticatedSettingsAppearanceLazyImport = createFileRoute(
-  '/_authenticated/settings/appearance',
-)()
-const AuthenticatedSettingsApiTokensLazyImport = createFileRoute(
-  '/_authenticated/settings/api-tokens',
-)()
-const AuthenticatedSettingsApiDocsLazyImport = createFileRoute(
-  '/_authenticated/settings/api-docs',
-)()
-const AuthenticatedSettingsAccessLazyImport = createFileRoute(
-  '/_authenticated/settings/access',
-)()
-const AuthenticatedAccountsNewLazyImport = createFileRoute(
+const AuthenticatedAccountsNewLazyRouteImport = createFileRoute(
   '/_authenticated/accounts/new',
 )()
-const AuthenticatedAccountsIdSettingsLazyImport = createFileRoute(
+const AuthenticatedOauth2ResultIndexLazyRouteImport = createFileRoute(
+  '/_authenticated/oauth2-result/',
+)()
+const AuthenticatedOauth2IndexLazyRouteImport = createFileRoute(
+  '/_authenticated/oauth2/',
+)()
+const AuthenticatedSettingsIndexLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/',
+)()
+const AuthenticatedSettingsAccessLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/access',
+)()
+const AuthenticatedSettingsApiDocsLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/api-docs',
+)()
+const AuthenticatedSettingsApiTokensLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/api-tokens',
+)()
+const AuthenticatedSettingsAppearanceLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/appearance',
+)()
+const AuthenticatedSettingsApprovalsLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/approvals',
+)()
+const AuthenticatedSettingsBrandingLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/branding',
+)()
+const AuthenticatedSettingsConfigurationsLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/configurations',
+)()
+const AuthenticatedSettingsDocumentsLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/documents',
+)()
+const AuthenticatedSettingsEditionsLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/editions',
+)()
+const AuthenticatedSettingsJournalLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/journal',
+)()
+const AuthenticatedSettingsLdapLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/ldap',
+)()
+const AuthenticatedSettingsLicenseLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/license',
+)()
+const AuthenticatedSettingsMcpLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/mcp',
+)()
+const AuthenticatedSettingsMfaLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/mfa',
+)()
+const AuthenticatedSettingsProfileLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/profile',
+)()
+const AuthenticatedSettingsProxyLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/proxy',
+)()
+const AuthenticatedSettingsSiemLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/siem',
+)()
+const AuthenticatedSettingsSsoLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/sso',
+)()
+const AuthenticatedSettingsUpdatesLazyRouteImport = createFileRoute(
+  '/_authenticated/settings/updates',
+)()
+const AuthenticatedUsersIndexLazyRouteImport = createFileRoute(
+  '/_authenticated/users/',
+)()
+const AuthenticatedUsersApiTokensLazyRouteImport = createFileRoute(
+  '/_authenticated/users/api-tokens',
+)()
+const AuthenticatedUsersRolesLazyRouteImport = createFileRoute(
+  '/_authenticated/users/roles',
+)()
+const AuthenticatedAccountsIdSettingsLazyRouteImport = createFileRoute(
   '/_authenticated/accounts/$id/settings',
 )()
 
-// Create/Update Routes
-
-const AuthenticatedRouteRoute = AuthenticatedRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-
-const AuthenticatedIndexRoute = AuthenticatedIndexImport.update({
+const authSignInRoute = authSignInRouteImport.update({
+  id: '/(auth)/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const errors401LazyRoute = errors401LazyRouteImport
+  .update({
+    id: '/(errors)/401',
+    path: '/401',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+  .lazy(() => import('./routes/(errors)/401.lazy').then((d) => d.Route))
+const errors403LazyRoute = errors403LazyRouteImport
+  .update({
+    id: '/(errors)/403',
+    path: '/403',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+  .lazy(() => import('./routes/(errors)/403.lazy').then((d) => d.Route))
+const errors404LazyRoute = errors404LazyRouteImport
+  .update({
+    id: '/(errors)/404',
+    path: '/404',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+  .lazy(() => import('./routes/(errors)/404.lazy').then((d) => d.Route))
+const errors500LazyRoute = errors500LazyRouteImport
+  .update({
+    id: '/(errors)/500',
+    path: '/500',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+  .lazy(() => import('./routes/(errors)/500.lazy').then((d) => d.Route))
+const errors503LazyRoute = errors503LazyRouteImport
+  .update({
+    id: '/(errors)/503',
+    path: '/503',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+  .lazy(() => import('./routes/(errors)/503.lazy').then((d) => d.Route))
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-
-const AuthenticatedTimestampAnchorLazyRoute =
-  AuthenticatedTimestampAnchorLazyImport.update({
-    id: '/timestamp-anchor',
-    path: '/timestamp-anchor',
+const AuthenticatedAnalyticsLazyRoute =
+  AuthenticatedAnalyticsLazyRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/timestamp-anchor.lazy').then(
-      (d) => d.Route,
-    ),
+    import('./routes/_authenticated/analytics.lazy').then((d) => d.Route),
   )
-
-const AuthenticatedLegalHoldLazyRoute = AuthenticatedLegalHoldLazyImport.update(
-  {
-    id: '/legal-hold',
-    path: '/legal-hold',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any,
-).lazy(() =>
-  import('./routes/_authenticated/legal-hold.lazy').then((d) => d.Route),
-)
-
-const AuthenticatedIntegrityLazyRoute = AuthenticatedIntegrityLazyImport.update(
-  {
-    id: '/integrity',
-    path: '/integrity',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any,
-).lazy(() =>
-  import('./routes/_authenticated/integrity.lazy').then((d) => d.Route),
-)
-
-const AuthenticatedConfigurationLazyRoute =
-  AuthenticatedConfigurationLazyImport.update({
-    id: '/configuration',
-    path: '/configuration',
+const AuthenticatedApprovalsLazyRoute =
+  AuthenticatedApprovalsLazyRouteImport.update({
+    id: '/approvals',
+    path: '/approvals',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/configuration.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/approvals.lazy').then((d) => d.Route),
   )
-
-const AuthenticatedComplianceExportLazyRoute =
-  AuthenticatedComplianceExportLazyImport.update({
-    id: '/compliance-export',
-    path: '/compliance-export',
+const AuthenticatedAuditLogLazyRoute =
+  AuthenticatedAuditLogLazyRouteImport.update({
+    id: '/audit-log',
+    path: '/audit-log',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/compliance-export.lazy').then(
-      (d) => d.Route,
-    ),
+    import('./routes/_authenticated/audit-log.lazy').then((d) => d.Route),
   )
-
 const AuthenticatedComplianceDashboardLazyRoute =
-  AuthenticatedComplianceDashboardLazyImport.update({
+  AuthenticatedComplianceDashboardLazyRouteImport.update({
     id: '/compliance-dashboard',
     path: '/compliance-dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
@@ -223,143 +230,122 @@ const AuthenticatedComplianceDashboardLazyRoute =
       (d) => d.Route,
     ),
   )
-
-const AuthenticatedAuditLogLazyRoute = AuthenticatedAuditLogLazyImport.update({
-  id: '/audit-log',
-  path: '/audit-log',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any).lazy(() =>
-  import('./routes/_authenticated/audit-log.lazy').then((d) => d.Route),
-)
-
-const AuthenticatedApprovalsLazyRoute = AuthenticatedApprovalsLazyImport.update(
-  {
-    id: '/approvals',
-    path: '/approvals',
+const AuthenticatedComplianceExportLazyRoute =
+  AuthenticatedComplianceExportLazyRouteImport.update({
+    id: '/compliance-export',
+    path: '/compliance-export',
     getParentRoute: () => AuthenticatedRouteRoute,
-  } as any,
-).lazy(() =>
-  import('./routes/_authenticated/approvals.lazy').then((d) => d.Route),
-)
-
-const AuthenticatedAnalyticsLazyRoute = AuthenticatedAnalyticsLazyImport.update(
-  {
-    id: '/analytics',
-    path: '/analytics',
+  } as any).lazy(() =>
+    import('./routes/_authenticated/compliance-export.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedConfigurationLazyRoute =
+  AuthenticatedConfigurationLazyRouteImport.update({
+    id: '/configuration',
+    path: '/configuration',
     getParentRoute: () => AuthenticatedRouteRoute,
-  } as any,
-).lazy(() =>
-  import('./routes/_authenticated/analytics.lazy').then((d) => d.Route),
-)
-
+  } as any).lazy(() =>
+    import('./routes/_authenticated/configuration.lazy').then((d) => d.Route),
+  )
 const AuthenticatedDocumentsLazyRoute =
-  AuthenticatedDocumentsLazyImport.update({
+  AuthenticatedDocumentsLazyRouteImport.update({
     id: '/documents',
     path: '/documents',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/documents.lazy').then((d) => d.Route),
   )
-
-const errors503LazyRoute = errors503LazyImport
-  .update({
-    id: '/(errors)/503',
-    path: '/503',
-    getParentRoute: () => rootRoute,
-  } as any)
-  .lazy(() => import('./routes/(errors)/503.lazy').then((d) => d.Route))
-
-const errors500LazyRoute = errors500LazyImport
-  .update({
-    id: '/(errors)/500',
-    path: '/500',
-    getParentRoute: () => rootRoute,
-  } as any)
-  .lazy(() => import('./routes/(errors)/500.lazy').then((d) => d.Route))
-
-const errors404LazyRoute = errors404LazyImport
-  .update({
-    id: '/(errors)/404',
-    path: '/404',
-    getParentRoute: () => rootRoute,
-  } as any)
-  .lazy(() => import('./routes/(errors)/404.lazy').then((d) => d.Route))
-
-const errors403LazyRoute = errors403LazyImport
-  .update({
-    id: '/(errors)/403',
-    path: '/403',
-    getParentRoute: () => rootRoute,
-  } as any)
-  .lazy(() => import('./routes/(errors)/403.lazy').then((d) => d.Route))
-
-const errors401LazyRoute = errors401LazyImport
-  .update({
-    id: '/(errors)/401',
-    path: '/401',
-    getParentRoute: () => rootRoute,
-  } as any)
-  .lazy(() => import('./routes/(errors)/401.lazy').then((d) => d.Route))
-
-const AuthenticatedUsersRouteLazyRoute =
-  AuthenticatedUsersRouteLazyImport.update({
-    id: '/users',
-    path: '/users',
+const AuthenticatedIntegrityLazyRoute =
+  AuthenticatedIntegrityLazyRouteImport.update({
+    id: '/integrity',
+    path: '/integrity',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/users/route.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/integrity.lazy').then((d) => d.Route),
   )
-
+const AuthenticatedLegalHoldLazyRoute =
+  AuthenticatedLegalHoldLazyRouteImport.update({
+    id: '/legal-hold',
+    path: '/legal-hold',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/legal-hold.lazy').then((d) => d.Route),
+  )
 const AuthenticatedSettingsRouteLazyRoute =
-  AuthenticatedSettingsRouteLazyImport.update({
+  AuthenticatedSettingsRouteLazyRouteImport.update({
     id: '/settings',
     path: '/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/settings/route.lazy').then((d) => d.Route),
   )
-
-const authSignInRoute = authSignInImport.update({
-  id: '/(auth)/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const auth500Route = auth500Import.update({
-  id: '/(auth)/500',
-  path: '/500',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const AuthenticatedUsersIndexLazyRoute =
-  AuthenticatedUsersIndexLazyImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/users/index.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsIndexLazyRoute =
-  AuthenticatedSettingsIndexLazyImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/index.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedOauth2IndexLazyRoute =
-  AuthenticatedOauth2IndexLazyImport.update({
-    id: '/oauth2/',
-    path: '/oauth2/',
+const AuthenticatedTimestampAnchorLazyRoute =
+  AuthenticatedTimestampAnchorLazyRouteImport.update({
+    id: '/timestamp-anchor',
+    path: '/timestamp-anchor',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/oauth2/index.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/timestamp-anchor.lazy').then(
+      (d) => d.Route,
+    ),
   )
-
+const AuthenticatedUsersRouteLazyRoute =
+  AuthenticatedUsersRouteLazyRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/users/route.lazy').then((d) => d.Route),
+  )
+const AuthenticatedAccountsIndexLazyRoute =
+  AuthenticatedAccountsIndexLazyRouteImport.update({
+    id: '/accounts/',
+    path: '/accounts/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/accounts/index.lazy').then((d) => d.Route),
+  )
+const AuthenticatedAccountsNewLazyRoute =
+  AuthenticatedAccountsNewLazyRouteImport.update({
+    id: '/accounts/new',
+    path: '/accounts/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/accounts/new.lazy').then((d) => d.Route),
+  )
+const AuthenticatedAttachmentIndexRoute =
+  AuthenticatedAttachmentIndexRouteImport.update({
+    id: '/attachment/',
+    path: '/attachment/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedBackupIndexRoute =
+  AuthenticatedBackupIndexRouteImport.update({
+    id: '/backup/',
+    path: '/backup/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedExportsIndexRoute =
+  AuthenticatedExportsIndexRouteImport.update({
+    id: '/exports/',
+    path: '/exports/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedImportIndexRoute =
+  AuthenticatedImportIndexRouteImport.update({
+    id: '/import/',
+    path: '/import/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMailboxIndexRoute =
+  AuthenticatedMailboxIndexRouteImport.update({
+    id: '/mailbox/',
+    path: '/mailbox/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOauth2ResultIndexLazyRoute =
-  AuthenticatedOauth2ResultIndexLazyImport.update({
+  AuthenticatedOauth2ResultIndexLazyRouteImport.update({
     id: '/oauth2-result/',
     path: '/oauth2-result/',
     getParentRoute: () => AuthenticatedRouteRoute,
@@ -368,239 +354,38 @@ const AuthenticatedOauth2ResultIndexLazyRoute =
       (d) => d.Route,
     ),
   )
-
-const AuthenticatedAccountsIndexLazyRoute =
-  AuthenticatedAccountsIndexLazyImport.update({
-    id: '/accounts/',
-    path: '/accounts/',
+const AuthenticatedOauth2IndexLazyRoute =
+  AuthenticatedOauth2IndexLazyRouteImport.update({
+    id: '/oauth2/',
+    path: '/oauth2/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/accounts/index.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/oauth2/index.lazy').then((d) => d.Route),
   )
-
-const AuthenticatedSearchIndexRoute = AuthenticatedSearchIndexImport.update({
-  id: '/search/',
-  path: '/search/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
-const AuthenticatedMailboxIndexRoute = AuthenticatedMailboxIndexImport.update({
-  id: '/mailbox/',
-  path: '/mailbox/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
-const AuthenticatedImportIndexRoute = AuthenticatedImportIndexImport.update({
-  id: '/import/',
-  path: '/import/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
-const AuthenticatedExportsIndexRoute = AuthenticatedExportsIndexImport.update({
-  id: '/exports/',
-  path: '/exports/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
-const AuthenticatedBackupIndexRoute = AuthenticatedBackupIndexImport.update({
-  id: '/backup/',
-  path: '/backup/',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-
-const AuthenticatedAttachmentIndexRoute =
-  AuthenticatedAttachmentIndexImport.update({
-    id: '/attachment/',
-    path: '/attachment/',
+const AuthenticatedSearchIndexRoute =
+  AuthenticatedSearchIndexRouteImport.update({
+    id: '/search/',
+    path: '/search/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-
-const AuthenticatedUsersRolesLazyRoute =
-  AuthenticatedUsersRolesLazyImport.update({
-    id: '/roles',
-    path: '/roles',
-    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/users/roles.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedUsersApiTokensLazyRoute =
-  AuthenticatedUsersApiTokensLazyImport.update({
-    id: '/api-tokens',
-    path: '/api-tokens',
-    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/users/api-tokens.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsUpdatesLazyRoute =
-  AuthenticatedSettingsUpdatesLazyImport.update({
-    id: '/updates',
-    path: '/updates',
+const AuthenticatedSettingsIndexLazyRoute =
+  AuthenticatedSettingsIndexLazyRouteImport.update({
+    id: '/',
+    path: '/',
     getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/settings/updates.lazy').then(
-      (d) => d.Route,
-    ),
+    import('./routes/_authenticated/settings/index.lazy').then((d) => d.Route),
   )
-
-const AuthenticatedSettingsDocumentsLazyRoute =
-  AuthenticatedSettingsDocumentsLazyImport.update({
-    id: '/documents',
-    path: '/documents',
+const AuthenticatedSettingsAccessLazyRoute =
+  AuthenticatedSettingsAccessLazyRouteImport.update({
+    id: '/access',
+    path: '/access',
     getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/settings/documents.lazy').then(
-      (d) => d.Route,
-    ),
+    import('./routes/_authenticated/settings/access.lazy').then((d) => d.Route),
   )
-
-const AuthenticatedSettingsSsoLazyRoute =
-  AuthenticatedSettingsSsoLazyImport.update({
-    id: '/sso',
-    path: '/sso',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/sso.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsSiemLazyRoute =
-  AuthenticatedSettingsSiemLazyImport.update({
-    id: '/siem',
-    path: '/siem',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/siem.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsProxyLazyRoute =
-  AuthenticatedSettingsProxyLazyImport.update({
-    id: '/proxy',
-    path: '/proxy',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/proxy.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsProfileLazyRoute =
-  AuthenticatedSettingsProfileLazyImport.update({
-    id: '/profile',
-    path: '/profile',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/profile.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsMfaLazyRoute =
-  AuthenticatedSettingsMfaLazyImport.update({
-    id: '/mfa',
-    path: '/mfa',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/mfa.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsMcpLazyRoute =
-  AuthenticatedSettingsMcpLazyImport.update({
-    id: '/mcp',
-    path: '/mcp',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/mcp.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsLicenseLazyRoute =
-  AuthenticatedSettingsLicenseLazyImport.update({
-    id: '/license',
-    path: '/license',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/license.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsLdapLazyRoute =
-  AuthenticatedSettingsLdapLazyImport.update({
-    id: '/ldap',
-    path: '/ldap',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/ldap.lazy').then((d) => d.Route),
-  )
-
-const AuthenticatedSettingsJournalLazyRoute =
-  AuthenticatedSettingsJournalLazyImport.update({
-    id: '/journal',
-    path: '/journal',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/journal.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsConfigurationsLazyRoute =
-  AuthenticatedSettingsConfigurationsLazyImport.update({
-    id: '/configurations',
-    path: '/configurations',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/configurations.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsBrandingLazyRoute =
-  AuthenticatedSettingsBrandingLazyImport.update({
-    id: '/branding',
-    path: '/branding',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/branding.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsApprovalsLazyRoute =
-  AuthenticatedSettingsApprovalsLazyImport.update({
-    id: '/approvals',
-    path: '/approvals',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/approvals.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsAppearanceLazyRoute =
-  AuthenticatedSettingsAppearanceLazyImport.update({
-    id: '/appearance',
-    path: '/appearance',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/appearance.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
-const AuthenticatedSettingsApiTokensLazyRoute =
-  AuthenticatedSettingsApiTokensLazyImport.update({
-    id: '/api-tokens',
-    path: '/api-tokens',
-    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/settings/api-tokens.lazy').then(
-      (d) => d.Route,
-    ),
-  )
-
 const AuthenticatedSettingsApiDocsLazyRoute =
-  AuthenticatedSettingsApiDocsLazyImport.update({
+  AuthenticatedSettingsApiDocsLazyRouteImport.update({
     id: '/api-docs',
     path: '/api-docs',
     getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
@@ -609,27 +394,192 @@ const AuthenticatedSettingsApiDocsLazyRoute =
       (d) => d.Route,
     ),
   )
-
-const AuthenticatedSettingsAccessLazyRoute =
-  AuthenticatedSettingsAccessLazyImport.update({
-    id: '/access',
-    path: '/access',
+const AuthenticatedSettingsApiTokensLazyRoute =
+  AuthenticatedSettingsApiTokensLazyRouteImport.update({
+    id: '/api-tokens',
+    path: '/api-tokens',
     getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/settings/access.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/settings/api-tokens.lazy').then(
+      (d) => d.Route,
+    ),
   )
-
-const AuthenticatedAccountsNewLazyRoute =
-  AuthenticatedAccountsNewLazyImport.update({
-    id: '/accounts/new',
-    path: '/accounts/new',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedSettingsAppearanceLazyRoute =
+  AuthenticatedSettingsAppearanceLazyRouteImport.update({
+    id: '/appearance',
+    path: '/appearance',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
   } as any).lazy(() =>
-    import('./routes/_authenticated/accounts/new.lazy').then((d) => d.Route),
+    import('./routes/_authenticated/settings/appearance.lazy').then(
+      (d) => d.Route,
+    ),
   )
-
+const AuthenticatedSettingsApprovalsLazyRoute =
+  AuthenticatedSettingsApprovalsLazyRouteImport.update({
+    id: '/approvals',
+    path: '/approvals',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/approvals.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsBrandingLazyRoute =
+  AuthenticatedSettingsBrandingLazyRouteImport.update({
+    id: '/branding',
+    path: '/branding',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/branding.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsConfigurationsLazyRoute =
+  AuthenticatedSettingsConfigurationsLazyRouteImport.update({
+    id: '/configurations',
+    path: '/configurations',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/configurations.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsDocumentsLazyRoute =
+  AuthenticatedSettingsDocumentsLazyRouteImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/documents.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsEditionsLazyRoute =
+  AuthenticatedSettingsEditionsLazyRouteImport.update({
+    id: '/editions',
+    path: '/editions',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/editions.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsJournalLazyRoute =
+  AuthenticatedSettingsJournalLazyRouteImport.update({
+    id: '/journal',
+    path: '/journal',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/journal.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsLdapLazyRoute =
+  AuthenticatedSettingsLdapLazyRouteImport.update({
+    id: '/ldap',
+    path: '/ldap',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/ldap.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsLicenseLazyRoute =
+  AuthenticatedSettingsLicenseLazyRouteImport.update({
+    id: '/license',
+    path: '/license',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/license.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsMcpLazyRoute =
+  AuthenticatedSettingsMcpLazyRouteImport.update({
+    id: '/mcp',
+    path: '/mcp',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/mcp.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsMfaLazyRoute =
+  AuthenticatedSettingsMfaLazyRouteImport.update({
+    id: '/mfa',
+    path: '/mfa',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/mfa.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsProfileLazyRoute =
+  AuthenticatedSettingsProfileLazyRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/profile.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedSettingsProxyLazyRoute =
+  AuthenticatedSettingsProxyLazyRouteImport.update({
+    id: '/proxy',
+    path: '/proxy',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/proxy.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsSiemLazyRoute =
+  AuthenticatedSettingsSiemLazyRouteImport.update({
+    id: '/siem',
+    path: '/siem',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/siem.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsSsoLazyRoute =
+  AuthenticatedSettingsSsoLazyRouteImport.update({
+    id: '/sso',
+    path: '/sso',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/sso.lazy').then((d) => d.Route),
+  )
+const AuthenticatedSettingsUpdatesLazyRoute =
+  AuthenticatedSettingsUpdatesLazyRouteImport.update({
+    id: '/updates',
+    path: '/updates',
+    getParentRoute: () => AuthenticatedSettingsRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/settings/updates.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedUsersIndexLazyRoute =
+  AuthenticatedUsersIndexLazyRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/users/index.lazy').then((d) => d.Route),
+  )
+const AuthenticatedUsersApiTokensLazyRoute =
+  AuthenticatedUsersApiTokensLazyRouteImport.update({
+    id: '/api-tokens',
+    path: '/api-tokens',
+    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/users/api-tokens.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthenticatedUsersRolesLazyRoute =
+  AuthenticatedUsersRolesLazyRouteImport.update({
+    id: '/roles',
+    path: '/roles',
+    getParentRoute: () => AuthenticatedUsersRouteLazyRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/users/roles.lazy').then((d) => d.Route),
+  )
 const AuthenticatedAccountsIdSettingsLazyRoute =
-  AuthenticatedAccountsIdSettingsLazyImport.update({
+  AuthenticatedAccountsIdSettingsLazyRouteImport.update({
     id: '/accounts/$id/settings',
     path: '/accounts/$id/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
@@ -639,392 +589,730 @@ const AuthenticatedAccountsIdSettingsLazyRoute =
     ),
   )
 
-// Populate the FileRoutesByPath interface
+export interface FileRoutesByFullPath {
+  '/': typeof AuthenticatedIndexRoute
+  '/sign-in': typeof authSignInRoute
+  '/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
+  '/users': typeof AuthenticatedUsersRouteLazyRouteWithChildren
+  '/401': typeof errors401LazyRoute
+  '/403': typeof errors403LazyRoute
+  '/404': typeof errors404LazyRoute
+  '/500': typeof errors500LazyRoute
+  '/503': typeof errors503LazyRoute
+  '/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/approvals': typeof AuthenticatedApprovalsLazyRoute
+  '/audit-log': typeof AuthenticatedAuditLogLazyRoute
+  '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
+  '/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
+  '/configuration': typeof AuthenticatedConfigurationLazyRoute
+  '/documents': typeof AuthenticatedDocumentsLazyRoute
+  '/integrity': typeof AuthenticatedIntegrityLazyRoute
+  '/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
+  '/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
+  '/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
+  '/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
+  '/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
+  '/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
+  '/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
+  '/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
+  '/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
+  '/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
+  '/settings/editions': typeof AuthenticatedSettingsEditionsLazyRoute
+  '/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
+  '/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
+  '/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
+  '/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
+  '/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
+  '/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
+  '/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
+  '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
+  '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
+  '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
+  '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
+  '/attachment/': typeof AuthenticatedAttachmentIndexRoute
+  '/backup/': typeof AuthenticatedBackupIndexRoute
+  '/exports/': typeof AuthenticatedExportsIndexRoute
+  '/import/': typeof AuthenticatedImportIndexRoute
+  '/mailbox/': typeof AuthenticatedMailboxIndexRoute
+  '/search/': typeof AuthenticatedSearchIndexRoute
+  '/accounts/': typeof AuthenticatedAccountsIndexLazyRoute
+  '/oauth2-result/': typeof AuthenticatedOauth2ResultIndexLazyRoute
+  '/oauth2/': typeof AuthenticatedOauth2IndexLazyRoute
+  '/settings/': typeof AuthenticatedSettingsIndexLazyRoute
+  '/users/': typeof AuthenticatedUsersIndexLazyRoute
+  '/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
+}
+export interface FileRoutesByTo {
+  '/sign-in': typeof authSignInRoute
+  '/401': typeof errors401LazyRoute
+  '/403': typeof errors403LazyRoute
+  '/404': typeof errors404LazyRoute
+  '/500': typeof errors500LazyRoute
+  '/503': typeof errors503LazyRoute
+  '/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/approvals': typeof AuthenticatedApprovalsLazyRoute
+  '/audit-log': typeof AuthenticatedAuditLogLazyRoute
+  '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
+  '/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
+  '/configuration': typeof AuthenticatedConfigurationLazyRoute
+  '/documents': typeof AuthenticatedDocumentsLazyRoute
+  '/integrity': typeof AuthenticatedIntegrityLazyRoute
+  '/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
+  '/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
+  '/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
+  '/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
+  '/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
+  '/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
+  '/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
+  '/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
+  '/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
+  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
+  '/settings/editions': typeof AuthenticatedSettingsEditionsLazyRoute
+  '/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
+  '/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
+  '/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
+  '/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
+  '/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
+  '/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
+  '/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
+  '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
+  '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
+  '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
+  '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
+  '/attachment': typeof AuthenticatedAttachmentIndexRoute
+  '/backup': typeof AuthenticatedBackupIndexRoute
+  '/exports': typeof AuthenticatedExportsIndexRoute
+  '/import': typeof AuthenticatedImportIndexRoute
+  '/mailbox': typeof AuthenticatedMailboxIndexRoute
+  '/search': typeof AuthenticatedSearchIndexRoute
+  '/accounts': typeof AuthenticatedAccountsIndexLazyRoute
+  '/oauth2-result': typeof AuthenticatedOauth2ResultIndexLazyRoute
+  '/oauth2': typeof AuthenticatedOauth2IndexLazyRoute
+  '/settings': typeof AuthenticatedSettingsIndexLazyRoute
+  '/users': typeof AuthenticatedUsersIndexLazyRoute
+  '/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/(auth)/sign-in': typeof authSignInRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
+  '/_authenticated/users': typeof AuthenticatedUsersRouteLazyRouteWithChildren
+  '/(errors)/401': typeof errors401LazyRoute
+  '/(errors)/403': typeof errors403LazyRoute
+  '/(errors)/404': typeof errors404LazyRoute
+  '/(errors)/500': typeof errors500LazyRoute
+  '/(errors)/503': typeof errors503LazyRoute
+  '/_authenticated/analytics': typeof AuthenticatedAnalyticsLazyRoute
+  '/_authenticated/approvals': typeof AuthenticatedApprovalsLazyRoute
+  '/_authenticated/audit-log': typeof AuthenticatedAuditLogLazyRoute
+  '/_authenticated/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
+  '/_authenticated/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
+  '/_authenticated/configuration': typeof AuthenticatedConfigurationLazyRoute
+  '/_authenticated/documents': typeof AuthenticatedDocumentsLazyRoute
+  '/_authenticated/integrity': typeof AuthenticatedIntegrityLazyRoute
+  '/_authenticated/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
+  '/_authenticated/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
+  '/_authenticated/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
+  '/_authenticated/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
+  '/_authenticated/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
+  '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
+  '/_authenticated/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
+  '/_authenticated/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
+  '/_authenticated/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
+  '/_authenticated/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
+  '/_authenticated/settings/editions': typeof AuthenticatedSettingsEditionsLazyRoute
+  '/_authenticated/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
+  '/_authenticated/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
+  '/_authenticated/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
+  '/_authenticated/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
+  '/_authenticated/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
+  '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
+  '/_authenticated/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
+  '/_authenticated/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
+  '/_authenticated/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
+  '/_authenticated/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
+  '/_authenticated/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
+  '/_authenticated/users/roles': typeof AuthenticatedUsersRolesLazyRoute
+  '/_authenticated/attachment/': typeof AuthenticatedAttachmentIndexRoute
+  '/_authenticated/backup/': typeof AuthenticatedBackupIndexRoute
+  '/_authenticated/exports/': typeof AuthenticatedExportsIndexRoute
+  '/_authenticated/import/': typeof AuthenticatedImportIndexRoute
+  '/_authenticated/mailbox/': typeof AuthenticatedMailboxIndexRoute
+  '/_authenticated/search/': typeof AuthenticatedSearchIndexRoute
+  '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexLazyRoute
+  '/_authenticated/oauth2-result/': typeof AuthenticatedOauth2ResultIndexLazyRoute
+  '/_authenticated/oauth2/': typeof AuthenticatedOauth2IndexLazyRoute
+  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexLazyRoute
+  '/_authenticated/users/': typeof AuthenticatedUsersIndexLazyRoute
+  '/_authenticated/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/settings'
+    | '/users'
+    | '/401'
+    | '/403'
+    | '/404'
+    | '/500'
+    | '/503'
+    | '/analytics'
+    | '/approvals'
+    | '/audit-log'
+    | '/compliance-dashboard'
+    | '/compliance-export'
+    | '/configuration'
+    | '/documents'
+    | '/integrity'
+    | '/legal-hold'
+    | '/timestamp-anchor'
+    | '/accounts/new'
+    | '/settings/access'
+    | '/settings/api-docs'
+    | '/settings/api-tokens'
+    | '/settings/appearance'
+    | '/settings/approvals'
+    | '/settings/branding'
+    | '/settings/configurations'
+    | '/settings/documents'
+    | '/settings/editions'
+    | '/settings/journal'
+    | '/settings/ldap'
+    | '/settings/license'
+    | '/settings/mcp'
+    | '/settings/mfa'
+    | '/settings/profile'
+    | '/settings/proxy'
+    | '/settings/siem'
+    | '/settings/sso'
+    | '/settings/updates'
+    | '/users/api-tokens'
+    | '/users/roles'
+    | '/attachment/'
+    | '/backup/'
+    | '/exports/'
+    | '/import/'
+    | '/mailbox/'
+    | '/search/'
+    | '/accounts/'
+    | '/oauth2-result/'
+    | '/oauth2/'
+    | '/settings/'
+    | '/users/'
+    | '/accounts/$id/settings'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/sign-in'
+    | '/401'
+    | '/403'
+    | '/404'
+    | '/500'
+    | '/503'
+    | '/analytics'
+    | '/approvals'
+    | '/audit-log'
+    | '/compliance-dashboard'
+    | '/compliance-export'
+    | '/configuration'
+    | '/documents'
+    | '/integrity'
+    | '/legal-hold'
+    | '/timestamp-anchor'
+    | '/'
+    | '/accounts/new'
+    | '/settings/access'
+    | '/settings/api-docs'
+    | '/settings/api-tokens'
+    | '/settings/appearance'
+    | '/settings/approvals'
+    | '/settings/branding'
+    | '/settings/configurations'
+    | '/settings/documents'
+    | '/settings/editions'
+    | '/settings/journal'
+    | '/settings/ldap'
+    | '/settings/license'
+    | '/settings/mcp'
+    | '/settings/mfa'
+    | '/settings/profile'
+    | '/settings/proxy'
+    | '/settings/siem'
+    | '/settings/sso'
+    | '/settings/updates'
+    | '/users/api-tokens'
+    | '/users/roles'
+    | '/attachment'
+    | '/backup'
+    | '/exports'
+    | '/import'
+    | '/mailbox'
+    | '/search'
+    | '/accounts'
+    | '/oauth2-result'
+    | '/oauth2'
+    | '/settings'
+    | '/users'
+    | '/accounts/$id/settings'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/(auth)/sign-in'
+    | '/_authenticated/settings'
+    | '/_authenticated/users'
+    | '/(errors)/401'
+    | '/(errors)/403'
+    | '/(errors)/404'
+    | '/(errors)/500'
+    | '/(errors)/503'
+    | '/_authenticated/analytics'
+    | '/_authenticated/approvals'
+    | '/_authenticated/audit-log'
+    | '/_authenticated/compliance-dashboard'
+    | '/_authenticated/compliance-export'
+    | '/_authenticated/configuration'
+    | '/_authenticated/documents'
+    | '/_authenticated/integrity'
+    | '/_authenticated/legal-hold'
+    | '/_authenticated/timestamp-anchor'
+    | '/_authenticated/'
+    | '/_authenticated/accounts/new'
+    | '/_authenticated/settings/access'
+    | '/_authenticated/settings/api-docs'
+    | '/_authenticated/settings/api-tokens'
+    | '/_authenticated/settings/appearance'
+    | '/_authenticated/settings/approvals'
+    | '/_authenticated/settings/branding'
+    | '/_authenticated/settings/configurations'
+    | '/_authenticated/settings/documents'
+    | '/_authenticated/settings/editions'
+    | '/_authenticated/settings/journal'
+    | '/_authenticated/settings/ldap'
+    | '/_authenticated/settings/license'
+    | '/_authenticated/settings/mcp'
+    | '/_authenticated/settings/mfa'
+    | '/_authenticated/settings/profile'
+    | '/_authenticated/settings/proxy'
+    | '/_authenticated/settings/siem'
+    | '/_authenticated/settings/sso'
+    | '/_authenticated/settings/updates'
+    | '/_authenticated/users/api-tokens'
+    | '/_authenticated/users/roles'
+    | '/_authenticated/attachment/'
+    | '/_authenticated/backup/'
+    | '/_authenticated/exports/'
+    | '/_authenticated/import/'
+    | '/_authenticated/mailbox/'
+    | '/_authenticated/search/'
+    | '/_authenticated/accounts/'
+    | '/_authenticated/oauth2-result/'
+    | '/_authenticated/oauth2/'
+    | '/_authenticated/settings/'
+    | '/_authenticated/users/'
+    | '/_authenticated/accounts/$id/settings'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  authSignInRoute: typeof authSignInRoute
+  errors401LazyRoute: typeof errors401LazyRoute
+  errors403LazyRoute: typeof errors403LazyRoute
+  errors404LazyRoute: typeof errors404LazyRoute
+  errors500LazyRoute: typeof errors500LazyRoute
+  errors503LazyRoute: typeof errors503LazyRoute
+}
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
-      fullPath: ''
-      preLoaderRoute: typeof AuthenticatedRouteImport
-      parentRoute: typeof rootRoute
-    }
-    '/(auth)/500': {
-      id: '/(auth)/500'
-      path: '/500'
-      fullPath: '/500'
-      preLoaderRoute: typeof auth500Import
-      parentRoute: typeof rootRoute
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(auth)/sign-in': {
       id: '/(auth)/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
-      preLoaderRoute: typeof authSignInImport
-      parentRoute: typeof rootRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/users': {
-      id: '/_authenticated/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AuthenticatedUsersRouteLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof authSignInRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/401': {
       id: '/(errors)/401'
       path: '/401'
       fullPath: '/401'
-      preLoaderRoute: typeof errors401LazyImport
-      parentRoute: typeof rootRoute
+      preLoaderRoute: typeof errors401LazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/403': {
       id: '/(errors)/403'
       path: '/403'
       fullPath: '/403'
-      preLoaderRoute: typeof errors403LazyImport
-      parentRoute: typeof rootRoute
+      preLoaderRoute: typeof errors403LazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/404': {
       id: '/(errors)/404'
       path: '/404'
       fullPath: '/404'
-      preLoaderRoute: typeof errors404LazyImport
-      parentRoute: typeof rootRoute
+      preLoaderRoute: typeof errors404LazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/500': {
       id: '/(errors)/500'
       path: '/500'
       fullPath: '/500'
-      preLoaderRoute: typeof errors500LazyImport
-      parentRoute: typeof rootRoute
+      preLoaderRoute: typeof errors500LazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(errors)/503': {
       id: '/(errors)/503'
       path: '/503'
       fullPath: '/503'
-      preLoaderRoute: typeof errors503LazyImport
-      parentRoute: typeof rootRoute
-    }
-    '/_authenticated/analytics': {
-      id: '/_authenticated/analytics'
-      path: '/analytics'
-      fullPath: '/analytics'
-      preLoaderRoute: typeof AuthenticatedAnalyticsLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/documents': {
-      id: '/_authenticated/documents'
-      path: '/documents'
-      fullPath: '/documents'
-      preLoaderRoute: typeof AuthenticatedDocumentsLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/approvals': {
-      id: '/_authenticated/approvals'
-      path: '/approvals'
-      fullPath: '/approvals'
-      preLoaderRoute: typeof AuthenticatedApprovalsLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/audit-log': {
-      id: '/_authenticated/audit-log'
-      path: '/audit-log'
-      fullPath: '/audit-log'
-      preLoaderRoute: typeof AuthenticatedAuditLogLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/compliance-dashboard': {
-      id: '/_authenticated/compliance-dashboard'
-      path: '/compliance-dashboard'
-      fullPath: '/compliance-dashboard'
-      preLoaderRoute: typeof AuthenticatedComplianceDashboardLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/compliance-export': {
-      id: '/_authenticated/compliance-export'
-      path: '/compliance-export'
-      fullPath: '/compliance-export'
-      preLoaderRoute: typeof AuthenticatedComplianceExportLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/configuration': {
-      id: '/_authenticated/configuration'
-      path: '/configuration'
-      fullPath: '/configuration'
-      preLoaderRoute: typeof AuthenticatedConfigurationLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/integrity': {
-      id: '/_authenticated/integrity'
-      path: '/integrity'
-      fullPath: '/integrity'
-      preLoaderRoute: typeof AuthenticatedIntegrityLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/legal-hold': {
-      id: '/_authenticated/legal-hold'
-      path: '/legal-hold'
-      fullPath: '/legal-hold'
-      preLoaderRoute: typeof AuthenticatedLegalHoldLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/timestamp-anchor': {
-      id: '/_authenticated/timestamp-anchor'
-      path: '/timestamp-anchor'
-      fullPath: '/timestamp-anchor'
-      preLoaderRoute: typeof AuthenticatedTimestampAnchorLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof errors503LazyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/analytics': {
+      id: '/_authenticated/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AuthenticatedAnalyticsLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/approvals': {
+      id: '/_authenticated/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof AuthenticatedApprovalsLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/audit-log': {
+      id: '/_authenticated/audit-log'
+      path: '/audit-log'
+      fullPath: '/audit-log'
+      preLoaderRoute: typeof AuthenticatedAuditLogLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/compliance-dashboard': {
+      id: '/_authenticated/compliance-dashboard'
+      path: '/compliance-dashboard'
+      fullPath: '/compliance-dashboard'
+      preLoaderRoute: typeof AuthenticatedComplianceDashboardLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/compliance-export': {
+      id: '/_authenticated/compliance-export'
+      path: '/compliance-export'
+      fullPath: '/compliance-export'
+      preLoaderRoute: typeof AuthenticatedComplianceExportLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/configuration': {
+      id: '/_authenticated/configuration'
+      path: '/configuration'
+      fullPath: '/configuration'
+      preLoaderRoute: typeof AuthenticatedConfigurationLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documents': {
+      id: '/_authenticated/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AuthenticatedDocumentsLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/integrity': {
+      id: '/_authenticated/integrity'
+      path: '/integrity'
+      fullPath: '/integrity'
+      preLoaderRoute: typeof AuthenticatedIntegrityLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/legal-hold': {
+      id: '/_authenticated/legal-hold'
+      path: '/legal-hold'
+      fullPath: '/legal-hold'
+      preLoaderRoute: typeof AuthenticatedLegalHoldLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/timestamp-anchor': {
+      id: '/_authenticated/timestamp-anchor'
+      path: '/timestamp-anchor'
+      fullPath: '/timestamp-anchor'
+      preLoaderRoute: typeof AuthenticatedTimestampAnchorLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/users': {
+      id: '/_authenticated/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AuthenticatedUsersRouteLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/accounts/': {
+      id: '/_authenticated/accounts/'
+      path: '/accounts'
+      fullPath: '/accounts/'
+      preLoaderRoute: typeof AuthenticatedAccountsIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/accounts/new': {
       id: '/_authenticated/accounts/new'
       path: '/accounts/new'
       fullPath: '/accounts/new'
-      preLoaderRoute: typeof AuthenticatedAccountsNewLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/settings/access': {
-      id: '/_authenticated/settings/access'
-      path: '/access'
-      fullPath: '/settings/access'
-      preLoaderRoute: typeof AuthenticatedSettingsAccessLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/api-docs': {
-      id: '/_authenticated/settings/api-docs'
-      path: '/api-docs'
-      fullPath: '/settings/api-docs'
-      preLoaderRoute: typeof AuthenticatedSettingsApiDocsLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/api-tokens': {
-      id: '/_authenticated/settings/api-tokens'
-      path: '/api-tokens'
-      fullPath: '/settings/api-tokens'
-      preLoaderRoute: typeof AuthenticatedSettingsApiTokensLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/appearance': {
-      id: '/_authenticated/settings/appearance'
-      path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthenticatedSettingsAppearanceLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/approvals': {
-      id: '/_authenticated/settings/approvals'
-      path: '/approvals'
-      fullPath: '/settings/approvals'
-      preLoaderRoute: typeof AuthenticatedSettingsApprovalsLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/branding': {
-      id: '/_authenticated/settings/branding'
-      path: '/branding'
-      fullPath: '/settings/branding'
-      preLoaderRoute: typeof AuthenticatedSettingsBrandingLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/configurations': {
-      id: '/_authenticated/settings/configurations'
-      path: '/configurations'
-      fullPath: '/settings/configurations'
-      preLoaderRoute: typeof AuthenticatedSettingsConfigurationsLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/journal': {
-      id: '/_authenticated/settings/journal'
-      path: '/journal'
-      fullPath: '/settings/journal'
-      preLoaderRoute: typeof AuthenticatedSettingsJournalLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/ldap': {
-      id: '/_authenticated/settings/ldap'
-      path: '/ldap'
-      fullPath: '/settings/ldap'
-      preLoaderRoute: typeof AuthenticatedSettingsLdapLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/license': {
-      id: '/_authenticated/settings/license'
-      path: '/license'
-      fullPath: '/settings/license'
-      preLoaderRoute: typeof AuthenticatedSettingsLicenseLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/mcp': {
-      id: '/_authenticated/settings/mcp'
-      path: '/mcp'
-      fullPath: '/settings/mcp'
-      preLoaderRoute: typeof AuthenticatedSettingsMcpLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/mfa': {
-      id: '/_authenticated/settings/mfa'
-      path: '/mfa'
-      fullPath: '/settings/mfa'
-      preLoaderRoute: typeof AuthenticatedSettingsMfaLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/profile': {
-      id: '/_authenticated/settings/profile'
-      path: '/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof AuthenticatedSettingsProfileLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/proxy': {
-      id: '/_authenticated/settings/proxy'
-      path: '/proxy'
-      fullPath: '/settings/proxy'
-      preLoaderRoute: typeof AuthenticatedSettingsProxyLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/siem': {
-      id: '/_authenticated/settings/siem'
-      path: '/siem'
-      fullPath: '/settings/siem'
-      preLoaderRoute: typeof AuthenticatedSettingsSiemLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/sso': {
-      id: '/_authenticated/settings/sso'
-      path: '/sso'
-      fullPath: '/settings/sso'
-      preLoaderRoute: typeof AuthenticatedSettingsSsoLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/documents': {
-      id: '/_authenticated/settings/documents'
-      path: '/documents'
-      fullPath: '/settings/documents'
-      preLoaderRoute: typeof AuthenticatedSettingsDocumentsLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/settings/updates': {
-      id: '/_authenticated/settings/updates'
-      path: '/updates'
-      fullPath: '/settings/updates'
-      preLoaderRoute: typeof AuthenticatedSettingsUpdatesLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
-    }
-    '/_authenticated/users/api-tokens': {
-      id: '/_authenticated/users/api-tokens'
-      path: '/api-tokens'
-      fullPath: '/users/api-tokens'
-      preLoaderRoute: typeof AuthenticatedUsersApiTokensLazyImport
-      parentRoute: typeof AuthenticatedUsersRouteLazyImport
-    }
-    '/_authenticated/users/roles': {
-      id: '/_authenticated/users/roles'
-      path: '/roles'
-      fullPath: '/users/roles'
-      preLoaderRoute: typeof AuthenticatedUsersRolesLazyImport
-      parentRoute: typeof AuthenticatedUsersRouteLazyImport
+      preLoaderRoute: typeof AuthenticatedAccountsNewLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/attachment/': {
       id: '/_authenticated/attachment/'
       path: '/attachment'
-      fullPath: '/attachment'
-      preLoaderRoute: typeof AuthenticatedAttachmentIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/attachment/'
+      preLoaderRoute: typeof AuthenticatedAttachmentIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/backup/': {
       id: '/_authenticated/backup/'
       path: '/backup'
-      fullPath: '/backup'
-      preLoaderRoute: typeof AuthenticatedBackupIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/backup/'
+      preLoaderRoute: typeof AuthenticatedBackupIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/exports/': {
       id: '/_authenticated/exports/'
       path: '/exports'
-      fullPath: '/exports'
-      preLoaderRoute: typeof AuthenticatedExportsIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/exports/'
+      preLoaderRoute: typeof AuthenticatedExportsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/import/': {
       id: '/_authenticated/import/'
       path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AuthenticatedImportIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/import/'
+      preLoaderRoute: typeof AuthenticatedImportIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/mailbox/': {
       id: '/_authenticated/mailbox/'
       path: '/mailbox'
-      fullPath: '/mailbox'
-      preLoaderRoute: typeof AuthenticatedMailboxIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/search/': {
-      id: '/_authenticated/search/'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof AuthenticatedSearchIndexImport
-      parentRoute: typeof AuthenticatedRouteImport
-    }
-    '/_authenticated/accounts/': {
-      id: '/_authenticated/accounts/'
-      path: '/accounts'
-      fullPath: '/accounts'
-      preLoaderRoute: typeof AuthenticatedAccountsIndexLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/mailbox/'
+      preLoaderRoute: typeof AuthenticatedMailboxIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/oauth2-result/': {
       id: '/_authenticated/oauth2-result/'
       path: '/oauth2-result'
-      fullPath: '/oauth2-result'
-      preLoaderRoute: typeof AuthenticatedOauth2ResultIndexLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/oauth2-result/'
+      preLoaderRoute: typeof AuthenticatedOauth2ResultIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/oauth2/': {
       id: '/_authenticated/oauth2/'
       path: '/oauth2'
-      fullPath: '/oauth2'
-      preLoaderRoute: typeof AuthenticatedOauth2IndexLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      fullPath: '/oauth2/'
+      preLoaderRoute: typeof AuthenticatedOauth2IndexLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/search/': {
+      id: '/_authenticated/search/'
+      path: '/search'
+      fullPath: '/search/'
+      preLoaderRoute: typeof AuthenticatedSearchIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings/': {
       id: '/_authenticated/settings/'
       path: '/'
       fullPath: '/settings/'
-      preLoaderRoute: typeof AuthenticatedSettingsIndexLazyImport
-      parentRoute: typeof AuthenticatedSettingsRouteLazyImport
+      preLoaderRoute: typeof AuthenticatedSettingsIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/access': {
+      id: '/_authenticated/settings/access'
+      path: '/access'
+      fullPath: '/settings/access'
+      preLoaderRoute: typeof AuthenticatedSettingsAccessLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/api-docs': {
+      id: '/_authenticated/settings/api-docs'
+      path: '/api-docs'
+      fullPath: '/settings/api-docs'
+      preLoaderRoute: typeof AuthenticatedSettingsApiDocsLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/api-tokens': {
+      id: '/_authenticated/settings/api-tokens'
+      path: '/api-tokens'
+      fullPath: '/settings/api-tokens'
+      preLoaderRoute: typeof AuthenticatedSettingsApiTokensLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/appearance': {
+      id: '/_authenticated/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof AuthenticatedSettingsAppearanceLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/approvals': {
+      id: '/_authenticated/settings/approvals'
+      path: '/approvals'
+      fullPath: '/settings/approvals'
+      preLoaderRoute: typeof AuthenticatedSettingsApprovalsLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/branding': {
+      id: '/_authenticated/settings/branding'
+      path: '/branding'
+      fullPath: '/settings/branding'
+      preLoaderRoute: typeof AuthenticatedSettingsBrandingLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/configurations': {
+      id: '/_authenticated/settings/configurations'
+      path: '/configurations'
+      fullPath: '/settings/configurations'
+      preLoaderRoute: typeof AuthenticatedSettingsConfigurationsLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/documents': {
+      id: '/_authenticated/settings/documents'
+      path: '/documents'
+      fullPath: '/settings/documents'
+      preLoaderRoute: typeof AuthenticatedSettingsDocumentsLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/editions': {
+      id: '/_authenticated/settings/editions'
+      path: '/editions'
+      fullPath: '/settings/editions'
+      preLoaderRoute: typeof AuthenticatedSettingsEditionsLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/journal': {
+      id: '/_authenticated/settings/journal'
+      path: '/journal'
+      fullPath: '/settings/journal'
+      preLoaderRoute: typeof AuthenticatedSettingsJournalLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/ldap': {
+      id: '/_authenticated/settings/ldap'
+      path: '/ldap'
+      fullPath: '/settings/ldap'
+      preLoaderRoute: typeof AuthenticatedSettingsLdapLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/license': {
+      id: '/_authenticated/settings/license'
+      path: '/license'
+      fullPath: '/settings/license'
+      preLoaderRoute: typeof AuthenticatedSettingsLicenseLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/mcp': {
+      id: '/_authenticated/settings/mcp'
+      path: '/mcp'
+      fullPath: '/settings/mcp'
+      preLoaderRoute: typeof AuthenticatedSettingsMcpLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/mfa': {
+      id: '/_authenticated/settings/mfa'
+      path: '/mfa'
+      fullPath: '/settings/mfa'
+      preLoaderRoute: typeof AuthenticatedSettingsMfaLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/profile': {
+      id: '/_authenticated/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof AuthenticatedSettingsProfileLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/proxy': {
+      id: '/_authenticated/settings/proxy'
+      path: '/proxy'
+      fullPath: '/settings/proxy'
+      preLoaderRoute: typeof AuthenticatedSettingsProxyLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/siem': {
+      id: '/_authenticated/settings/siem'
+      path: '/siem'
+      fullPath: '/settings/siem'
+      preLoaderRoute: typeof AuthenticatedSettingsSiemLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/sso': {
+      id: '/_authenticated/settings/sso'
+      path: '/sso'
+      fullPath: '/settings/sso'
+      preLoaderRoute: typeof AuthenticatedSettingsSsoLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
+    }
+    '/_authenticated/settings/updates': {
+      id: '/_authenticated/settings/updates'
+      path: '/updates'
+      fullPath: '/settings/updates'
+      preLoaderRoute: typeof AuthenticatedSettingsUpdatesLazyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteLazyRoute
     }
     '/_authenticated/users/': {
       id: '/_authenticated/users/'
       path: '/'
       fullPath: '/users/'
-      preLoaderRoute: typeof AuthenticatedUsersIndexLazyImport
-      parentRoute: typeof AuthenticatedUsersRouteLazyImport
+      preLoaderRoute: typeof AuthenticatedUsersIndexLazyRouteImport
+      parentRoute: typeof AuthenticatedUsersRouteLazyRoute
+    }
+    '/_authenticated/users/api-tokens': {
+      id: '/_authenticated/users/api-tokens'
+      path: '/api-tokens'
+      fullPath: '/users/api-tokens'
+      preLoaderRoute: typeof AuthenticatedUsersApiTokensLazyRouteImport
+      parentRoute: typeof AuthenticatedUsersRouteLazyRoute
+    }
+    '/_authenticated/users/roles': {
+      id: '/_authenticated/users/roles'
+      path: '/roles'
+      fullPath: '/users/roles'
+      preLoaderRoute: typeof AuthenticatedUsersRolesLazyRouteImport
+      parentRoute: typeof AuthenticatedUsersRouteLazyRoute
     }
     '/_authenticated/accounts/$id/settings': {
       id: '/_authenticated/accounts/$id/settings'
       path: '/accounts/$id/settings'
       fullPath: '/accounts/$id/settings'
-      preLoaderRoute: typeof AuthenticatedAccountsIdSettingsLazyImport
-      parentRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof AuthenticatedAccountsIdSettingsLazyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
-
-// Create and export the route tree
 
 interface AuthenticatedSettingsRouteLazyRouteChildren {
   AuthenticatedSettingsAccessLazyRoute: typeof AuthenticatedSettingsAccessLazyRoute
@@ -1034,6 +1322,8 @@ interface AuthenticatedSettingsRouteLazyRouteChildren {
   AuthenticatedSettingsApprovalsLazyRoute: typeof AuthenticatedSettingsApprovalsLazyRoute
   AuthenticatedSettingsBrandingLazyRoute: typeof AuthenticatedSettingsBrandingLazyRoute
   AuthenticatedSettingsConfigurationsLazyRoute: typeof AuthenticatedSettingsConfigurationsLazyRoute
+  AuthenticatedSettingsDocumentsLazyRoute: typeof AuthenticatedSettingsDocumentsLazyRoute
+  AuthenticatedSettingsEditionsLazyRoute: typeof AuthenticatedSettingsEditionsLazyRoute
   AuthenticatedSettingsJournalLazyRoute: typeof AuthenticatedSettingsJournalLazyRoute
   AuthenticatedSettingsLdapLazyRoute: typeof AuthenticatedSettingsLdapLazyRoute
   AuthenticatedSettingsLicenseLazyRoute: typeof AuthenticatedSettingsLicenseLazyRoute
@@ -1044,7 +1334,6 @@ interface AuthenticatedSettingsRouteLazyRouteChildren {
   AuthenticatedSettingsSiemLazyRoute: typeof AuthenticatedSettingsSiemLazyRoute
   AuthenticatedSettingsSsoLazyRoute: typeof AuthenticatedSettingsSsoLazyRoute
   AuthenticatedSettingsUpdatesLazyRoute: typeof AuthenticatedSettingsUpdatesLazyRoute
-  AuthenticatedSettingsDocumentsLazyRoute: typeof AuthenticatedSettingsDocumentsLazyRoute
   AuthenticatedSettingsIndexLazyRoute: typeof AuthenticatedSettingsIndexLazyRoute
 }
 
@@ -1063,6 +1352,10 @@ const AuthenticatedSettingsRouteLazyRouteChildren: AuthenticatedSettingsRouteLaz
       AuthenticatedSettingsBrandingLazyRoute,
     AuthenticatedSettingsConfigurationsLazyRoute:
       AuthenticatedSettingsConfigurationsLazyRoute,
+    AuthenticatedSettingsDocumentsLazyRoute:
+      AuthenticatedSettingsDocumentsLazyRoute,
+    AuthenticatedSettingsEditionsLazyRoute:
+      AuthenticatedSettingsEditionsLazyRoute,
     AuthenticatedSettingsJournalLazyRoute:
       AuthenticatedSettingsJournalLazyRoute,
     AuthenticatedSettingsLdapLazyRoute: AuthenticatedSettingsLdapLazyRoute,
@@ -1077,8 +1370,6 @@ const AuthenticatedSettingsRouteLazyRouteChildren: AuthenticatedSettingsRouteLaz
     AuthenticatedSettingsSsoLazyRoute: AuthenticatedSettingsSsoLazyRoute,
     AuthenticatedSettingsUpdatesLazyRoute:
       AuthenticatedSettingsUpdatesLazyRoute,
-    AuthenticatedSettingsDocumentsLazyRoute:
-      AuthenticatedSettingsDocumentsLazyRoute,
     AuthenticatedSettingsIndexLazyRoute: AuthenticatedSettingsIndexLazyRoute,
   }
 
@@ -1109,12 +1400,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteLazyRoute: typeof AuthenticatedSettingsRouteLazyRouteWithChildren
   AuthenticatedUsersRouteLazyRoute: typeof AuthenticatedUsersRouteLazyRouteWithChildren
   AuthenticatedAnalyticsLazyRoute: typeof AuthenticatedAnalyticsLazyRoute
-  AuthenticatedDocumentsLazyRoute: typeof AuthenticatedDocumentsLazyRoute
   AuthenticatedApprovalsLazyRoute: typeof AuthenticatedApprovalsLazyRoute
   AuthenticatedAuditLogLazyRoute: typeof AuthenticatedAuditLogLazyRoute
   AuthenticatedComplianceDashboardLazyRoute: typeof AuthenticatedComplianceDashboardLazyRoute
   AuthenticatedComplianceExportLazyRoute: typeof AuthenticatedComplianceExportLazyRoute
   AuthenticatedConfigurationLazyRoute: typeof AuthenticatedConfigurationLazyRoute
+  AuthenticatedDocumentsLazyRoute: typeof AuthenticatedDocumentsLazyRoute
   AuthenticatedIntegrityLazyRoute: typeof AuthenticatedIntegrityLazyRoute
   AuthenticatedLegalHoldLazyRoute: typeof AuthenticatedLegalHoldLazyRoute
   AuthenticatedTimestampAnchorLazyRoute: typeof AuthenticatedTimestampAnchorLazyRoute
@@ -1138,7 +1429,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRouteLazyRoute:
     AuthenticatedUsersRouteLazyRouteWithChildren,
   AuthenticatedAnalyticsLazyRoute: AuthenticatedAnalyticsLazyRoute,
-  AuthenticatedDocumentsLazyRoute: AuthenticatedDocumentsLazyRoute,
   AuthenticatedApprovalsLazyRoute: AuthenticatedApprovalsLazyRoute,
   AuthenticatedAuditLogLazyRoute: AuthenticatedAuditLogLazyRoute,
   AuthenticatedComplianceDashboardLazyRoute:
@@ -1146,6 +1436,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedComplianceExportLazyRoute:
     AuthenticatedComplianceExportLazyRoute,
   AuthenticatedConfigurationLazyRoute: AuthenticatedConfigurationLazyRoute,
+  AuthenticatedDocumentsLazyRoute: AuthenticatedDocumentsLazyRoute,
   AuthenticatedIntegrityLazyRoute: AuthenticatedIntegrityLazyRoute,
   AuthenticatedLegalHoldLazyRoute: AuthenticatedLegalHoldLazyRoute,
   AuthenticatedTimestampAnchorLazyRoute: AuthenticatedTimestampAnchorLazyRoute,
@@ -1168,353 +1459,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-export interface FileRoutesByFullPath {
-  '': typeof AuthenticatedRouteRouteWithChildren
-  '/500': typeof errors500LazyRoute
-  '/sign-in': typeof authSignInRoute
-  '/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
-  '/users': typeof AuthenticatedUsersRouteLazyRouteWithChildren
-  '/401': typeof errors401LazyRoute
-  '/403': typeof errors403LazyRoute
-  '/404': typeof errors404LazyRoute
-  '/503': typeof errors503LazyRoute
-  '/analytics': typeof AuthenticatedAnalyticsLazyRoute
-  '/documents': typeof AuthenticatedDocumentsLazyRoute
-  '/approvals': typeof AuthenticatedApprovalsLazyRoute
-  '/audit-log': typeof AuthenticatedAuditLogLazyRoute
-  '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
-  '/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
-  '/configuration': typeof AuthenticatedConfigurationLazyRoute
-  '/integrity': typeof AuthenticatedIntegrityLazyRoute
-  '/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
-  '/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
-  '/': typeof AuthenticatedIndexRoute
-  '/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
-  '/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
-  '/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
-  '/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
-  '/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
-  '/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
-  '/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
-  '/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
-  '/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
-  '/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
-  '/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
-  '/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
-  '/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
-  '/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
-  '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
-  '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
-  '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
-  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
-  '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
-  '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
-  '/attachment': typeof AuthenticatedAttachmentIndexRoute
-  '/backup': typeof AuthenticatedBackupIndexRoute
-  '/exports': typeof AuthenticatedExportsIndexRoute
-  '/import': typeof AuthenticatedImportIndexRoute
-  '/mailbox': typeof AuthenticatedMailboxIndexRoute
-  '/search': typeof AuthenticatedSearchIndexRoute
-  '/accounts': typeof AuthenticatedAccountsIndexLazyRoute
-  '/oauth2-result': typeof AuthenticatedOauth2ResultIndexLazyRoute
-  '/oauth2': typeof AuthenticatedOauth2IndexLazyRoute
-  '/settings/': typeof AuthenticatedSettingsIndexLazyRoute
-  '/users/': typeof AuthenticatedUsersIndexLazyRoute
-  '/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
-}
-
-export interface FileRoutesByTo {
-  '/500': typeof errors500LazyRoute
-  '/sign-in': typeof authSignInRoute
-  '/401': typeof errors401LazyRoute
-  '/403': typeof errors403LazyRoute
-  '/404': typeof errors404LazyRoute
-  '/503': typeof errors503LazyRoute
-  '/analytics': typeof AuthenticatedAnalyticsLazyRoute
-  '/documents': typeof AuthenticatedDocumentsLazyRoute
-  '/approvals': typeof AuthenticatedApprovalsLazyRoute
-  '/audit-log': typeof AuthenticatedAuditLogLazyRoute
-  '/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
-  '/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
-  '/configuration': typeof AuthenticatedConfigurationLazyRoute
-  '/integrity': typeof AuthenticatedIntegrityLazyRoute
-  '/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
-  '/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
-  '/': typeof AuthenticatedIndexRoute
-  '/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
-  '/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
-  '/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
-  '/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
-  '/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
-  '/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
-  '/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
-  '/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
-  '/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
-  '/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
-  '/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
-  '/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
-  '/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
-  '/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
-  '/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
-  '/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
-  '/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
-  '/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
-  '/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
-  '/users/roles': typeof AuthenticatedUsersRolesLazyRoute
-  '/attachment': typeof AuthenticatedAttachmentIndexRoute
-  '/backup': typeof AuthenticatedBackupIndexRoute
-  '/exports': typeof AuthenticatedExportsIndexRoute
-  '/import': typeof AuthenticatedImportIndexRoute
-  '/mailbox': typeof AuthenticatedMailboxIndexRoute
-  '/search': typeof AuthenticatedSearchIndexRoute
-  '/accounts': typeof AuthenticatedAccountsIndexLazyRoute
-  '/oauth2-result': typeof AuthenticatedOauth2ResultIndexLazyRoute
-  '/oauth2': typeof AuthenticatedOauth2IndexLazyRoute
-  '/settings': typeof AuthenticatedSettingsIndexLazyRoute
-  '/users': typeof AuthenticatedUsersIndexLazyRoute
-  '/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
-}
-
-export interface FileRoutesById {
-  __root__: typeof rootRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/(auth)/500': typeof auth500Route
-  '/(auth)/sign-in': typeof authSignInRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRouteLazyRouteWithChildren
-  '/_authenticated/users': typeof AuthenticatedUsersRouteLazyRouteWithChildren
-  '/(errors)/401': typeof errors401LazyRoute
-  '/(errors)/403': typeof errors403LazyRoute
-  '/(errors)/404': typeof errors404LazyRoute
-  '/(errors)/500': typeof errors500LazyRoute
-  '/(errors)/503': typeof errors503LazyRoute
-  '/_authenticated/analytics': typeof AuthenticatedAnalyticsLazyRoute
-  '/_authenticated/documents': typeof AuthenticatedDocumentsLazyRoute
-  '/_authenticated/approvals': typeof AuthenticatedApprovalsLazyRoute
-  '/_authenticated/audit-log': typeof AuthenticatedAuditLogLazyRoute
-  '/_authenticated/compliance-dashboard': typeof AuthenticatedComplianceDashboardLazyRoute
-  '/_authenticated/compliance-export': typeof AuthenticatedComplianceExportLazyRoute
-  '/_authenticated/configuration': typeof AuthenticatedConfigurationLazyRoute
-  '/_authenticated/integrity': typeof AuthenticatedIntegrityLazyRoute
-  '/_authenticated/legal-hold': typeof AuthenticatedLegalHoldLazyRoute
-  '/_authenticated/timestamp-anchor': typeof AuthenticatedTimestampAnchorLazyRoute
-  '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/_authenticated/accounts/new': typeof AuthenticatedAccountsNewLazyRoute
-  '/_authenticated/settings/access': typeof AuthenticatedSettingsAccessLazyRoute
-  '/_authenticated/settings/api-docs': typeof AuthenticatedSettingsApiDocsLazyRoute
-  '/_authenticated/settings/api-tokens': typeof AuthenticatedSettingsApiTokensLazyRoute
-  '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceLazyRoute
-  '/_authenticated/settings/approvals': typeof AuthenticatedSettingsApprovalsLazyRoute
-  '/_authenticated/settings/branding': typeof AuthenticatedSettingsBrandingLazyRoute
-  '/_authenticated/settings/configurations': typeof AuthenticatedSettingsConfigurationsLazyRoute
-  '/_authenticated/settings/journal': typeof AuthenticatedSettingsJournalLazyRoute
-  '/_authenticated/settings/ldap': typeof AuthenticatedSettingsLdapLazyRoute
-  '/_authenticated/settings/license': typeof AuthenticatedSettingsLicenseLazyRoute
-  '/_authenticated/settings/mcp': typeof AuthenticatedSettingsMcpLazyRoute
-  '/_authenticated/settings/mfa': typeof AuthenticatedSettingsMfaLazyRoute
-  '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileLazyRoute
-  '/_authenticated/settings/proxy': typeof AuthenticatedSettingsProxyLazyRoute
-  '/_authenticated/settings/siem': typeof AuthenticatedSettingsSiemLazyRoute
-  '/_authenticated/settings/sso': typeof AuthenticatedSettingsSsoLazyRoute
-  '/_authenticated/settings/updates': typeof AuthenticatedSettingsUpdatesLazyRoute
-  '/_authenticated/settings/documents': typeof AuthenticatedSettingsDocumentsLazyRoute
-  '/_authenticated/users/api-tokens': typeof AuthenticatedUsersApiTokensLazyRoute
-  '/_authenticated/users/roles': typeof AuthenticatedUsersRolesLazyRoute
-  '/_authenticated/attachment/': typeof AuthenticatedAttachmentIndexRoute
-  '/_authenticated/backup/': typeof AuthenticatedBackupIndexRoute
-  '/_authenticated/exports/': typeof AuthenticatedExportsIndexRoute
-  '/_authenticated/import/': typeof AuthenticatedImportIndexRoute
-  '/_authenticated/mailbox/': typeof AuthenticatedMailboxIndexRoute
-  '/_authenticated/search/': typeof AuthenticatedSearchIndexRoute
-  '/_authenticated/accounts/': typeof AuthenticatedAccountsIndexLazyRoute
-  '/_authenticated/oauth2-result/': typeof AuthenticatedOauth2ResultIndexLazyRoute
-  '/_authenticated/oauth2/': typeof AuthenticatedOauth2IndexLazyRoute
-  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexLazyRoute
-  '/_authenticated/users/': typeof AuthenticatedUsersIndexLazyRoute
-  '/_authenticated/accounts/$id/settings': typeof AuthenticatedAccountsIdSettingsLazyRoute
-}
-
-export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | ''
-    | '/500'
-    | '/sign-in'
-    | '/settings'
-    | '/users'
-    | '/401'
-    | '/403'
-    | '/404'
-    | '/503'
-    | '/analytics'
-    | '/documents'
-    | '/approvals'
-    | '/audit-log'
-    | '/compliance-dashboard'
-    | '/compliance-export'
-    | '/configuration'
-    | '/integrity'
-    | '/legal-hold'
-    | '/timestamp-anchor'
-    | '/'
-    | '/accounts/new'
-    | '/settings/access'
-    | '/settings/api-docs'
-    | '/settings/api-tokens'
-    | '/settings/appearance'
-    | '/settings/approvals'
-    | '/settings/branding'
-    | '/settings/configurations'
-    | '/settings/journal'
-    | '/settings/ldap'
-    | '/settings/license'
-    | '/settings/mcp'
-    | '/settings/mfa'
-    | '/settings/profile'
-    | '/settings/proxy'
-    | '/settings/siem'
-    | '/settings/sso'
-    | '/settings/updates'
-    | '/settings/documents'
-    | '/users/api-tokens'
-    | '/users/roles'
-    | '/attachment'
-    | '/backup'
-    | '/exports'
-    | '/import'
-    | '/mailbox'
-    | '/search'
-    | '/accounts'
-    | '/oauth2-result'
-    | '/oauth2'
-    | '/settings/'
-    | '/users/'
-    | '/accounts/$id/settings'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/500'
-    | '/sign-in'
-    | '/401'
-    | '/403'
-    | '/404'
-    | '/503'
-    | '/analytics'
-    | '/approvals'
-    | '/audit-log'
-    | '/compliance-dashboard'
-    | '/compliance-export'
-    | '/configuration'
-    | '/integrity'
-    | '/legal-hold'
-    | '/timestamp-anchor'
-    | '/'
-    | '/accounts/new'
-    | '/settings/access'
-    | '/settings/api-docs'
-    | '/settings/api-tokens'
-    | '/settings/appearance'
-    | '/settings/approvals'
-    | '/settings/branding'
-    | '/settings/configurations'
-    | '/settings/journal'
-    | '/settings/ldap'
-    | '/settings/license'
-    | '/settings/mcp'
-    | '/settings/mfa'
-    | '/settings/profile'
-    | '/settings/proxy'
-    | '/settings/siem'
-    | '/settings/sso'
-    | '/settings/updates'
-    | '/settings/documents'
-    | '/users/api-tokens'
-    | '/users/roles'
-    | '/attachment'
-    | '/backup'
-    | '/exports'
-    | '/import'
-    | '/mailbox'
-    | '/search'
-    | '/accounts'
-    | '/oauth2-result'
-    | '/oauth2'
-    | '/settings'
-    | '/users'
-    | '/accounts/$id/settings'
-  id:
-    | '__root__'
-    | '/_authenticated'
-    | '/(auth)/500'
-    | '/(auth)/sign-in'
-    | '/_authenticated/settings'
-    | '/_authenticated/users'
-    | '/(errors)/401'
-    | '/(errors)/403'
-    | '/(errors)/404'
-    | '/(errors)/500'
-    | '/(errors)/503'
-    | '/_authenticated/analytics'
-    | '/_authenticated/documents'
-    | '/_authenticated/approvals'
-    | '/_authenticated/audit-log'
-    | '/_authenticated/compliance-dashboard'
-    | '/_authenticated/compliance-export'
-    | '/_authenticated/configuration'
-    | '/_authenticated/integrity'
-    | '/_authenticated/legal-hold'
-    | '/_authenticated/timestamp-anchor'
-    | '/_authenticated/'
-    | '/_authenticated/accounts/new'
-    | '/_authenticated/settings/access'
-    | '/_authenticated/settings/api-docs'
-    | '/_authenticated/settings/api-tokens'
-    | '/_authenticated/settings/appearance'
-    | '/_authenticated/settings/approvals'
-    | '/_authenticated/settings/branding'
-    | '/_authenticated/settings/configurations'
-    | '/_authenticated/settings/journal'
-    | '/_authenticated/settings/ldap'
-    | '/_authenticated/settings/license'
-    | '/_authenticated/settings/mcp'
-    | '/_authenticated/settings/mfa'
-    | '/_authenticated/settings/profile'
-    | '/_authenticated/settings/proxy'
-    | '/_authenticated/settings/siem'
-    | '/_authenticated/settings/sso'
-    | '/_authenticated/settings/updates'
-    | '/_authenticated/settings/documents'
-    | '/_authenticated/users/api-tokens'
-    | '/_authenticated/users/roles'
-    | '/_authenticated/attachment/'
-    | '/_authenticated/backup/'
-    | '/_authenticated/exports/'
-    | '/_authenticated/import/'
-    | '/_authenticated/mailbox/'
-    | '/_authenticated/search/'
-    | '/_authenticated/accounts/'
-    | '/_authenticated/oauth2-result/'
-    | '/_authenticated/oauth2/'
-    | '/_authenticated/settings/'
-    | '/_authenticated/users/'
-    | '/_authenticated/accounts/$id/settings'
-  fileRoutesById: FileRoutesById
-}
-
-export interface RootRouteChildren {
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  auth500Route: typeof auth500Route
-  authSignInRoute: typeof authSignInRoute
-  errors401LazyRoute: typeof errors401LazyRoute
-  errors403LazyRoute: typeof errors403LazyRoute
-  errors404LazyRoute: typeof errors404LazyRoute
-  errors500LazyRoute: typeof errors500LazyRoute
-  errors503LazyRoute: typeof errors503LazyRoute
-}
-
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  auth500Route: auth500Route,
   authSignInRoute: authSignInRoute,
   errors401LazyRoute: errors401LazyRoute,
   errors403LazyRoute: errors403LazyRoute,
@@ -1522,287 +1468,6 @@ const rootRouteChildren: RootRouteChildren = {
   errors500LazyRoute: errors500LazyRoute,
   errors503LazyRoute: errors503LazyRoute,
 }
-
-export const routeTree = rootRoute
+export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-/* ROUTE_MANIFEST_START
-{
-  "routes": {
-    "__root__": {
-      "filePath": "__root.tsx",
-      "children": [
-        "/_authenticated",
-        "/(auth)/500",
-        "/(auth)/sign-in",
-        "/(errors)/401",
-        "/(errors)/403",
-        "/(errors)/404",
-        "/(errors)/500",
-        "/(errors)/503"
-      ]
-    },
-    "/_authenticated": {
-      "filePath": "_authenticated/route.tsx",
-      "children": [
-        "/_authenticated/settings",
-        "/_authenticated/users",
-        "/_authenticated/analytics",
-        "/_authenticated/documents",
-        "/_authenticated/approvals",
-        "/_authenticated/audit-log",
-        "/_authenticated/compliance-dashboard",
-        "/_authenticated/compliance-export",
-        "/_authenticated/configuration",
-        "/_authenticated/integrity",
-        "/_authenticated/legal-hold",
-        "/_authenticated/timestamp-anchor",
-        "/_authenticated/",
-        "/_authenticated/accounts/new",
-        "/_authenticated/attachment/",
-        "/_authenticated/backup/",
-        "/_authenticated/exports/",
-        "/_authenticated/import/",
-        "/_authenticated/mailbox/",
-        "/_authenticated/search/",
-        "/_authenticated/accounts/",
-        "/_authenticated/oauth2-result/",
-        "/_authenticated/oauth2/",
-        "/_authenticated/accounts/$id/settings"
-      ]
-    },
-    "/(auth)/500": {
-      "filePath": "(auth)/500.tsx"
-    },
-    "/(auth)/sign-in": {
-      "filePath": "(auth)/sign-in.tsx"
-    },
-    "/_authenticated/settings": {
-      "filePath": "_authenticated/settings/route.lazy.tsx",
-      "parent": "/_authenticated",
-      "children": [
-        "/_authenticated/settings/access",
-        "/_authenticated/settings/api-docs",
-        "/_authenticated/settings/api-tokens",
-        "/_authenticated/settings/appearance",
-        "/_authenticated/settings/approvals",
-        "/_authenticated/settings/branding",
-        "/_authenticated/settings/configurations",
-        "/_authenticated/settings/journal",
-        "/_authenticated/settings/ldap",
-        "/_authenticated/settings/license",
-        "/_authenticated/settings/mcp",
-        "/_authenticated/settings/mfa",
-        "/_authenticated/settings/profile",
-        "/_authenticated/settings/proxy",
-        "/_authenticated/settings/siem",
-        "/_authenticated/settings/sso",
-        "/_authenticated/settings/updates",
-        "/_authenticated/settings/documents",
-        "/_authenticated/settings/"
-      ]
-    },
-    "/_authenticated/users": {
-      "filePath": "_authenticated/users/route.lazy.tsx",
-      "parent": "/_authenticated",
-      "children": [
-        "/_authenticated/users/api-tokens",
-        "/_authenticated/users/roles",
-        "/_authenticated/users/"
-      ]
-    },
-    "/(errors)/401": {
-      "filePath": "(errors)/401.lazy.tsx"
-    },
-    "/(errors)/403": {
-      "filePath": "(errors)/403.lazy.tsx"
-    },
-    "/(errors)/404": {
-      "filePath": "(errors)/404.lazy.tsx"
-    },
-    "/(errors)/500": {
-      "filePath": "(errors)/500.lazy.tsx"
-    },
-    "/(errors)/503": {
-      "filePath": "(errors)/503.lazy.tsx"
-    },
-    "/_authenticated/analytics": {
-      "filePath": "_authenticated/analytics.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/documents": {
-      "filePath": "_authenticated/documents.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/approvals": {
-      "filePath": "_authenticated/approvals.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/audit-log": {
-      "filePath": "_authenticated/audit-log.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/compliance-dashboard": {
-      "filePath": "_authenticated/compliance-dashboard.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/compliance-export": {
-      "filePath": "_authenticated/compliance-export.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/configuration": {
-      "filePath": "_authenticated/configuration.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/integrity": {
-      "filePath": "_authenticated/integrity.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/legal-hold": {
-      "filePath": "_authenticated/legal-hold.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/timestamp-anchor": {
-      "filePath": "_authenticated/timestamp-anchor.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/": {
-      "filePath": "_authenticated/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/accounts/new": {
-      "filePath": "_authenticated/accounts/new.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/access": {
-      "filePath": "_authenticated/settings/access.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/api-docs": {
-      "filePath": "_authenticated/settings/api-docs.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/api-tokens": {
-      "filePath": "_authenticated/settings/api-tokens.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/appearance": {
-      "filePath": "_authenticated/settings/appearance.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/approvals": {
-      "filePath": "_authenticated/settings/approvals.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/branding": {
-      "filePath": "_authenticated/settings/branding.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/configurations": {
-      "filePath": "_authenticated/settings/configurations.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/journal": {
-      "filePath": "_authenticated/settings/journal.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/ldap": {
-      "filePath": "_authenticated/settings/ldap.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/license": {
-      "filePath": "_authenticated/settings/license.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/mcp": {
-      "filePath": "_authenticated/settings/mcp.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/mfa": {
-      "filePath": "_authenticated/settings/mfa.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/profile": {
-      "filePath": "_authenticated/settings/profile.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/proxy": {
-      "filePath": "_authenticated/settings/proxy.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/siem": {
-      "filePath": "_authenticated/settings/siem.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/sso": {
-      "filePath": "_authenticated/settings/sso.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/updates": {
-      "filePath": "_authenticated/settings/updates.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/settings/documents": {
-      "filePath": "_authenticated/settings/documents.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/users/api-tokens": {
-      "filePath": "_authenticated/users/api-tokens.lazy.tsx",
-      "parent": "/_authenticated/users"
-    },
-    "/_authenticated/users/roles": {
-      "filePath": "_authenticated/users/roles.lazy.tsx",
-      "parent": "/_authenticated/users"
-    },
-    "/_authenticated/attachment/": {
-      "filePath": "_authenticated/attachment/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/backup/": {
-      "filePath": "_authenticated/backup/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/exports/": {
-      "filePath": "_authenticated/exports/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/import/": {
-      "filePath": "_authenticated/import/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/mailbox/": {
-      "filePath": "_authenticated/mailbox/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/search/": {
-      "filePath": "_authenticated/search/index.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/accounts/": {
-      "filePath": "_authenticated/accounts/index.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/oauth2-result/": {
-      "filePath": "_authenticated/oauth2-result/index.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/oauth2/": {
-      "filePath": "_authenticated/oauth2/index.lazy.tsx",
-      "parent": "/_authenticated"
-    },
-    "/_authenticated/settings/": {
-      "filePath": "_authenticated/settings/index.lazy.tsx",
-      "parent": "/_authenticated/settings"
-    },
-    "/_authenticated/users/": {
-      "filePath": "_authenticated/users/index.lazy.tsx",
-      "parent": "/_authenticated/users"
-    },
-    "/_authenticated/accounts/$id/settings": {
-      "filePath": "_authenticated/accounts/$id.settings.lazy.tsx",
-      "parent": "/_authenticated"
-    }
-  }
-}
-ROUTE_MANIFEST_END */

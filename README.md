@@ -135,7 +135,7 @@ Downloads (`.msi` for Windows, `.dmg` for macOS Apple Silicon / Intel) are publi
 | Feature | Community | Pro | Enterprise |
 |---|:---:|:---:|:---:|
 | **Core archiving** — IMAP sync, full-text search, storage, backup, import/export, WebUI, REST API | ✓ | ✓ | ✓ |
-| Storage accounts | Unlimited | 10 | 100 |
+| Storage accounts | Unlimited | By account tier | By account tier |
 | Attachment metadata search | ✓ | ✓ | ✓ |
 | PDF / Word attachment full-text search | — | ✓ | ✓ |
 | Document library & e-invoice extraction (UBL, CII, ZUGFeRD, NF-e) | — | ✓ | ✓ |
@@ -153,7 +153,7 @@ Downloads (`.msi` for Windows, `.dmg` for macOS Apple Silicon / Intel) are publi
 | Dual-control approvals, break-glass & compliance officer role | — | — | ✓ |
 | SMTP journaling | — | — | ✓ |
 
-The full per-feature comparison is in [Editions](https://bichon.rustmailer.com/docs/editions), and prices are on the [pricing page](https://bichon.rustmailer.com/pricing).
+The full per-feature comparison is in [Editions](https://bichon.rustmailer.com/docs/editions). Pro and Enterprise licenses are tiered by account count — 1–10 up to 200–299 accounts, with larger deployments quoted individually; storage and archived message volume are not metered in any edition. Prices are on the [pricing page](https://bichon.rustmailer.com/pricing).
 
 > [!NOTE]
 > **Trying Pro or Enterprise?** The commercial binaries are published as GitHub Release assets on [`rustmailer/bichon-pro-release`](https://github.com/rustmailer/bichon-pro-release/releases/latest) (Windows, Linux x64/arm64, macOS), and as the [`rustmailer/bichon-pro`](https://hub.docker.com/r/rustmailer/bichon-pro) and [`rustmailer/bichon-enterprise`](https://hub.docker.com/r/rustmailer/bichon-enterprise) Docker images. Both start a 30-day trial with no license required.

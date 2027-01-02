@@ -25,7 +25,7 @@ import {
   type SettingsNavItem,
 } from './components/nav-model'
 import { SettingsMobileNav, SettingsRail } from './components/settings-nav'
-import { BadgeCheck, Bot, Brush, Building2, FileCode2, FileText, Fingerprint, Inbox, KeyRound, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
+import { BadgeCheck, Bot, Brush, Building2, FileCode2, FileText, Fingerprint, Inbox, KeyRound, Layers, LockKeyhole, Palette, Radar, RefreshCw, SettingsIcon, ShieldCheck, UserCog, Users, Waypoints } from 'lucide-react'
 import { FixedHeader } from '@/components/layout/fixed-header'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useEdition } from '@/hooks/use-edition'
@@ -39,7 +39,8 @@ const iconSize = 16
 export default function Settings() {
   const { t } = useTranslation()
   const { canGlobal } = useCurrentUser()
-  const { isPro, isEnterprise, isDesktop, canManageLicense } = useEdition()
+  const { isPro, isEnterprise, isDesktop, canManageLicense, serverEdition } =
+    useEdition()
   const { pathname } = useLocation()
   const topNav = useIsTopNav()
 
@@ -187,6 +188,20 @@ export default function Settings() {
       icon: <BadgeCheck size={iconSize} />,
       group: groups.administration,
       visible: canManageLicense && (canGlobal('system:root') || canGlobal('user:manage')),
+    },
+    {
+      // Community servers only: a factual, admin-only overview of the
+      // commercial editions. Hidden on Pro/Enterprise binaries (their admins
+      // already have the License page) and in the single-user Desktop build.
+      title: t('navigation.editions', 'Editions'),
+      href: '/settings/editions',
+      icon: <Layers size={iconSize} />,
+      group: groups.administration,
+      wide: true,
+      visible:
+        !isDesktop &&
+        serverEdition === 'community' &&
+        (canGlobal('system:root') || canGlobal('user:manage')),
     },
     {
       title: t('navigation.apiDocs'),

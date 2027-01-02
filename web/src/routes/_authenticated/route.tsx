@@ -16,7 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SearchProvider } from '@/context/search-context'
 import {
@@ -29,6 +31,7 @@ import { AppSidebar } from '@/components/layout/app-sidebar'
 import { TopNav } from '@/components/layout/top-nav'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { FavoriteAccountProvider } from '@/context/favorite-account-context'
+import { getToken } from '@/stores/authStore'
 
 // Radix wraps a viewport's children in a `display: table` div so horizontal
 // scroll areas can size to their content. On the page shell that is wrong: a
@@ -46,14 +49,46 @@ export const Route = createFileRoute('/_authenticated')({
 
 function RouteComponent() {
   return (
-    <NavLayoutProvider>
-      <FavoriteAccountProvider>
-        <SearchProvider>
-          <AuthenticatedShell />
-        </SearchProvider>
-      </FavoriteAccountProvider>
-    </NavLayoutProvider>
+    <AuthGate>
+      <NavLayoutProvider>
+        <FavoriteAccountProvider>
+          <SearchProvider>
+            <AuthenticatedShell />
+          </SearchProvider>
+        </FavoriteAccountProvider>
+      </NavLayoutProvider>
+    </AuthGate>
   )
+}
+
+/**
+ * Do not mount the shell (and the pages inside it) until the stored token is
+ * known to be valid. Those components fetch on mount — dashboard stats,
+ * notifications, the account list — so with an expired or rotated token left
+ * in localStorage they all fired at once and each came back 401 before the
+ * first response could redirect to sign-in. Now `/current-user` is the only
+ * request made up front; a 401 clears the session and lands on the sign-in
+ * page, and a missing token redirects without a request at all.
+ */
+function AuthGate({ children }: { children: ReactNode }) {
+  const token = getToken()
+  const { user, isPending, isError } = useCurrentUser()
+
+  if (!token) return <Navigate to='/sign-in' replace />
+  if (isError || (!isPending && !user)) {
+    return <Navigate to='/sign-in' replace />
+  }
+  if (isPending || !user) {
+    return (
+      <div className='flex h-svh items-center justify-center'>
+        <Loader2
+          className='h-6 w-6 animate-spin text-muted-foreground'
+          aria-hidden
+        />
+      </div>
+    )
+  }
+  return <>{children}</>
 }
 
 function AuthenticatedShell() {

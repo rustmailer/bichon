@@ -16,10 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import EditionsPage from '@/features/editions'
+import { createLazyFileRoute } from '@tanstack/react-router'
 
-import { createFileRoute } from '@tanstack/react-router'
-import GeneralError from '@/features/errors/general-error'
-
-export const Route = createFileRoute('/(auth)/500')({
-  component: GeneralError,
+export const Route = createLazyFileRoute('/_authenticated/settings/editions')({
+  component: EditionsPage,
 })
